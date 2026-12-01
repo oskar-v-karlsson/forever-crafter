@@ -225,7 +225,6 @@ ns.RepSealed = {
 
 -- Writs, crates and the items they want that Data/Items.lua does not have: ItemSparse name, quality, prices
 ns.RepItems = {
-  [11138]={name="Small Glowing Shard",q=3,sell=1,buy=1,vstack=1,stack=20,bop=false,src="db2",verified="2026-11-16"},
   [248549]={name="Waylaid Crate",q=2,sell=0,buy=0,vstack=1,stack=20,bop=false,src="db2",verified="2026-11-16"},
   [248682]={name="Waylaid Crate: Apprentice Herbs",q=1,sell=0,buy=0,vstack=1,stack=5,bop=false,src="db2",verified="2026-11-16"},
   [248683]={name="Waylaid Crate: Apprentice Ore",q=1,sell=0,buy=0,vstack=1,stack=5,bop=false,src="db2",verified="2026-11-16"},

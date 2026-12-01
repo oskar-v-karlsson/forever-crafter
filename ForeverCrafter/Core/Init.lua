@@ -145,6 +145,14 @@ local DEFAULTS = {
     farmGuideSort = "ggph",
     farmGuideSortDesc = true,
     farmRates = {},
+    -- Level tab (Modules/Level.lua): levelLine = the profession (nil: the first you have), levelFrom (nil: your
+    -- skill), levelTo; levelWO = Working Overtime rank 0-5 (nil: read from the game); AH resale counts only for
+    -- items selling levelMinSold+ a day in the region at a sale rate of levelMinRate+
+    levelTo = 300,
+    levelMinSold = 50,
+    levelMinRate = 0.5,
+    levelSort = "lrange",
+    levelSortDesc = false,
   },
   -- realm key → { time, items = { [itemID] = { min, qty, n, steps = {unit1, qty1, ...} } } (recipe items),
   --   others = { [itemID] = { min, qty } } (every other item listed), listings, total }
@@ -250,6 +258,7 @@ local function help()
   ns.Print("/crafter cd [login]   - profession cooldowns of all your characters; login: the chat line at login on/off")
   ns.Print("/crafter shelves      - empty shelves: items that sell in the region but are (almost) not listed here")
   ns.Print("/crafter farm [start|stop|pause] - farm session: measures what you loot and your real gold per hour")
+  ns.Print("/crafter level [<profession> [to]] - levelling planner: the cheapest route in net gold")
   ns.Print("/crafter status       - professions, snapshot age, AH cut")
   ns.Print("/crafter reset        - forget prices, merchant data and this character's recipe data")
   ns.Print("/crafter dump         - save the open profession's recipes and item data for the addon's data files")

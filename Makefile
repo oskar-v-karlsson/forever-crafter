@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: check data verify-data crosscheck tsm zip clean
+.PHONY: check data verify-data crosscheck tsm level-baseline zip clean
 
 # Offline checks: loads the addon in Lua 5.1 with a fake client, solver scenarios, data vs pinned research/.
 check:
@@ -21,6 +21,10 @@ crosscheck:
 # Refresh ForeverCrafter/Data/Sales.lua from TradeSkillMaster's public region CSVs (network; the data changes daily).
 tsm:
 	$(PYTHON) tools/gen_data.py tsm
+
+# The Level tab's route vs the pinned wow-professions.com/forever guides (offline, baseline only).
+level-baseline:
+	$(PYTHON) tools/level_baseline.py
 
 # dist/ForeverCrafter-v<version>.zip (unzip into the AddOns folder). RELEASE=X.Y.Z (the release workflow) names the
 # zip after that version and writes it into the zipped .toc.

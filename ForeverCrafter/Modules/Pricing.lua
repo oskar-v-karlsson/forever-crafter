@@ -244,8 +244,8 @@ local function captureDeposits()
   if not ns.db or not ns.API("C_AuctionHouse.CalculateCommodityDeposit") then return end
   local ids, seen = {}, {}
   for _, r in pairs(ns.Recipes) do
-    local id = r.out[1]
-    if not seen[id] and not Util.IsBoP(id) then
+    local id = r.out and r.out[1]
+    if id and not seen[id] and not Util.IsBoP(id) then
       seen[id] = true
       table.insert(ids, id)
     end

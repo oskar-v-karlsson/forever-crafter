@@ -1740,6 +1740,8 @@ ID,Display_lang,OverallQualityID,SellPrice,BuyPrice,VendorStackCount,Stackable,R
 16054,Schematic: Arcanite Dragonling,2,6000,24000,1,1,202,300,0
 16055,Schematic: Arcane Bomb,2,6000,24000,1,1,202,300,0
 16056,Schematic: Flawless Arcanite Rifle,2,6000,24000,1,1,202,300,0
+16072,Expert Cookbook,1,2500,10000,1,1,185,125,0
+16084,Expert First Aid - Under Wraps,1,2500,10000,1,1,2942,125,0
 16110,Recipe: Monster Omelet,1,3000,12000,1,1,185,225,0
 16111,Recipe: Spiced Chili Crab,1,3000,12000,1,1,185,225,0
 16112,Manual: Heavy Silk Bandage,1,550,2200,1,1,2942,180,0

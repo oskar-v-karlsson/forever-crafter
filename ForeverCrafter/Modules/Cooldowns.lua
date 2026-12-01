@@ -16,7 +16,7 @@ local GCD = 1.5   -- a spell cooldown this short is the global cooldown, not the
 function C.Spells()
   local out = {}
   for spell, r in pairs(ns.Recipes) do
-    if PL.Cooldown(r) then table.insert(out, spell) end
+    if r.out and PL.Cooldown(r) then table.insert(out, spell) end
   end
   table.sort(out)
   return out
@@ -78,7 +78,7 @@ end
 function C.Started(spell)
   local r = ns.Recipes[spell]
   local cd = PL.Cooldown(r)
-  if not ns.char or not cd then return false end
+  if not ns.char or not cd or not r.out then return false end
   local ready = time() + cd
   local cds = store()
   for _, other in ipairs(C.Spells()) do

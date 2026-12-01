@@ -13,6 +13,7 @@
 Core\Init.lua
 Core\Util.lua
 Data\Recipes.lua
+Data\Ranks.lua
 Data\Items.lua
 Data\Vendor.lua
 Data\Sales.lua
@@ -31,5 +32,6 @@ Modules\Cooldowns.lua
 Modules\Shelves.lua
 Modules\Farm.lua
 Modules\FarmGuide.lua
+Modules\Level.lua
 Modules\UI.lua
 Modules\Minimap.lua
