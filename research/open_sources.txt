@@ -436,6 +436,7 @@
 
 ## Vendor items with no NPC named: page not read and no sourcemore NPC (stock unknown)
 # itemID, name
+4471	Flint and Tinder
 5483	Recipe: Scorpid Surprise
 5489	Recipe: Lean Venison
 5528	Recipe: Clam Chowder
@@ -447,6 +448,7 @@
 5786	Pattern: Murloc Scale Belt
 5787	Pattern: Murloc Scale Breastplate
 5788	Pattern: Thick Murloc Armor
+5956	Blacksmith Hammer
 5973	Pattern: Barbaric Leggings
 6053	Recipe: Holy Protection Potion
 6054	Recipe: Shadow Protection Potion

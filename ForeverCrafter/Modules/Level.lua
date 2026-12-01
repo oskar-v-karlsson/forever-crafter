@@ -107,16 +107,18 @@ end
 -- Resale --------------------------------------------------------------------------------------------------------
 
 -- Per-unit resale of an output. ah only for liquid items (TSM region sold/day and sale rate at or over the
--- settings) worth more there than at a vendor; cap = units the AH value covers (one day of this realm's share).
+-- settings) worth more there than at a vendor: the AH value after the cut and deposit (Pricing.SellValue) less the
+-- levelUndercut setting; cap = units the AH value covers (one day of this realm's share).
 -- → vendor, ah or nil, cap
 function L.ResaleUnit(id)
   local sv = ns.Pricing.SellValue(id)
   local vendor = sv and sv.vendor or 0
   local s = ns.settings or {}
   local sales = ns.Sales.Get(id)
-  if sv and sv.ah and sv.ah > vendor and sales and sales.perDay and sales.rate
+  local ah = sv and sv.ah and math.floor(sv.ah * (1 - (s.levelUndercut or 0.05)))
+  if ah and ah > vendor and sales and sales.perDay and sales.rate
     and sales.perDay >= (s.levelMinSold or 50) and sales.rate >= (s.levelMinRate or 0.5) then
-    return vendor, sv.ah, math.floor(sales.perDay * ns.Shelves.Share())
+    return vendor, ah, math.floor(sales.perDay * ns.Shelves.Share())
   end
   return vendor, nil, 0
 end
@@ -157,10 +159,19 @@ function L.Training(line, from, to)
   local list, notes = {}, {}
   local function buy(tier, at)
     local rk = ranks[tier]
-    if not rk or not rk.cost then
-      table.insert(notes, string.format("%s (%s) is %s with no cost in the data: the route stops at %d.",
-        TIER_NAME[tier] or ("rank " .. tier), Util.LineName(line), rk and rk.how or "unknown", at))
+    if not rk then
+      table.insert(notes, string.format("%s (%s) is not in the data: the route stops at %d.",
+        TIER_NAME[tier] or ("rank " .. tier), Util.LineName(line), at))
       return false
+    end
+    if not rk.cost then
+      -- A quest rank (Cooking and First Aid Artisan): its cost is not in the data. Planned through at 0, flagged.
+      local what = rk.how == "quest" and "Quest" or "Unknown source"
+      table.insert(list, { tier = tier, cap = at, cost = 0, how = rk.how, unknown = true,
+        text = what .. " (cost not in the data)" })
+      table.insert(notes, string.format("%s (%s) comes from a %s whose cost is not in the data: counted as 0.",
+        TIER_NAME[tier] or ("rank " .. tier), Util.LineName(line), rk.how == "quest" and "quest" or "source"))
+      return true
     end
     local what = rk.how == "vendor" and ("Buy " .. (rk.item and Util.ItemName(rk.item) or "the book") .. " (vendor)")
       or "Trainer"
@@ -225,13 +236,144 @@ local function priceQty(ctx, id, Q)
   return m.total, m.node, m.short, Q
 end
 
+-- Tools -----------------------------------------------------------------------------------------------------------
+-- A recipe's tools (DB2 SpellTotems): a TotemCategory (a Runed Copper Rod, a Blacksmith Hammer, an Arclight Spanner;
+-- any item of that category or a better one, Data/Tools.lua) or a specific item (Flint and Tinder). A tool is needed
+-- in the bags, not used up. The route tracks the tools it holds as a set of bits (one per category the route needs);
+-- a category none of whose items can be bought or made on this route is assumed owned (a note).
+
+local function has(st, b) return math.floor(st / b) % 2 == 1 end
+local function union(a, b)
+  local bit = 1
+  while bit <= b do
+    if has(b, bit) and not has(a, bit) then a = a + bit end
+    bit = bit * 2
+  end
+  return a
+end
+local function subset(a, b) return union(b, a) == b end
+L.ToolBits = { has = has, union = union, subset = subset }
+
+-- The items that satisfy a requirement key: a TotemCategory id, or "i<itemID>" for a specific item.
+function L.ToolProviders(key)
+  if type(key) == "number" then
+    local t = ns.Tools and ns.Tools[key]
+    return t and t.providers or {}
+  end
+  return { tonumber(key:sub(2)) }
+end
+
+function L.ToolName(key)
+  if type(key) == "number" then
+    local t = ns.Tools and ns.Tools[key]
+    return t and t.name or ("tool " .. key)
+  end
+  return Util.ItemName(tonumber(key:sub(2)))
+end
+
+local function toolKeys(r)
+  local keys = {}
+  for _, k in ipairs(r.tools or {}) do table.insert(keys, k) end
+  for _, it in ipairs(r.totems or {}) do table.insert(keys, "i" .. it) end
+  return keys
+end
+L.ToolKeys = toolKeys
+
+-- One tool bought: the AH, a vendor (a limited one too: one is enough) or crafting with a known recipe.
+-- → cost, src, node; or nil
+local function toolBuy(ctx, P)
+  local m = ctx.toolBuy[P]
+  if m == nil then
+    m = false
+    local total, node = priceQty(ctx, P, 1)
+    if total then m = { cost = total, src = node and node.src or "ah", node = node } end
+    local seen = ns.db and ns.db.vendorSeen[P]
+    local v = ns.Vendor[P]
+    local price = seen and seen.unit
+    if not price and v and not v.recipe and (v.price or 0) > 0 and not ns.Pricing.VendorBlock(v) then
+      price = v.price / math.max(v.vstack or 1, 1)
+    end
+    if price and (not m or price < m.cost) then m = { cost = price, src = "vendor" } end
+    ctx.toolBuy[P] = m
+  end
+  if not m then return nil end
+  return m.cost, m.src, m.node
+end
+
+-- The route's tool bits: ctx.keyBit[key], ctx.provBits[item], c.need / c.gives per candidate, ctx.start (owned).
+local function setupTools(ctx)
+  ctx.keyBit, ctx.provBits, ctx.toolBuy, ctx.makers, ctx.owned, ctx.assumed = {}, {}, {}, {}, {}, {}
+  for i, c in ipairs(ctx.cands) do
+    if c.out then
+      ctx.makers[c.out] = ctx.makers[c.out] or {}
+      table.insert(ctx.makers[c.out], i)
+    end
+  end
+  local keys, seen = {}, {}
+  for _, c in ipairs(ctx.cands) do
+    for _, k in ipairs(toolKeys(c.r)) do
+      if not seen[k] then
+        seen[k] = true
+        table.insert(keys, k)
+      end
+    end
+  end
+  table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+  local bit = 1
+  for _, k in ipairs(keys) do
+    local ok = false
+    for _, P in ipairs(L.ToolProviders(k)) do
+      if ctx.makers[P] or toolBuy(ctx, P) then ok = true end
+    end
+    if ok then
+      ctx.keyBit[k] = bit
+      bit = bit * 2
+    else
+      table.insert(ctx.assumed, k)
+    end
+  end
+  for k, b in pairs(ctx.keyBit) do
+    for _, P in ipairs(L.ToolProviders(k)) do ctx.provBits[P] = union(ctx.provBits[P] or 0, b) end
+  end
+  ctx.start = 0
+  for P, b in pairs(ctx.provBits) do
+    local ok, n = ns.Call("C_Item.GetItemCount", P, true)
+    if ok and type(n) == "number" and n > 0 then
+      ctx.owned[P] = true
+      ctx.start = union(ctx.start, b)
+    end
+  end
+  for _, c in ipairs(ctx.cands) do
+    c.need, c.gives = 0, c.out and ctx.provBits[c.out] or 0
+    for _, k in ipairs(toolKeys(c.r)) do
+      if ctx.keyBit[k] then c.need = union(c.need, ctx.keyBit[k]) end
+    end
+  end
+end
+
+-- The cheapest way to get provider P at skill s holding tools st: bought, or one craft of a route recipe that makes
+-- it (its reagents; its learning unless paid). → cost, candidate index (nil: bought)
+local function obtainCost(ctx, P, s, st, paid)
+  local best = toolBuy(ctx, P)
+  local by
+  for _, i in ipairs(ctx.makers[P] or {}) do
+    local c = ctx.cands[i]
+    if c.mats and c.net and s >= c.min and subset(c.need, st) then
+      local v = c.mats + ((paid and paid[c.spell]) and 0 or c.acq)
+      if not best or v <= best then best, by = v, i end   -- a tie: made with the route's recipe
+    end
+  end
+  return best, by
+end
+
 -- Each candidate's net per craft. prev = the last pass's route (nil on the first). ctx.marginal: a reagent the
 -- route's recipes at lower skill already use is priced above their share of the AH ladder (the marginal units), so
--- two recipes sharing a thin reagent cannot both count its cheap listings; else at the route's total quantity
--- (every user pays the average). Outputs: priced on the route's total (Qout).
+-- two recipes sharing a thin reagent cannot both count its cheap listings; else at the quantity the route buys
+-- (every user pays the average). Outputs: the units later route steps use as a reagent (own stock) are worth what
+-- buying them would cost (or their resale, if more); the rest at their resale on the route's leftover quantity.
 -- Sets c.mats, c.resale, c.net, c.short; c.net = nil when a reagent has no source.
 local function priceCandidates(ctx, prev, yield)
-  local first, Qout = {}, prev and prev.Qout or {}
+  local first, left = {}, prev and prev.left or {}
   if prev then
     for s = ctx.from, ctx.to - 1 do
       local i = prev.steps[s]
@@ -254,7 +396,7 @@ local function priceCandidates(ctx, prev, yield)
         end
       end
       local need = rg[2] * math.max(prev and prev.crafts[i] or 0, c.solo)
-      if prev and not ctx.marginal then need = math.max(prev.Qin[id] or 0, rg[2] * c.solo) end
+      if prev and not ctx.marginal then need = math.max(prev.Qbuy[id] or 0, rg[2] * c.solo) end
       local total, _, sh, q = priceQty(ctx, id, prior + need)
       if not total then
         ok = false
@@ -271,9 +413,27 @@ local function priceCandidates(ctx, prev, yield)
       if sh then short = true end
     end
     local resale = 0
-    if c.out then
-      local q = math.max(Qout[c.out] or 0, c.avgOut * c.solo)
-      resale = L.Resale(c.out, q) / q * c.avgOut
+    if c.out and c.avgOut > 0 then
+      local made = c.avgOut * math.max(prev and prev.crafts[i] or 0, c.solo)
+      local later = 0
+      if prev then
+        for j, n in pairs(prev.crafts) do
+          if j ~= i and first[j] and first[j] > start then
+            for _, rj in ipairs(ctx.cands[j].r.reagents) do
+              if rj[1] == c.out then later = later + rj[2] * n end
+            end
+          end
+        end
+      end
+      local used = math.min(made, later)
+      local rq = math.max(left[c.out] or 0, made - used)
+      local rUnit = rq > 0 and L.Resale(c.out, rq) / rq or L.ResaleUnit(c.out)
+      local uUnit = rUnit
+      if used > 0 then
+        local total, _, sh, q = priceQty(ctx, c.out, used)
+        if total and not sh then uUnit = math.max(rUnit, total / q) end
+      end
+      resale = (used * uUnit + (made - used) * rUnit) / made * c.avgOut
     end
     c.mats, c.resale, c.short = mats, resale, short
     c.net = ok and (mats - resale) or nil
@@ -281,17 +441,46 @@ local function priceCandidates(ctx, prev, yield)
   end
 end
 
--- One DP over the skill points from..to. paid[spell] = learning already paid. → steps[s] = candidate index for the
--- point s -> s+1, or nil and the first unreachable skill
+-- One DP over the skill points from..to and the tools held. paid[spell] = learning already paid. At each point the
+-- tools the next recipes need can be got first (bought, or made once by a route recipe: no skill point counted);
+-- a recipe that makes a tool adds it. → steps[s] = candidate index for the point s -> s+1, or nil and the first
+-- unreachable skill
 local function dp(ctx, from, to, paid, yield)
   local cands, bonus = ctx.cands, ctx.bonus
-  local best, g, newAt = { [from] = 0 }, {}, {}
-  local bestI = {}
+  local best = { [from] = { [ctx.start] = 0 } }
+  local bestI, newAt, via = {}, {}, {}
+  local provs = {}
+  for P in pairs(ctx.provBits) do table.insert(provs, P) end
+  table.sort(provs)
+  local g = {}
   for s = from, to - 1 do
-    local base = best[s]
-    if not base then return nil, s - 1 end
-    newAt[s] = {}
-    local top, topI
+    local here = best[s]
+    if not here or next(here) == nil then return nil, s - 1 end
+    -- Tool obtains at s (only more bits: a few rounds reach every combination).
+    via[s] = {}
+    if #provs > 0 then
+      for _ = 1, 8 do
+        local changed = false
+        local states = {}
+        for st in pairs(here) do table.insert(states, st) end
+        table.sort(states)
+        for _, st in ipairs(states) do
+          for _, P in ipairs(provs) do
+            local b = ctx.provBits[P]
+            if not subset(b, st) then
+              local cost = obtainCost(ctx, P, s, st, paid)
+              if cost then
+                local st2, v = union(st, b), here[st] + cost
+                if not here[st2] or v < here[st2] - 1e-9 then
+                  here[st2], via[s][st2], changed = v, st, true
+                end
+              end
+            end
+          end
+        end
+        if not changed then break end
+      end
+    end
     -- opts.fixed (the baseline tool): only these recipes at s, unless none of them can give the point there.
     local allow = ctx.fixed and ctx.fixed[s]
     if allow then
@@ -304,82 +493,284 @@ local function dp(ctx, from, to, paid, yield)
         ctx.fixedMiss[s] = true
       end
     end
-    for i, c in ipairs(cands) do
-      if c.net and (not allow or allow[c.spell]) then
-        local p = L.Chance(c.r, s, bonus, c.min)
-        if p > 0 then
-          local step = c.net / p
-          local a = paid[c.spell] and 0 or c.acq
-          local start = base + a
-          local cont = g[i]
-          local v
-          if cont and cont <= start then
-            v = cont + step
-          else
-            v = start + step
-            newAt[s][i] = true
+    local ng, nAt = {}, {}
+    for st, base in pairs(here) do
+      for i, c in ipairs(cands) do
+        if c.net and (not allow or allow[c.spell]) and subset(c.need, st) then
+          local p = L.Chance(c.r, s, bonus, c.min)
+          if p > 0 then
+            local step = c.net / p
+            local st2 = union(st, c.gives)
+            local v, pre = base + (paid[c.spell] and 0 or c.acq) + step, st
+            if st2 == st then
+              local cont = g[st] and g[st][i]
+              if cont and cont + step <= v then v, pre = cont + step, false end
+            end
+            ng[st2] = ng[st2] or {}
+            nAt[st2] = nAt[st2] or {}
+            local old = ng[st2][i]
+            if not old or v < old then ng[st2][i], nAt[st2][i] = v, pre end
           end
-          g[i] = v
-          if not top or v < top then top, topI = v, i end
-        else
-          g[i] = nil
         end
-      else
-        g[i] = nil
       end
     end
-    best[s + 1], bestI[s + 1] = top, topI
+    local nb, nI = {}, {}
+    for st2, row in pairs(ng) do
+      for i, v in pairs(row) do
+        if not nb[st2] or v < nb[st2] or (v == nb[st2] and i < nI[st2]) then nb[st2], nI[st2] = v, i end
+      end
+    end
+    g, newAt[s], best[s + 1], bestI[s + 1] = ng, nAt, nb, nI
     if yield and (s - from) % L.YIELD_EVERY == L.YIELD_EVERY - 1 then yield() end
   end
-  if not best[to] then return nil, to - 1 end
-  -- Back from the target: the recipe that reached s+1; it continued (same recipe at s) unless it started anew.
+  local st, top
+  for k, v in pairs(best[to] or {}) do
+    if not top or v < top or (v == top and k < st) then st, top = k, v end
+  end
+  if not st then return nil, to - 1 end
+  -- Back from the target: the recipe that reached (s+1, st); it continued (same recipe and tools at s) unless it
+  -- started anew from the tools pre (then the obtains at s lead back to the state reached at s).
   local steps = {}
-  local i = bestI[to]
+  local i = bestI[to][st]
   for s = to - 1, from, -1 do
     steps[s] = i
-    if newAt[s][i] then i = bestI[s] end
+    local pre = newAt[s][st][i]
+    if pre ~= false then
+      st = pre
+      while via[s][st] do st = via[s][st] end
+      if s > from then i = bestI[s][st] end
+    end
   end
   return steps
 end
 
--- The real cost of a route: expected crafts per recipe, reagents and outputs summed and priced as a whole.
-local function evaluate(ctx, from, to, steps)
-  local crafts, Qin, Qout, order = {}, {}, {}, {}
+-- Runs of one recipe over consecutive points (split at `cut` skills, the rank caps, when given):
+-- { i, from, to, crafts }
+local function runsOf(ctx, from, to, steps, cut)
+  local runs, cur = {}, nil
   for s = from, to - 1 do
     local i = steps[s]
     local c = ctx.cands[i]
-    local n = 1 / L.Chance(c.r, s, ctx.bonus, c.min)
-    if not crafts[i] then
-      crafts[i] = 0
-      table.insert(order, i)
+    if not cur or cur.i ~= i or (cut and cut[s] and s ~= from) then
+      cur = { i = i, from = s, to = s, crafts = 0 }
+      table.insert(runs, cur)
     end
-    crafts[i] = crafts[i] + n
-    for _, rg in ipairs(c.r.reagents) do Qin[rg[1]] = (Qin[rg[1]] or 0) + rg[2] * n end
-    if c.out then Qout[c.out] = (Qout[c.out] or 0) + c.avgOut * n end
+    cur.to = s + 1
+    cur.crafts = cur.crafts + 1 / L.Chance(c.r, s, ctx.bonus, c.min)
   end
-  local mats, resale, acq, shortQty, short = 0, 0, 0, 0, {}
-  local unit, src = {}, {}
-  for id, q in pairs(Qin) do
-    local total, node, sh, qq = priceQty(ctx, id, q)
-    if not total then return nil end
-    unit[id], src[id] = total / qq, node
-    mats = mats + unit[id] * q
-    if sh then
-      short[id] = true
-      shortQty = shortQty + q
+  return runs
+end
+
+-- The route walked in order with its own stock: a reagent comes first from what earlier steps made (no cost), the
+-- rest is bought; outputs go to the stock and what is left at the end is sold. A tool a step needs and does not
+-- hold is taken from the stock, else bought or made once (a tool step). → w, or nil (a tool cannot be got)
+local function walk(ctx, runs)
+  local stock, held = {}, {}
+  for P in pairs(ctx.owned) do held[P] = true end
+  local w = { segs = {}, Qbuy = {}, Qin = {}, Qout = {}, paid = {}, order = {}, toolBuys = {} }
+  local state = ctx.start
+  local function recompute()
+    state = 0
+    for P in pairs(held) do state = union(state, ctx.provBits[P] or 0) end
+  end
+  local function inStock(id)
+    local n = 0
+    for _, lot in ipairs(stock[id] or {}) do n = n + lot.q end
+    return n
+  end
+  local function take(id, q)
+    local got, lots = 0, stock[id]
+    while lots and lots[1] and got < q - 1e-9 do
+      local lot = lots[1]
+      local t = math.min(lot.q, q - got)
+      lot.q, got = lot.q - t, got + t
+      if lot.q <= 1e-9 then table.remove(lots, 1) end
+    end
+    return got
+  end
+  local function learn(seg, c)
+    if not w.paid[c.spell] then
+      w.paid[c.spell] = true
+      table.insert(w.order, seg.i)
+      seg.acqCost, seg.first = c.acq, true
+    else
+      seg.acqCost = 0
+    end
+  end
+  local function craft(seg, c, n, toHeld)
+    seg.own, seg.buy, seg.gross = {}, {}, {}
+    for _, rg in ipairs(c.r.reagents) do
+      local id, q = rg[1], rg[2] * n
+      w.Qin[id] = (w.Qin[id] or 0) + q
+      seg.gross[id] = (seg.gross[id] or 0) + q
+      local own = take(id, q)
+      if own < q - 1e-9 and held[id] and not ctx.owned[id] then
+        -- a tool the route got (a Runed Copper Rod) used up as a reagent (in the Runed Silver Rod)
+        held[id] = nil
+        own = own + math.min(1, q - own)
+        recompute()
+      end
+      seg.own[id] = (seg.own[id] or 0) + own
+      if q - own > 1e-9 then
+        seg.buy[id] = (seg.buy[id] or 0) + q - own
+        w.Qbuy[id] = (w.Qbuy[id] or 0) + q - own
+      end
+    end
+    if c.out and c.avgOut > 0 then
+      local q = c.avgOut * n
+      if toHeld then
+        held[c.out] = true
+        recompute()
+        q = q - 1
+      end
+      if q > 1e-9 then
+        w.Qout[c.out] = (w.Qout[c.out] or 0) + q
+        stock[c.out] = stock[c.out] or {}
+        table.insert(stock[c.out], { seg = seg, q = q })
+      end
+    end
+  end
+  local provs = {}
+  for P in pairs(ctx.provBits) do table.insert(provs, P) end
+  table.sort(provs)
+  for _, run in ipairs(runs) do
+    local c = ctx.cands[run.i]
+    local tools = {}
+    -- (repeated: a tool's maker may itself need another of the step's tools)
+    for _ = 1, 4 do
+      if subset(c.need, state) then break end
+      local bit = 1
+      while bit <= c.need do
+        if has(c.need, bit) and not has(state, bit) then
+          -- from the stock (made by an earlier step), else the cheapest provider bought or made once
+          local got
+          for _, P in ipairs(provs) do
+            if not got and has(ctx.provBits[P], bit) and inStock(P) >= 1 - 1e-6 then
+              take(P, 1)
+              held[P], got = true, P
+              table.insert(tools, { id = P, how = "made earlier" })
+            end
+          end
+          local bestCost, bestP, bestBy
+          if not got then
+            for _, P in ipairs(provs) do
+              if has(ctx.provBits[P], bit) then
+                local cost, by = obtainCost(ctx, P, run.from, state, w.paid)
+                if cost and (not bestCost or cost < bestCost) then bestCost, bestP, bestBy = cost, P, by end
+              end
+            end
+          end
+          if bestP then
+            local seg = { tool = true, toolItem = bestP, from = run.from, to = run.from, crafts = 0, acqCost = 0,
+              own = {}, buy = {}, gross = {} }
+            if bestBy then
+              local tc = ctx.cands[bestBy]
+              seg.i, seg.crafts = bestBy, 1
+              learn(seg, tc)
+              craft(seg, tc, 1, true)
+            else
+              local cost, src, node = toolBuy(ctx, bestP)
+              seg.toolCost, seg.toolSrc, seg.toolNode = cost, src, node
+              w.toolBuys[bestP] = (w.toolBuys[bestP] or 0) + 1
+              held[bestP] = true
+            end
+            table.insert(w.segs, seg)
+            table.insert(tools, { id = bestP, how = bestBy and "made" or "bought" })
+          end
+          recompute()
+        end
+        bit = bit * 2
+      end
+    end
+    if not subset(c.need, state) then return nil end
+    if c.need > 0 then
+      -- the other tools this step uses that the route already holds
+      for _, P in ipairs(provs) do
+        local listed = false
+        for _, t in ipairs(tools) do listed = listed or t.id == P end
+        if held[P] and not listed then
+          local useful, bit = false, 1
+          while bit <= c.need do
+            if has(c.need, bit) and has(ctx.provBits[P], bit) then useful = true end
+            bit = bit * 2
+          end
+          if useful then table.insert(tools, { id = P, how = ctx.owned[P] and "in your bags" or "held" }) end
+        end
+      end
+    end
+    local seg = { i = run.i, from = run.from, to = run.to, crafts = run.crafts, tools = tools }
+    learn(seg, c)
+    craft(seg, c, run.crafts, false)
+    table.insert(w.segs, seg)
+  end
+  w.left = {}
+  for id, lots in pairs(stock) do
+    local n = 0
+    for _, lot in ipairs(lots) do n = n + lot.q end
+    if n > 1e-9 then w.left[id] = n end
+  end
+  w.stock = stock
+  return w
+end
+
+-- Prices a walked route: what it buys on the ladder (at the total quantity), tools bought, the leftover outputs sold.
+-- Each segment gets its mats (own stock at 0) and its share of the resale (its units left at the end).
+local function price(ctx, w)
+  local unit, src, short, shortQty = {}, {}, {}, 0
+  local mats, resale, toolCost = 0, 0, 0
+  for id, q in pairs(w.Qin) do
+    local qb = w.Qbuy[id] or 0
+    local total, node, sh, qq = priceQty(ctx, id, qb > 1e-9 and qb or q)
+    if not total then
+      if qb > 1e-9 then return nil end
+    else
+      unit[id], src[id] = total / qq, node
+      if qb > 1e-9 then
+        mats = mats + unit[id] * qb
+        if sh then
+          short[id] = true
+          shortQty = shortQty + qb
+        end
+      end
     end
   end
   local resaleOf = {}
-  for id, q in pairs(Qout) do
+  for id, q in pairs(w.left) do
     local total, nAH, nV = L.Resale(id, q)
     resaleOf[id] = { total = total, q = q, ah = nAH, vendor = nV }
     resale = resale + total
   end
-  for _, i in ipairs(order) do acq = acq + ctx.cands[i].acq end
-  local real = mats + acq - resale
-  return { steps = steps, crafts = crafts, Qin = Qin, Qout = Qout, unit = unit, src = src, short = short,
-    resaleOf = resaleOf, mats = mats, resale = resale, acq = acq, real = real,
-    score = real + shortQty * L.SHORT_PENALTY, order = order }
+  for _, seg in ipairs(w.segs) do
+    seg.mats, seg.resale = seg.toolCost or 0, 0
+    toolCost = toolCost + (seg.toolCost or 0)
+    for id, q in pairs(seg.buy or {}) do seg.mats = seg.mats + q * (unit[id] or 0) end
+  end
+  for id, lots in pairs(w.stock) do
+    local ro = resaleOf[id]
+    for _, lot in ipairs(lots) do
+      lot.seg.left = (lot.seg.left or 0) + lot.q
+      if ro and ro.q > 0 then lot.seg.resale = lot.seg.resale + ro.total * lot.q / ro.q end
+    end
+  end
+  w.unit, w.src, w.short, w.shortQty, w.resaleOf = unit, src, short, shortQty, resaleOf
+  w.mats, w.resale, w.toolCost = mats + toolCost, resale, toolCost
+  return w
+end
+
+-- The real cost of a route: walked with its own stock, priced as a whole. → evaluation, or nil (a tool it needs
+-- cannot be got, or a reagent has no source)
+local function evaluate(ctx, from, to, steps)
+  local runs = runsOf(ctx, from, to, steps)
+  local w = walk(ctx, runs)
+  if not w or not price(ctx, w) then return nil end
+  local crafts = {}
+  for _, run in ipairs(runs) do crafts[run.i] = (crafts[run.i] or 0) + run.crafts end
+  local acq = 0
+  for _, i in ipairs(w.order) do acq = acq + ctx.cands[i].acq end
+  local real = w.mats + acq - w.resale
+  return { steps = steps, crafts = crafts, Qin = w.Qin, Qbuy = w.Qbuy, Qout = w.Qout, left = w.left, unit = w.unit,
+    src = w.src, short = w.short, resaleOf = w.resaleOf, mats = w.mats, resale = w.resale, acq = acq, real = real,
+    score = real + w.shortQty * L.SHORT_PENALTY, order = w.order, walk = w }
 end
 
 local function signature(from, to, steps)
@@ -495,6 +886,7 @@ function L.Solve(opts, yield)
     solve = PL.NewSolver(PL.KnownUsable, PL.ProducersOf(spells)), cands = candidates(line) }
   for _, c in ipairs(ctx.cands) do c.solo = soloCrafts(c, from, to, ctx.bonus) end
   res.candidates = #ctx.cands
+  setupTools(ctx)
 
   ctx.from, ctx.to, ctx.fixed, ctx.fixedMiss = from, to, opts.fixed, {}
   local bestEval
@@ -511,6 +903,7 @@ function L.Solve(opts, yield)
         break
       end
       local e = evaluate(ctx, from, to, steps)
+      if not e then break end
       -- Recipes the route uses twice in separate runs paid twice in the DP: solve again with them paid for.
       local paid = {}
       for _, i in ipairs(e.order) do paid[ctx.cands[i].spell] = true end
@@ -525,6 +918,10 @@ function L.Solve(opts, yield)
       lastSig, prev = sig, e
     end
     if res.gap then break end
+  end
+  if not res.gap and not bestEval then
+    table.insert(res.notes, "No route: a tool the recipes need cannot be bought or made.")
+    return res
   end
   if res.gap then
     local note = string.format("No usable recipe gives a skill point at %d (none learnable on this route, or their "
@@ -546,77 +943,78 @@ function L.Solve(opts, yield)
     for pt in pairs(ctx.fixedMiss) do table.insert(res.fixedMiss, pt) end
     table.sort(res.fixedMiss)
   end
-  if line == 333 then
-    table.insert(res.notes, "Enchants also need a rod as a tool (Runed Copper Rod and its upgrades): the route does "
-      .. "not price it.")
-  end
   return res
 end
 
--- Rows: runs of the same recipe (split at the rank caps), with the training rows where it is bought.
+-- Rows: the route walked in order (runs of one recipe split at the rank caps), the tools it gets where it gets
+-- them, and the training rows where it is bought.
 function L.BuildRows(res, ctx, e)
   local from, to = res.from, res.to
-  local rows = {}
-  local trainAt = {}
-  for _, t in ipairs(res.training) do trainAt[t.cap] = t end
-  local paid = {}
-  local seg
-  local function close()
-    if seg then table.insert(rows, seg) end
-    seg = nil
-  end
-  local function trainRow(t)
-    table.insert(rows, { train = true, tier = t.tier, from = t.cap, to = t.cap, name = "Train " .. (TIER_NAME[t.tier]
-      or t.tier), mats = 0, resale = 0, net = t.cost, acqCost = t.cost, acqText = t.text, crafts = 0 })
-  end
-  if trainAt[from] then trainRow(trainAt[from]) end
-  for s = from, to - 1 do
-    if s ~= from and trainAt[s] then
-      close()
-      trainRow(trainAt[s])
+  local cut = {}
+  for _, t in ipairs(res.training) do cut[t.cap] = true end
+  local w = walk(ctx, runsOf(ctx, from, to, e.steps, cut))
+  w = w and price(ctx, w) or e.walk
+  local rows, pending = {}, {}
+  for _, t in ipairs(res.training) do table.insert(pending, t) end
+  table.sort(pending, function(a, b) return a.cap < b.cap end)
+  local function flush(at)
+    while pending[1] and pending[1].cap <= at do
+      local t = table.remove(pending, 1)
+      table.insert(rows, { train = true, tier = t.tier, from = t.cap, to = t.cap, name = "Train "
+        .. (TIER_NAME[t.tier] or t.tier), mats = 0, resale = 0, acqCost = t.cost, acqText = t.text, crafts = 0,
+        unknown = t.unknown })
     end
-    local i = e.steps[s]
-    local c = ctx.cands[i]
-    if not seg or seg.i ~= i then
-      close()
-      seg = { i = i, rspell = c.spell, name = c.r.name, from = s, to = s, crafts = 0, color = PL.ColorAt(s, c.r),
-        acqText = c.acqText, acqHow = c.acqHow, acqItem = c.acqItem, acqCost = 0, out = c.out }
-      if not paid[c.spell] then
-        paid[c.spell] = true
-        seg.acqCost, seg.first = c.acq, true
+  end
+  local assumed, assumedList = {}, {}
+  for _, seg in ipairs(w.segs) do
+    flush(seg.from)
+    local row
+    if not seg.i then
+      row = { tool = true, bought = true, out = seg.toolItem, from = seg.from, to = seg.from, crafts = 0,
+        name = "Get " .. Util.ItemName(seg.toolItem), mats = seg.mats, resale = 0, acqCost = 0, first = true,
+        acqText = "Buy (" .. (L.SRC_NAME[seg.toolSrc] or "?") .. ")", toolSrc = seg.toolSrc, reagents = {} }
+    else
+      local c = ctx.cands[seg.i]
+      row = { i = seg.i, rspell = c.spell, name = c.r.name, from = seg.from, to = seg.to, crafts = seg.crafts,
+        color = PL.ColorAt(seg.from, c.r), acqText = c.acqText, acqHow = c.acqHow, acqItem = c.acqItem,
+        acqCost = seg.acqCost, first = seg.first, out = c.out, tool = seg.tool, tools = seg.tools, mats = seg.mats,
+        resale = seg.resale, reagents = {}, noOut = c.out == nil }
+      for _, rg in ipairs(c.r.reagents) do
+        local id = rg[1]
+        local q, own, buy = rg[2] * seg.crafts, math.min(seg.own[id] or 0, rg[2] * seg.crafts), 0
+        buy = math.max(0, q - own)
+        local node = w.src[id]
+        local short = buy > 1e-9 and w.short[id] or nil
+        if short then row.short = true end
+        table.insert(row.reagents, { id = id, qty = q, own = own > 1e-9 and own or nil, unit = w.unit[id] or 0,
+          src = buy > 1e-9 and node and node.src or (buy <= 1e-9 and "own" or nil), spell = node and node.spell,
+          short = short, est = node and node.est or nil })
+      end
+      if c.out then
+        row.outQty = seg.tool and 1 or c.avgOut * seg.crafts
+        row.left = seg.left or 0
+        local ro = w.resaleOf[c.out]
+        if ro then row.resaleAH, row.resaleVendor = ro.ah, ro.vendor end
+      end
+      for _, k in ipairs(toolKeys(c.r)) do
+        if not ctx.keyBit[k] and not assumed[k] then
+          assumed[k] = true
+          table.insert(assumedList, L.ToolName(k))
+        end
       end
     end
-    seg.to = s + 1
-    seg.crafts = seg.crafts + 1 / L.Chance(c.r, s, ctx.bonus, c.min)
+    row.net = row.mats + row.acqCost - row.resale
+    table.insert(rows, row)
   end
-  close()
+  flush(to - 1)
   local totals = { mats = 0, resale = 0, acq = 0, train = 0 }
   for idx, row in ipairs(rows) do
     row.idx, row.spell = idx, idx
-    if not row.train then
-      local c = ctx.cands[row.i]
-      row.reagents, row.mats = {}, 0
-      for _, rg in ipairs(c.r.reagents) do
-        local q = rg[2] * row.crafts
-        local unit = e.unit[rg[1]]
-        local node = e.src[rg[1]]
-        row.mats = row.mats + unit * q
-        if e.short[rg[1]] then row.short = true end
-        table.insert(row.reagents, { id = rg[1], qty = q, unit = unit, src = node and node.src, spell = node and node.spell,
-          short = e.short[rg[1]] or nil, est = node and node.est or nil })
-      end
-      row.resale, row.outQty = 0, c.avgOut * row.crafts
-      if c.out then
-        local ro = e.resaleOf[c.out]
-        row.resale = ro.q > 0 and ro.total * row.outQty / ro.q or 0
-        row.resaleAH, row.resaleVendor = ro.ah, ro.vendor
-      end
-      row.noOut = c.out == nil
-      row.net = row.mats + row.acqCost - row.resale
+    if row.train then
+      totals.train = totals.train + row.acqCost
+    else
       totals.mats, totals.resale, totals.acq = totals.mats + row.mats, totals.resale + row.resale,
         totals.acq + row.acqCost
-    else
-      totals.train = totals.train + row.acqCost
     end
   end
   totals.upFront = totals.mats + totals.acq + totals.train
@@ -624,17 +1022,27 @@ function L.BuildRows(res, ctx, e)
   res.rows, res.totals, res.eval = rows, totals, e
   res.crafts = 0
   for _, row in ipairs(rows) do res.crafts = res.crafts + row.crafts end
-  -- Shopping list: every reagent's total, as the solver buys it (AH leaves feed the Sniper).
+  -- Shopping list: what the route buys (its own intermediates are not on it), as the solver buys it (AH leaves feed
+  -- the Sniper), and the tools it buys.
   local shop, ahList = {}, {}
-  for id, q in pairs(e.Qin) do
-    local node = e.src[id]
-    table.insert(shop, { id = id, qty = math.ceil(q - 1e-9), cost = e.unit[id] * q, src = node and node.src,
-      short = e.short[id] or nil })
-    if node and not e.short[id] then
+  local function leaves(node)
+    for _, leaf in ipairs(PL.ShoppingList(node)) do
+      if leaf.src == "ah" then table.insert(ahList, leaf) end
+    end
+  end
+  for id, q in pairs(w.Qbuy) do
+    local node = w.src[id]
+    table.insert(shop, { id = id, qty = math.ceil(q - 1e-9), cost = (w.unit[id] or 0) * q, src = node and node.src,
+      short = w.short[id] or nil })
+    if node and not w.short[id] then
       local _, full = priceQty(ctx, id, q)
-      for _, leaf in ipairs(PL.ShoppingList(full or node)) do
-        if leaf.src == "ah" then table.insert(ahList, leaf) end
-      end
+      leaves(full or node)
+    end
+  end
+  for _, seg in ipairs(w.segs) do
+    if seg.toolCost then
+      table.insert(shop, { id = seg.toolItem, qty = 1, cost = seg.toolCost, src = seg.toolSrc, tool = true })
+      if seg.toolNode then leaves(seg.toolNode) end
     end
   end
   table.sort(shop, function(a, b) return a.cost > b.cost end)
@@ -656,6 +1064,11 @@ function L.BuildRows(res, ctx, e)
         .. "): no other recipe covers those points.")
     end
   end
+  if #assumedList > 0 then
+    table.sort(assumedList)
+    table.insert(res.notes, "Tools assumed in your bags (none can be bought or made on this route): "
+      .. table.concat(assumedList, ", ") .. ".")
+  end
 end
 
 -- The async run and its cache -----------------------------------------------------------------------------------
@@ -670,7 +1083,7 @@ local function params()
   local wo, woSrc = L.PerkRank()
   return { line = line, from = s.levelFrom, to = s.levelTo or L.MAX_SKILL, wo = wo, woSrc = woSrc,
     key = table.concat({ line, tostring(s.levelFrom or ns.Professions.Rank(line) or 1), s.levelTo or L.MAX_SKILL,
-      wo, s.levelMinSold or 50, s.levelMinRate or 0.5, ns.Shelves.Share(), t or 0 }, ":") }
+      wo, s.levelMinSold or 50, s.levelMinRate or 0.5, s.levelUndercut or 0.05, ns.Shelves.Share(), t or 0 }, ":") }
 end
 
 function L.Start(p, done)
@@ -745,8 +1158,19 @@ end
 
 local pendingCraft
 
+local LOG_COLORS = { "orange", "yellow", "green", "grey" }
+
+-- stats[Working Overtime rank][colour] = { n, ups, p }; logs from before ranks were kept go to stats["?"].
 local function log()
   ns.db.levelLog = ns.db.levelLog or { stats = {}, recent = {} }
+  local stats = ns.db.levelLog.stats
+  for _, color in ipairs(LOG_COLORS) do
+    if stats[color] then
+      stats["?"] = stats["?"] or {}
+      stats["?"][color] = stats[color]
+      stats[color] = nil
+    end
+  end
   return ns.db.levelLog
 end
 
@@ -759,8 +1183,10 @@ function L.ResolveCraft()
   if not after then return end
   local up = after > c.before
   local lg = log()
-  local st = lg.stats[c.color] or { n = 0, ups = 0, p = 0 }
-  lg.stats[c.color] = st
+  local byRank = lg.stats[c.wo] or {}
+  lg.stats[c.wo] = byRank
+  local st = byRank[c.color] or { n = 0, ups = 0, p = 0 }
+  byRank[c.color] = st
   st.n, st.ups, st.p = st.n + 1, st.ups + (up and 1 or 0), st.p + c.p
   table.insert(lg.recent, { spell = c.spell, color = c.color, before = c.before, after = after, p = c.p, wo = c.wo,
     t = c.t })
@@ -788,16 +1214,30 @@ ns.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spell)
   if unit == "player" and spell and ns.char then L.OnCraft(spell) end
 end)
 
--- Learned vs model per colour. → lines
+-- Learned vs model per Working Overtime rank and colour. → lines
 function L.LogLines(out)
-  local stats = ns.db and ns.db.levelLog and ns.db.levelLog.stats or {}
+  local stats = ns.db and ns.db.levelLog and log().stats or {}
   local any = false
-  for _, color in ipairs({ "orange", "yellow", "green", "grey" }) do
-    local st = stats[color]
-    if st and st.n > 0 then
-      any = true
-      table.insert(out, string.format("  %s%s|r: %d crafts, %d skill-ups (%d%%), model %d%%", COLOR_CODE[color], color,
-        st.n, st.ups, math.floor(100 * st.ups / st.n + 0.5), math.floor(100 * st.p / st.n + 0.5)))
+  local ranks = {}
+  for k in pairs(stats) do
+    if type(k) == "number" then table.insert(ranks, k) end
+  end
+  table.sort(ranks)
+  if stats["?"] then table.insert(ranks, "?") end
+  for _, wo in ipairs(ranks) do
+    local head = false
+    for _, color in ipairs(LOG_COLORS) do
+      local st = stats[wo][color]
+      if st and st.n > 0 then
+        if not head then
+          head = true
+          table.insert(out, wo == "?" and "  Working Overtime rank not logged:"
+            or string.format("  Working Overtime rank %d:", wo))
+        end
+        any = true
+        table.insert(out, string.format("    %s%s|r: %d crafts, %d skill-ups (%d%%), model %d%%", COLOR_CODE[color],
+          color, st.n, st.ups, math.floor(100 * st.ups / st.n + 0.5), math.floor(100 * st.p / st.n + 0.5)))
+      end
     end
   end
   if not any then table.insert(out, "  " .. GREY .. "No crafts logged yet: craft something to compare.|r") end
@@ -813,10 +1253,11 @@ L.COLUMNS = {
     .. "step's first point. ! = not enough supply for a reagent." },
   { key = "lcrafts", label = "Crafts", width = 52, hint = "Expected crafts: the sum of 1 / skill-up chance over the "
     .. "step's points." },
-  { key = "lmats", label = "Mats cost", width = 80, hint = "Reagents for the expected crafts, priced on the route's "
-    .. "total quantity (AH ladder, vendor or crafting)." },
-  { key = "lresale", label = "Resale", width = 76, hint = "What the outputs sell for: the vendor price, or the AH "
-    .. "(after cut) for liquid items up to one day of this realm's sales." },
+  { key = "lmats", label = "Mats cost", width = 80, hint = "Reagents the step buys (what earlier steps made is "
+    .. "used first, at no cost), priced on the route's total quantity (AH ladder, vendor or crafting); a tool row: "
+    .. "the tool." },
+  { key = "lresale", label = "Resale", width = 76, hint = "What the outputs later steps do not use sell for: the "
+    .. "vendor price, or the AH (after cut, less the undercut) for liquid items up to one day of this realm's sales." },
   { key = "lnet", label = "Net", width = 80, hint = "Mats + learning - resale." },
   { key = "llearn", label = "Learn from", width = 200, hint = "Where the recipe (or rank) comes from and what it "
     .. "costs: known, trainer, an unlimited vendor or the AH." },
@@ -839,18 +1280,21 @@ end
 
 function L.CellText(o, key)
   if key == "lrange" then
-    if o.train then return "@" .. o.from end
+    if o.train or (o.tool and o.crafts <= 1) then return "@" .. o.from end
     return o.from .. "-" .. o.to
   end
   if key == "lrecipe" then
-    if o.train then return GREEN .. o.name .. "|r" end
-    return (COLOR_CODE[o.color] or "") .. (o.name or ("spell " .. o.rspell)) .. "|r" .. (o.short and (ORANGE .. " !|r") or "")
+    if o.train then return GREEN .. o.name .. (o.unknown and (ORANGE .. " ?|r") or "") .. "|r" end
+    if o.bought then return GREY .. o.name .. " (tool)|r" end
+    return (COLOR_CODE[o.color] or "") .. (o.name or ("spell " .. o.rspell)) .. "|r" .. (o.tool and (GREY .. " (tool)|r")
+      or "") .. (o.short and (ORANGE .. " !|r") or "")
   end
-  if key == "lcrafts" then return o.train and "" or craftsText(o.crafts) end
+  if key == "lcrafts" then return (o.train or o.bought) and "" or craftsText(o.crafts) end
   if key == "lmats" then return o.train and "" or Util.Money(o.mats) end
   if key == "lresale" then
     if o.train then return "" end
     if o.noOut then return GREY .. "none|r" end
+    if o.tool then return GREY .. "kept|r" end
     return Util.Money(o.resale)
   end
   if key == "lnet" then
@@ -864,11 +1308,18 @@ function L.CellText(o, key)
   return ""
 end
 
-local SRC_NAME = { ah = "AH", vendor = "vendor", craft = "craft" }
+local SRC_NAME = { ah = "AH", vendor = "vendor", craft = "craft", own = "made earlier on the route" }
+L.SRC_NAME = SRC_NAME
 
 function L.OptionLines(o, out)
   if o.train then
     table.insert(out, o.name .. " at " .. o.from .. ": " .. (o.acqText or ""))
+    if o.unknown then table.insert(out, ORANGE .. "Its cost is not in the data: counted as 0.|r") end
+    return
+  end
+  if o.bought then
+    table.insert(out, string.format("%s at %d: %s (%s), kept as a tool", o.name, o.from, Util.Money(o.mats),
+      SRC_NAME[o.toolSrc] or "?"))
     return
   end
   table.insert(out, string.format("%s%s|r: skill %d-%d, ~%s crafts", COLOR_CODE[o.color] or "", o.name or "?", o.from,
@@ -902,8 +1353,8 @@ function L.DetailText(o)
       table.insert(out, "")
       table.insert(out, "|cffffd100Shopping list (whole route)|r")
       for _, e in ipairs(res.shop) do
-        table.insert(out, string.format("  %d x %s: %s (%s)%s", e.qty, Util.ItemText(e.id), Util.Money(e.cost),
-          SRC_NAME[e.src] or "?", e.short and (ORANGE .. " not enough supply|r") or ""))
+        table.insert(out, string.format("  %d x %s: %s (%s)%s%s", e.qty, Util.ItemText(e.id), Util.Money(e.cost),
+          SRC_NAME[e.src] or "?", e.tool and " tool" or "", e.short and (ORANGE .. " not enough supply|r") or ""))
       end
     end
     table.insert(out, "")
@@ -911,27 +1362,41 @@ function L.DetailText(o)
     L.LogLines(out)
     table.insert(out, "")
     table.insert(out, GREY .. "Chance model: orange 100%, yellow/green (grey - skill) / (grey - yellow), plus Working "
-      .. "Overtime; unverified on Forever (the log above checks it). Intermediates you craft give no skill-up credit "
-      .. "here. Cooldown recipes are not used.|r")
+      .. "Overtime; unverified on Forever (the log above checks it). Outputs later steps use as reagents are taken "
+      .. "from your own stock (bought only for the rest); only what is left is sold. Tools (rods, hammers, spanners) "
+      .. "are bought or made once, where the route first needs them. Cooldown recipes are not used.|r")
     return table.concat(out, "\n")
   end
   L.OptionLines(o, out)
-  if o.train then return table.concat(out, "\n") end
+  if o.train or o.bought then return table.concat(out, "\n") end
+  if o.tools and #o.tools > 0 then
+    local t = {}
+    for _, tl in ipairs(o.tools) do table.insert(t, Util.ItemText(tl.id) .. " (" .. tl.how .. ")") end
+    table.insert(out, "Tools: " .. table.concat(t, ", "))
+  end
   table.insert(out, "Learn: " .. (o.acqText or "?") .. (o.first and "" or " (paid at an earlier step)"))
   table.insert(out, "")
   table.insert(out, "|cffffd100Reagents for this step|r")
   for _, rg in ipairs(o.reagents or {}) do
     local how = SRC_NAME[rg.src] or "?"
     if rg.src == "craft" and rg.spell and ns.Recipes[rg.spell] then how = "craft: " .. ns.Recipes[rg.spell].name end
-    table.insert(out, string.format("  %s x %s: %s each (%s)%s%s", craftsText(rg.qty), Util.ItemText(rg.id),
-      Util.Money(math.floor(rg.unit + 0.5)), how, rg.est and " ~" or "", rg.short and (ORANGE .. " not enough supply|r") or ""))
+    if rg.src == "own" then
+      table.insert(out, string.format("  %s x %s: made earlier on the route", craftsText(rg.qty), Util.ItemText(rg.id)))
+    else
+      table.insert(out, string.format("  %s x %s: %s each (%s)%s%s%s", craftsText(rg.qty), Util.ItemText(rg.id),
+        Util.Money(math.floor(rg.unit + 0.5)), how, rg.own and (", " .. craftsText(rg.own) .. " made earlier") or "",
+        rg.est and " ~" or "", rg.short and (ORANGE .. " not enough supply|r") or ""))
+    end
   end
   table.insert(out, "")
   if o.noOut then
     table.insert(out, "Output: none to sell (an enchant), resale 0.")
+  elseif o.tool then
+    table.insert(out, "Output: " .. Util.ItemText(o.out) .. ", kept as a tool.")
   elseif o.out then
-    table.insert(out, string.format("Output: ~%s x %s, resale %s", craftsText(o.outQty), Util.ItemText(o.out),
-      Util.Money(o.resale)))
+    local used = o.outQty - (o.left or 0)
+    table.insert(out, string.format("Output: ~%s x %s%s, resale %s", craftsText(o.outQty), Util.ItemText(o.out),
+      used > 0.05 and (", ~" .. craftsText(used) .. " used by later steps") or "", Util.Money(o.resale)))
     local vendor, ah, cap = L.ResaleUnit(o.out)
     if ah then
       table.insert(out, string.format("  AH %s each for up to %d (one day of this realm's sales), the rest at the vendor "
@@ -960,7 +1425,8 @@ function L.StatusText(n)
     res.wo or 0, res.woSrc or "?", snap)
 end
 
-L.FOOTER = "Expected crafts from the skill-up model; resale: vendor, or the AH for liquid items (one day of realm sales)"
+L.FOOTER = "Expected crafts from the skill-up model; own intermediates used first; resale: vendor, or the AH for liquid "
+  .. "items (one day of realm sales)"
 
 -- /crafter level <profession> [to]
 ns.Command("level", function(rest)

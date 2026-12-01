@@ -147,10 +147,12 @@ local DEFAULTS = {
     farmRates = {},
     -- Level tab (Modules/Level.lua): levelLine = the profession (nil: the first you have), levelFrom (nil: your
     -- skill), levelTo; levelWO = Working Overtime rank 0-5 (nil: read from the game); AH resale counts only for
-    -- items selling levelMinSold+ a day in the region at a sale rate of levelMinRate+
+    -- items selling levelMinSold+ a day in the region at a sale rate of levelMinRate+, at the AH value (after the
+    -- cut) less levelUndercut (a fraction: what undercutting the other sellers costs)
     levelTo = 300,
     levelMinSold = 50,
     levelMinRate = 0.5,
+    levelUndercut = 0.05,
     levelSort = "lrange",
     levelSortDesc = false,
   },

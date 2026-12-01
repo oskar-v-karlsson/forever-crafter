@@ -27,8 +27,8 @@
       "fetched": "2026-11-12",
       "full_rows": 32008,
       "full_sha256": "037ac6248ce1fceaad391fb0ec717cdb7ae1e8999e8c976c11b086a05deb5c57",
-      "snapshot_rows": 4727,
-      "snapshot_sha256": "85a3de6904f5d435aa12220547f8987699599706882796f440d4bcf14a7e9734",
+      "snapshot_rows": 4738,
+      "snapshot_sha256": "e7cdf04eed5a4388fa2d1e4299916165a9ff24f3003c4676a70eca52251eeba3",
       "url": "https://wago.tools/db2/Item/csv?build=1.60.1.70888"
     },
     "ItemEffect": {
@@ -55,13 +55,14 @@
         "Stackable",
         "RequiredSkill",
         "RequiredSkillRank",
-        "Bonding"
+        "Bonding",
+        "TotemCategoryID"
       ],
       "fetched": "2026-11-12",
       "full_rows": 19325,
       "full_sha256": "ced52fc6e5ca345805cfe3c015c05426c138aebd23ff1ad8a26cff5f1fe08be9",
-      "snapshot_rows": 4182,
-      "snapshot_sha256": "7a80185f863d9c0e0d93e68da219e1946e4264661897dbab7c71d27994d05e66",
+      "snapshot_rows": 4193,
+      "snapshot_sha256": "07a2c0addc6a11d3f04f630ba632f44ae11398754d60f144c2ad7f26edce40c3",
       "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.70888"
     },
     "ItemXItemEffect": {
@@ -240,6 +241,36 @@
       "snapshot_rows": 2484,
       "snapshot_sha256": "eebea1ba6b6c4940ab7750dd550a0b4d889db8e8c7dc9fd38b2ab2178ba72986",
       "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.70888"
+    },
+    "SpellTotems": {
+      "columns": [
+        "ID",
+        "SpellID",
+        "RequiredTotemCategoryID_0",
+        "RequiredTotemCategoryID_1",
+        "Totem_0",
+        "Totem_1"
+      ],
+      "fetched": "2026-12-02",
+      "full_rows": 1124,
+      "full_sha256": "a108d1f5aa2d4f1edfaa69424427a0d5837e75852fefc83767245621fe36e1aa",
+      "snapshot_rows": 952,
+      "snapshot_sha256": "2e1ad226969da0603d349aa9ea330871f06a4e7211fdf870c71e0514941ee000",
+      "url": "https://wago.tools/db2/SpellTotems/csv?build=1.60.1.70888"
+    },
+    "TotemCategory": {
+      "columns": [
+        "ID",
+        "Name_lang",
+        "TotemCategoryType",
+        "TotemCategoryMask"
+      ],
+      "fetched": "2026-12-02",
+      "full_rows": 29,
+      "full_sha256": "ba854281b52d07468935aed2384c7dbd7f663fc272dbc12d68028968270ca5ac",
+      "snapshot_rows": 29,
+      "snapshot_sha256": "fd87c76c3549ec9b9fe96112050527f62465b117eae077fa906b57d0fd3806b3",
+      "url": "https://wago.tools/db2/TotemCategory/csv?build=1.60.1.70888"
     },
     "TraitDefinition": {
       "columns": [

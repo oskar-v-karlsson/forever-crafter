@@ -70,6 +70,8 @@ CD_TABLES = ("SpellCooldowns", "SpellCategories", "SpellCategory")
 LEVEL_VERIFIED = "2026-11-21"   # the Working Overtime trait tables, fetched for the levelling planner
 LEVEL_TABLES = ("TraitDefinition", "TraitNodeEntry", "TraitDefinitionEffectPoints", "CurvePoint",
                 "TraitNodeXTraitNodeEntry", "TraitNode", "TraitTree")
+TOOLS_VERIFIED = "2026-12-02"   # SpellTotems / TotemCategory (recipe tools: rods, spanners, ...), fetched later
+TOOLS_TABLES = ("SpellTotems", "TotemCategory")
 WH_VERIFIED = "2026-11-12"
 PAGES_VERIFIED = "2026-11-12"
 
@@ -103,7 +105,8 @@ TABLES = {
     "ItemXItemEffect": ["ID", "ItemEffectID", "ItemID"],
     "ItemEffect": ["ID", "SpellID", "TriggerType"],
     "ItemSparse": ["ID", "Display_lang", "OverallQualityID", "SellPrice", "BuyPrice",
-                   "VendorStackCount", "Stackable", "RequiredSkill", "RequiredSkillRank", "Bonding"],
+                   "VendorStackCount", "Stackable", "RequiredSkill", "RequiredSkillRank", "Bonding",
+                   "TotemCategoryID"],
     "TraitDefinition": ["ID", "SpellID"],
     "TraitNodeEntry": ["ID", "TraitDefinitionID", "MaxRanks"],
     "TraitDefinitionEffectPoints": ["ID", "TraitDefinitionID", "EffectIndex", "OperationType", "CurveID"],
@@ -111,6 +114,8 @@ TABLES = {
     "TraitNodeXTraitNodeEntry": ["ID", "TraitNodeID", "TraitNodeEntryID"],
     "TraitNode": ["ID", "TraitTreeID"],
     "TraitTree": ["ID", "TraitSystemID"],
+    "SpellTotems": ["ID", "SpellID", "RequiredTotemCategoryID_0", "RequiredTotemCategoryID_1", "Totem_0", "Totem_1"],
+    "TotemCategory": ["ID", "Name_lang", "TotemCategoryType", "TotemCategoryMask"],
 }
 
 
@@ -196,6 +201,12 @@ def cmd_fetch(args):
     ie = [item_effects[i] for i in {r["ItemEffectID"] for r in ixe} if i in item_effects]
 
     items = set(teaching)
+    # Recipe tools: SpellTotems (a tool category or a specific item the caster must carry) and every item that is
+    # a tool (ItemSparse.TotemCategoryID), so the planner knows what satisfies each category.
+    totems = [r for r in rows["SpellTotems"] if r["SpellID"] in spells and any(
+        r[k] != "0" for k in ("RequiredTotemCategoryID_0", "RequiredTotemCategoryID_1", "Totem_0", "Totem_1"))]
+    items |= {r[k] for r in totems for k in ("Totem_0", "Totem_1") if r[k] != "0"}
+    items |= {r["ID"] for r in rows["ItemSparse"] if r["TotemCategoryID"] not in ("", "0")}
     for r in effects:
         items.add(r["EffectItemType"])
     for r in reagents:
@@ -224,6 +235,7 @@ def cmd_fetch(args):
         "TraitDefinition": tdefs, "TraitNodeEntry": tentries, "TraitDefinitionEffectPoints": tpoints,
         "CurvePoint": [r for r in rows["CurvePoint"] if r["CurveID"] in curves],
         "TraitNodeXTraitNodeEntry": tnx, "TraitNode": tnodes, "TraitTree": ttrees,
+        "SpellTotems": totems, "TotemCategory": rows["TotemCategory"],
     }
     os.makedirs(DB2_DIR, exist_ok=True)
     manifest = {"product": PRODUCT, "build": BUILD, "fetched": DB2_VERIFIED, "tables": {}}
@@ -235,7 +247,7 @@ def cmd_fetch(args):
             "full_sha256": sha256(raw[t]), "full_rows": len(rows[t]),
             "snapshot_sha256": sha256(data), "snapshot_rows": len(out),
             "columns": cols, "fetched": CD_VERIFIED if t in CD_TABLES else LEVEL_VERIFIED if t in LEVEL_TABLES
-            else DB2_VERIFIED,
+            else TOOLS_VERIFIED if t in TOOLS_TABLES else DB2_VERIFIED,
         }
         print("%-18s %6d of %6d rows" % (t, len(out), len(rows[t])))
     with open(os.path.join(DB2_DIR, "manifest.json"), "w") as f:
@@ -845,6 +857,30 @@ def build(manifest, db, wh, client=None):
         else:
             r["learn"] = min(ranks)
 
+    # Tools: SpellTotems.RequiredTotemCategoryID_* (a category: any item of that TotemCategoryType whose
+    # TotemCategoryMask holds the category's bits) and Totem_* (one specific item). Neither is consumed.
+    totem_cat = {int(r["ID"]): r for r in db["TotemCategory"]}
+    for t in db["SpellTotems"]:
+        r = recipes.get(t["SpellID"])
+        if not r:
+            continue
+        cats = sorted({int(t[k]) for k in ("RequiredTotemCategoryID_0", "RequiredTotemCategoryID_1") if t[k] != "0"})
+        its = sorted({int(t[k]) for k in ("Totem_0", "Totem_1") if t[k] != "0"})
+        if cats:
+            r["tools"] = cats
+        if its:
+            r["totems"] = its
+    tools = {}
+    for cat in sorted({c for r in recipes.values() for c in r.get("tools", [])}):
+        tc = totem_cat[cat]
+        ctype, cmask = int(tc["TotemCategoryType"]), int(tc["TotemCategoryMask"])
+        prov = []
+        for i, s in sparse.items():
+            ic = totem_cat.get(int(s["TotemCategoryID"] or 0))
+            if ic and int(ic["TotemCategoryType"]) == ctype and int(ic["TotemCategoryMask"]) & cmask == cmask:
+                prov.append(int(i))
+        tools[cat] = {"name": tc["Name_lang"], "type": ctype, "mask": cmask, "providers": sorted(prov)}
+
     for sp in sorted((sp for sp, r in recipes.items() if "cast" not in r), key=int):
         report.append("no cast time %s %s (no SpellMisc row)" % (sp, recipes[sp]["name"]))
     # Items referenced by the kept recipes.
@@ -854,6 +890,9 @@ def build(manifest, db, wh, client=None):
             item_ids.add(r["out"][0])
         item_ids.update(i for i, _ in r["reagents"])
         item_ids.update(r["items"])
+        item_ids.update(r.get("totems", []))
+    for t in tools.values():
+        item_ids.update(t["providers"])
     items, missing = {}, []
     for i in sorted(item_ids):
         s = sparse.get(str(i))
@@ -885,7 +924,9 @@ def build(manifest, db, wh, client=None):
     vendor = {}
     reagent_ids = {i for r in recipes.values() for i, _ in r["reagents"]}
     recipe_item_ids = {i for r in recipes.values() for i in r["items"]}
-    for i in sorted(reagent_ids | recipe_item_ids):
+    tool_ids = {i for t in tools.values() for i in t["providers"]} | {i for r in recipes.values()
+                                                                     for i in r.get("totems", [])}
+    for i in sorted(reagent_ids | recipe_item_ids | tool_ids):
         e = items.get(i)
         if not e or e.get("missing") or WH_VENDOR not in e.get("how", []) or e["buy"] <= 0:
             continue
@@ -983,6 +1024,7 @@ def build(manifest, db, wh, client=None):
         "Data/Items.lua": lua_items(items),
         "Data/Vendor.lua": lua_vendor(vendor, items),
         "Data/Ranks.lua": lua_ranks(ranks, build_perk(db)),
+        "Data/Tools.lua": lua_tools(tools, recipes),
     }
     excl = ["# ForeverCrafter: DB2 create-item recipes left out of Data/Recipes.lua",
             "# Reason: absent from every Wowhead Forever profession list (likely unobtainable),",
@@ -1375,7 +1417,8 @@ def lua_recipes(recipes, prof, cd_cats):
             "--   category (SpellCategories.Category, set when CategoryRecoveryTime is), learnText = the game's own \"how to learn\" text",
             "--   (C_TradeSkillUI.GetRecipeSourceText, src client), known = date of the client dump in which a",
             "--   character knew the recipe (src client); src client = the game listed the recipe and its",
-            "--   reagents/output come from the game }",
+            "--   reagents/output come from the game, tools = tool categories it needs (SpellTotems",
+            "--   RequiredTotemCategoryID_*; see ns.Tools), totems = specific items it needs (SpellTotems Totem_*) }",
             "ns.Recipes = {"]
     for sp in sorted(recipes, key=int):
         r = recipes[sp]
@@ -1388,6 +1431,9 @@ def lua_recipes(recipes, prof, cd_cats):
             ",cdCat=%d" % r["cdCat"] if r.get("cdCat") else "") + text
         if "cd" in r:
             ver = max(ver, CD_VERIFIED)
+        if r.get("tools") or r.get("totems"):
+            text += "".join(",%s=%s" % (k, llist(r[k])) for k in ("tools", "totems") if r.get(k))
+            ver = max(ver, TOOLS_VERIFIED)
         out.append(
             "  [%s]={name=%s,skill=%d,learn=%d,trivLo=%d,trivHi=%d,%s,reagents=%s,how=%s,"
             "cost=%d,items=%s,acquire=%d%s,src=\"%s\",verified=\"%s\"}," % (
@@ -1399,6 +1445,27 @@ def lua_recipes(recipes, prof, cd_cats):
             "ns.CooldownCategories = {"]
     for k in sorted(cd_cats):
         out.append("  [%d]={name=%s,src=\"db2\",verified=\"%s\"}," % (k, lstr(cd_cats[k]), CD_VERIFIED))
+    out.append("}")
+    return "\n".join(out) + "\n"
+
+
+def lua_tools(tools, recipes):
+    """Data/Tools.lua: the tool categories recipes need and the items that satisfy each one."""
+    made = {}
+    for sp, r in recipes.items():
+        if r["out"]:
+            made.setdefault(r["out"][0], []).append(int(sp))
+    out = [HEADER,
+           "-- Recipe tools: [TotemCategory.ID] = { name, type = TotemCategoryType, mask = TotemCategoryMask,",
+           "--   providers = item IDs that satisfy it (ItemSparse.TotemCategoryID of the same type whose mask holds",
+           "--   every bit of this one), madeBy = { [item] = {recipe spells that make it} } }. Recipes name their",
+           "--   categories in tools = {...} (Data/Recipes.lua). A tool is not consumed.",
+           "ns.Tools = {"]
+    for cat in sorted(tools):
+        t = tools[cat]
+        mb = ",".join("[%d]=%s" % (i, llist(sorted(made[i]))) for i in t["providers"] if i in made)
+        out.append("  [%d]={name=%s,type=%d,mask=%d,providers=%s,madeBy={%s},src=\"db2\",verified=\"%s\"}," % (
+            cat, lstr(t["name"]), t["type"], t["mask"], llist(t["providers"]), mb, TOOLS_VERIFIED))
     out.append("}")
     return "\n".join(out) + "\n"
 

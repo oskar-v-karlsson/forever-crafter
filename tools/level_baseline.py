@@ -6,8 +6,10 @@ runtime): per guide bracket, the recipes that differ, and the net cost of both r
   python3 tools/level_baseline.py                       the graded test snapshot (synthetic prices)
   python3 tools/level_baseline.py --saved FILE [...]    the snapshots in real SavedVariables (WTF/.../ForeverCrafter.lua)
 
-Each character starts at skill 1 with Apprentice trained, Working Overtime 0; the route goes to 300 (225 for Cooking
-and First Aid, whose ranks stop there in the data)."""
+Each character starts at skill 1 with Apprentice trained, Working Overtime 0; both routes go to 300 (the Cooking and
+First Aid Artisan quests are passed at 0, flagged in the notes). Both are priced the same way: earlier outputs feed
+later steps first, only what is left is resold, and tools (enchanting rods, Blacksmith Hammer, ...) are made or
+bought once. Skill points no guide recipe covers in our model are explained (grey, learn level, recipe source)."""
 import argparse
 import json
 import os
@@ -52,9 +54,48 @@ def route_at(res):
     out = {}
     for i in range(1, len(res.rows) + 1):
         row = res.rows[i]
-        if not row.train:
+        if not row.train and not row.bought and not row.tool:
             for s in range(row["from"], row.to):
                 out[s] = row.rspell
+    return out
+
+
+def tools_of(res):
+    """The route's tool rows: "Runed Copper Rod (made @5)", "Blacksmith Hammer (bought)"."""
+    out = []
+    for i in range(1, len(res.rows) + 1):
+        row = res.rows[i]
+        if row.bought:
+            out.append(f"{row.name.removeprefix('Get ')} (bought)")
+        elif row.tool:
+            out.append(f"{row.name} (made @{row['from']})")
+    return out
+
+
+def why(ns, spell, s, line):
+    """Why guide recipe `spell` gives no skill point at `s` in our model."""
+    r = ns.Recipes[spell]
+    if r is None:
+        return "not a recipe in the data"
+    if r.trivHi is not None and s >= r.trivHi:
+        return f"grey from {r.trivHi}"
+    acq = ns.Level.Acquire(spell, r, line)
+    if (acq[0] if isinstance(acq, tuple) else acq) is None:
+        how = "a drop/reputation recipe, not on the AH" if (len(r["how"] or {}) or len(r["items"] or {})) else "no trainer or recipe item in the data"
+        return f"not learnable on the route ({how})"
+    if ns.Level.MinSkill(spell, r) > s:
+        return f"learnable at {ns.Level.MinSkill(spell, r)}"
+    return "no reagent source"
+
+
+def explain(ns, line, steps, misses):
+    """Per span of missed points: the guide recipes there and why each is unusable."""
+    out = []
+    for span in spans(misses).split(", "):
+        lo = int(span.split("-")[0])
+        alts = {st["id"]: st["name"] for st in steps if st["frm"] <= lo < st["to"]}
+        reasons = "; ".join(f"{n}: {why(ns, i, lo, line)}" for i, n in alts.items()) or "no guide step"
+        out.append(f"    {span}: {reasons}")
     return out
 
 
@@ -103,9 +144,16 @@ def compare(lua, ns, prof, guide):
     if short:
         out.append(f"  the guide route needs more of some reagents than the AH, vendors and crafting supply (its net "
                    f"prices the missing units at the last listing; not buyable): {', '.join(dict.fromkeys(short))}")
+    for label, res in (("ours", ours), ("guide", theirs)):
+        t = tools_of(res)
+        if t:
+            out.append(f"  tools {label}: {', '.join(t)}")
     if misses:
         out.append(f"  {len(misses)} skill points where no guide recipe is usable in our model (priced with ours "
                    f"instead): {spans(misses)}")
+        out += explain(ns, line, steps, misses)
+    notes = [n for n in (theirs.notes[i] for i in range(1, len(theirs.notes) + 1)) if "Quest" in n or "Tools" in n]
+    out += [f"  note: {strip(n)}" for n in dict.fromkeys(notes)]
     return out, delta
 
 

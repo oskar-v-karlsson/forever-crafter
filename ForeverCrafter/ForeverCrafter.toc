@@ -14,6 +14,7 @@ Core\Init.lua
 Core\Util.lua
 Data\Recipes.lua
 Data\Ranks.lua
+Data\Tools.lua
 Data\Items.lua
 Data\Vendor.lua
 Data\Sales.lua

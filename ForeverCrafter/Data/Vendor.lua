@@ -91,6 +91,7 @@ ns.Vendor = {
   [4400]={price=2000,vstack=1,limited=false,recipe=false,npcs={{"Gunder Thornbush","Duskwood","Alliance"},{"Banalash","Swamp of Sorrows","Horde"},{"Nerrist","Stranglethorn Vale","Horde"}},nNpc=70,src="db2+wh_item",verified="2026-11-12"}, -- Heavy Stock
   [4404]={price=100,vstack=1,limited=true,recipe=false,npcs={{"Neal Allen","Wetlands","Alliance"},{"Loslor Rudge","Dun Morogh","Alliance"},{"Fradd Swiftgear","Wetlands","Alliance"}},nNpc=25,src="db2+wh_item",verified="2026-11-12"}, -- Silver Contact
   [4470]={price=38,vstack=1,limited=false,recipe=false,npcs={{"Brog Hamfist","Elwynn Forest","Alliance"},{"Mabel Solaj","Duskwood","Alliance"},{"Quartermaster Lewis","Westfall","Alliance"}},nNpc=102,src="db2+wh_item",verified="2026-11-12"}, -- Simple Wood
+  [4471]={price=135,vstack=1,limited=true,recipe=false,src="db2+wh_list",verified="2026-11-12"}, -- Flint and Tinder
   [4536]={price=25,vstack=5,limited=false,recipe=false,npcs={{"Tharynn Bouden","Elwynn Forest","Alliance"},{"Corporal Bluth","Stranglethorn Vale","Alliance"},{"Homer Stonefield","Elwynn Forest","Alliance"}},nNpc=70,src="db2+wh_item",verified="2026-11-12"}, -- Shiny Red Apple
   [4603]={price=80,vstack=1,limited=true,recipe=false,npcs={{"Vernon Hale","Redridge Mountains","Alliance"},{"Khara Deepwater","Loch Modan","Alliance"},{"Wigcik","Stranglethorn Vale","both"}},nNpc=26,src="db2+wh_item",verified="2026-11-12"}, -- Raw Spotted Yellowtail
   [4605]={price=125,vstack=5,limited=false,recipe=false,npcs={{"Scott Carevin","Duskwood","Alliance"},{"Kor'jus","Orgrimmar","Horde"},{"Jason Lemieux","Hillsbrad Foothills","Horde"}},nNpc=21,src="db2+wh_item",verified="2026-11-12"}, -- Red-speckled Mushroom
@@ -111,6 +112,7 @@ ns.Vendor = {
   [5787]={price=600,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Murloc Scale Breastplate
   [5788]={price=650,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Thick Murloc Armor
   [5789]={price=2800,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Murloc Scale Bracers
+  [5956]={price=18,vstack=1,limited=false,recipe=false,src="db2+wh_list",verified="2026-11-12"}, -- Blacksmith Hammer
   [5973]={price=650,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Barbaric Leggings
   [6039]={price=5000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Recipe: Giant Clam Scorcho
   [6047]={price=4400,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Plans: Golden Scale Coif
