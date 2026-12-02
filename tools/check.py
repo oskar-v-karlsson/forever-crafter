@@ -1874,6 +1874,62 @@ def check_level():
     expect(s.tab != "level", "the Level tab button goes back to the crafts")
 
 
+def check_level_tab_rank_cap():
+    """The Level tab on a route that crosses a rank cap (Enchanting 3/75 -> 150, real data): the Train row and the
+    rows past 75 are listed, every cell renders, every column sorts, and a clicked row's details replace
+    "Calculating the route..." (a training row without a net once threw in CellText and stopped the refresh)."""
+    lua, ns, stub = new_runtime()
+    ENCH = 333
+    login(lua, stub, skills={ENCH: 3})
+    stub.skills[ENCH] = lua.table_from({"rank": 3, "max": 75})
+    ns.Professions.ReadSkills()
+    set_auctions(lua, stub, deep_listings(ns, "graded"))
+    scan(lua, stub)
+    UI, L, s = ns.UI, ns.Level, ns.settings
+    slash(lua, "level ench 150")
+    stub.runTimers()
+    UI.Recompute()
+    UI.Refresh()
+    view = [UI.view[i] for i in range(1, len(UI.view) + 1)]
+    expect(s.tab == "level" and L.result and L.result.to == 150, "/crafter level ench 150 routes to 150")
+    expect(any(o.train and o['from'] == 75 for o in view), "the Level tab lists the Journeyman training row")
+    expect(any(not o.train and o.to > 75 for o in view), "the Level tab lists the steps past 75")
+    keys = [c.key for c in L.COLUMNS.values()]
+    bad = []
+    for o in view:
+        for k in keys:
+            try:
+                t = UI.CellText(o, k)
+            except Exception as err:   # noqa: BLE001 - any Lua error is the failure under test
+                bad.append(f"{o.name} {k}: {err}")
+                continue
+            if t is None or (k != "lcrafts" and not o.train and not o.bought and t == ""):
+                bad.append(f"{o.name} {k}: empty")
+    expect(not bad, f"Level cells: {bad[:3]}")
+    frame = lua.globals().ForeverCrafterFrame
+    for k in keys:
+        for desc in (False, True):
+            s.levelSort, s.levelSortDesc = k, desc
+            UI.ApplyFilter()
+            UI.offset = 0
+            while True:   # every page, so every row is drawn
+                UI.Refresh()
+                if UI.offset + 10 >= len(UI.view):
+                    break
+                UI.offset = UI.offset + 10
+            expect(len(UI.view) == len(view), f"sorting the Level tab by {k} keeps every row")
+    s.levelSort, s.levelSortDesc = "lrange", False
+    UI.ApplyFilter()
+    UI.offset = 0
+    train = next(o for o in [UI.view[i] for i in range(1, len(UI.view) + 1)] if o.train)
+    for o in (train, UI.view[len(UI.view)]):
+        UI.selected = o
+        UI.Refresh()
+        text = frame.detail.GetText(frame.detail)
+        expect(text and "Calculating" not in text and o.name in text, f"Level details for {o.name}: {text!r}")
+    expect(not list(ns.errors.values()), f"errors on the Level tab: {list(ns.errors.values())[:3]}")
+
+
 def check_level_optimal():
     """tools/level_optimal.py (HiGHS): on a hand-built case with a known optimum the MILP and the planner both find
     it; on a real-data range the MILP's optimum is no worse than the planner's route priced by the same programme
@@ -4140,6 +4196,7 @@ def main():
         check_farm()
         check_farm_guide()
         check_level()
+        check_level_tab_rank_cap()
         check_filter_row()
         check_missing_apis()
         check_dump()

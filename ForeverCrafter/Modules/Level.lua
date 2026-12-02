@@ -1265,9 +1265,10 @@ function L.BuildRows(res, ctx, e)
   local function flush(at)
     while pending[1] and pending[1].cap <= at do
       local t = table.remove(pending, 1)
+      local cost = t.cost or 0
       table.insert(rows, { train = true, tier = t.tier, from = t.cap, to = t.cap, name = "Train "
-        .. (TIER_NAME[t.tier] or t.tier), mats = 0, resale = 0, acqCost = t.cost, acqText = t.text, crafts = 0,
-        unknown = t.unknown })
+        .. (TIER_NAME[t.tier] or t.tier), mats = 0, resale = 0, acqCost = cost, net = cost, acqText = t.text,
+        crafts = 0, unknown = t.unknown })
     end
   end
   local assumed, assumedList = {}, {}
@@ -1308,6 +1309,7 @@ function L.BuildRows(res, ctx, e)
         end
       end
     end
+    row.mats, row.resale, row.acqCost, row.crafts = row.mats or 0, row.resale or 0, row.acqCost or 0, row.crafts or 0
     row.net = row.mats + row.acqCost - row.resale
     table.insert(rows, row)
   end
@@ -1666,12 +1668,12 @@ L.COLUMNS = {
 
 function L.SortValue(o, key)
   if key == "lrecipe" then return o.name or "" end
-  if key == "lcrafts" then return o.crafts end
-  if key == "lmats" then return o.mats end
-  if key == "lresale" then return o.resale end
-  if key == "lnet" then return o.net end
+  if key == "lcrafts" then return o.crafts or 0 end
+  if key == "lmats" then return o.mats or 0 end
+  if key == "lresale" then return o.resale or 0 end
+  if key == "lnet" then return o.net or 0 end
   if key == "llearn" then return o.acqCost or 0 end
-  return o.idx
+  return o.idx or 0
 end
 
 local function craftsText(n)
@@ -1681,26 +1683,27 @@ end
 
 function L.CellText(o, key)
   if key == "lrange" then
-    if o.train or (o.tool and o.crafts <= 1) then return "@" .. o.from end
-    return o.from .. "-" .. o.to
+    if o.train or (o.tool and (o.crafts or 0) <= 1) then return "@" .. (o.from or "?") end
+    return (o.from or "?") .. "-" .. (o.to or "?")
   end
   if key == "lrecipe" then
-    if o.train then return GREEN .. o.name .. (o.unknown and (ORANGE .. " ?|r") or "") .. "|r" end
-    if o.bought then return GREY .. o.name .. " (tool)|r" end
-    return (COLOR_CODE[o.color] or "") .. (o.name or ("spell " .. o.rspell)) .. "|r" .. (o.tool and (GREY .. " (tool)|r")
+    if o.train then return GREEN .. (o.name or "Train") .. (o.unknown and (ORANGE .. " ?|r") or "") .. "|r" end
+    if o.bought then return GREY .. (o.name or "?") .. " (tool)|r" end
+    return (COLOR_CODE[o.color] or "") .. (o.name or ("spell " .. tostring(o.rspell))) .. "|r" .. (o.tool and (GREY .. " (tool)|r")
       or "") .. (o.short and (ORANGE .. " !|r") or "")
   end
-  if key == "lcrafts" then return (o.train or o.bought) and "" or craftsText(o.crafts) end
-  if key == "lmats" then return o.train and "" or Util.Money(o.mats) end
+  if key == "lcrafts" then return (o.train or o.bought) and "" or craftsText(o.crafts or 0) end
+  if key == "lmats" then return o.train and "" or Util.Money(o.mats or 0) end
   if key == "lresale" then
     if o.train then return "" end
     if o.noOut then return GREY .. "none|r" end
     if o.tool then return GREY .. "kept|r" end
-    return Util.Money(o.resale)
+    return Util.Money(o.resale or 0)
   end
   if key == "lnet" then
-    local m = Util.Money(o.net)
-    return o.net < 0 and (GREEN .. m .. "|r") or m
+    local net = o.net or 0
+    local m = Util.Money(net)
+    return net < 0 and (GREEN .. m .. "|r") or m
   end
   if key == "llearn" then
     if o.train or o.first then return o.acqText or "" end

@@ -418,19 +418,41 @@ local function sortValue(r, key)
   return r.profit
 end
 
+-- A row that breaks a cell, the sort or the details must not stop the rest of the window from drawing: the error
+-- is logged once (/crafter debug lists it) and the bad part shows a marker instead.
+local reported = {}
+local function reportOnce(err)
+  err = tostring(err)
+  if reported[err] then return end
+  reported[err] = true
+  ns.Error(err)
+end
+
+local function safeText(f, ...)
+  local ok, v = pcall(f, ...)
+  if ok then return v ~= nil and tostring(v) or "" end
+  reportOnce(v)
+  return "|cffff4040?|r"
+end
+
 -- The Reputation and Sniper tabs: no filters, their own sort.
 local function applyPanel(mod)
   local view = {}
   for _, o in ipairs(UI.results) do table.insert(view, o) end
   local key, desc = sortSetting()
-  table.sort(view, function(a, b)
+  local ok, err = pcall(table.sort, view, function(a, b)
     local x, y = mod.SortValue(a, key), mod.SortValue(b, key)
     if x ~= y then
       if desc then return x > y end
       return x < y
     end
-    return a.spell < b.spell
+    return (a.spell or 0) < (b.spell or 0)
   end)
+  if not ok then
+    reportOnce(err)
+    view = {}
+    for _, o in ipairs(UI.results) do table.insert(view, o) end
+  end
   UI.view, UI.salesHidden, UI.batchHidden = view, 0, 0
   local maxOffset = math.max(#view - visibleRows(), 0)
   if UI.offset > maxOffset then UI.offset = maxOffset end
@@ -1887,6 +1909,14 @@ local function build()
   end)
 end
 
+-- The details, or the error that stopped them (never the previous row's text).
+function UI.SafeDetailText(r)
+  local ok, v = pcall(UI.DetailText, r)
+  if ok then return v or "" end
+  reportOnce(v)
+  return "|cffff4040Could not show the details: " .. tostring(v) .. "|r"
+end
+
 function UI.Refresh()
   if not frame or not frame:IsShown() then return end
   local wi, rm, sm, cm = whatIf(), repMode(), snipeMode(), cdMode()
@@ -1983,7 +2013,7 @@ function UI.Refresh()
     row.result = r
     if r then
       for c, h in ipairs(frame.headers) do
-        if h.col then row.cells[c]:SetText(cellText(r, h.col.key)) end
+        if h.col then row.cells[c]:SetText(safeText(cellText, r, h.col.key)) end
         if h.col and h.col.key == "snipe" then
           row.snipe:SetChecked(ns.Sniper.IsTicked(r.spell))
           row.snipe:Show()
@@ -2001,7 +2031,7 @@ function UI.Refresh()
     frame.footer:SetText(string.format("%d-%d of %d   (%s)", math.min(UI.offset + 1, n),
       math.min(UI.offset + visibleRows(), n),
       n, rm and ns.Reputation.FOOTER or cm and ns.Cooldowns.FOOTER or lp and lp.FOOTER or ns.Sniper.FOOTER))
-    detail:SetText(UI.DetailText(UI.selected))
+    detail:SetText(UI.SafeDetailText(UI.selected))
     frame.detailChild:SetHeight(math.max(detail:GetStringHeight() + 10, 10))
     return
   end
@@ -2010,7 +2040,7 @@ function UI.Refresh()
     .. "* = g/h and time of a faster path; [cd] = cooldown: 1 per cooldown, no g/h; S = snipe)",
     UI.offset + 1, math.min(UI.offset + ROWS, n), n)
     or (ns.settings.vendorShuffles and "no vendor shuffles with these filters" or "nothing profitable with these filters"))
-  detail:SetText(UI.DetailText(UI.selected))
+  detail:SetText(UI.SafeDetailText(UI.selected))
   frame.detailChild:SetHeight(math.max(detail:GetStringHeight() + 10, 10))
 end
 
