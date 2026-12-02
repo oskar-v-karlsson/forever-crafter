@@ -93,17 +93,62 @@ function methods:SetText(t)
   if t ~= nil then table.insert(STUB.shown, tostring(t)) end
 end
 function methods:GetText() return self.__text end
-function methods:SetWidth(w) self.__w = w end
+function methods:SetWidth(w) self.__w, self.__wset = w, true end
 function methods:SetHeight(h) self.__h = h end
-function methods:SetSize(w, h) self.__w, self.__h = w, h end
-function methods:GetWidth() return self.__w end
+function methods:SetSize(w, h) self.__w, self.__h, self.__wset = w, h, true end
+-- Text width: about 6 px a character in the small font, 7 in the normal one (colour codes do not count).
+function methods:GetStringWidth()
+  local t = tostring(self.__text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  return #t * ((self.__template or ""):find("Small") and 6 or 7)
+end
+methods.GetTextWidth = methods.GetStringWidth
+-- A font string with no width set is as wide as its text, as in the game.
+function methods:GetWidth()
+  if self.__kind == "FontString" and not self.__wset then return self:GetStringWidth() end
+  return self.__w
+end
 function methods:GetHeight() return self.__h end
-function methods:SetPoint(...) self.__points = { ... } end
+-- __points keeps the last call as given; __anchors keeps every anchor by point, normalised to
+-- { point, relativeTo, relativePoint, x, y } (ClearAllPoints empties it).
+function methods:SetPoint(point, rel, relPoint, x, y)
+  self.__points = { point, rel, relPoint, x, y }
+  if type(rel) == "number" then
+    rel, relPoint, x, y = nil, nil, rel, relPoint
+  elseif type(rel) == "string" then
+    error("SetPoint: relative frame by name is not supported by the stub")
+  end
+  self.__anchors = self.__anchors or {}
+  self.__anchors[point] = { point, rel or self.__parent, relPoint or point, x or 0, y or 0 }
+end
+function methods:ClearAllPoints() self.__anchors = {} end
+function methods:LockHighlight() self.__locked = true end
+function methods:UnlockHighlight() self.__locked = false end
+
+-- The rectangle of a region from its anchors, relative to root's top left: left, top (up is +), width, height.
+-- Each region must have exactly one anchor (the header layout uses one).
+local FX = { LEFT = 0, TOPLEFT = 0, BOTTOMLEFT = 0, CENTER = 0.5, TOP = 0.5, BOTTOM = 0.5, RIGHT = 1, TOPRIGHT = 1,
+  BOTTOMRIGHT = 1 }
+local FY = { TOP = 0, TOPLEFT = 0, TOPRIGHT = 0, CENTER = 0.5, LEFT = 0.5, RIGHT = 0.5, BOTTOM = 1, BOTTOMLEFT = 1,
+  BOTTOMRIGHT = 1 }
+function STUB.rect(r, root)
+  local w, h = r:GetWidth() or 0, r.__kind == "FontString" and 12 or r.__h or 0
+  if r == root then return 0, 0, w, h end
+  local a, n = nil, 0
+  for _, v in pairs(r.__anchors or {}) do a, n = v, n + 1 end
+  if n ~= 1 then error(string.format("%s: %d anchors", tostring(r.__text or r.__kind), n)) end
+  local rl, rt, rw, rh = STUB.rect(a[2], root)
+  local ax, ay = rl + FX[a[3]] * rw + a[4], rt - FY[a[3]] * rh + a[5]
+  return ax - FX[a[1]] * w, ay + FY[a[1]] * h, w, h
+end
 function methods:GetStringHeight()
   local _, n = tostring(self.__text or ""):gsub("\n", "")
   return (n + 1) * 14
 end
-function methods:CreateFontString(name) return new("FontString", name, self) end
+function methods:CreateFontString(name, _, template)
+  local o = new("FontString", name, self)
+  o.__template = template
+  return o
+end
 function methods:CreateTexture(name) return new("Texture", name, self) end
 function methods:GetName() return self.__name end
 function methods:GetParent() return self.__parent end
