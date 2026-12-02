@@ -74,6 +74,7 @@ COLUMNS.cd = ns.Cooldowns.COLUMNS
 COLUMNS.shelves = ns.Shelves.COLUMNS
 COLUMNS.farm, COLUMNS.farmBest = ns.Farm.SESSION_COLUMNS, ns.Farm.BEST_COLUMNS
 COLUMNS.farmGuide = ns.FarmGuide.COLUMNS
+COLUMNS.level = ns.Level.COLUMNS
 local MAX_COLUMNS = 14
 local LIST_W = 804
 local FRAME_W = LIST_W + 400
@@ -99,14 +100,19 @@ local function farmMode()
   return ns.settings.tab == "farm"
 end
 
+local function levelMode()
+  return ns.settings.tab == "level"
+end
+
 -- The Empty shelves or Farm tab (its Farms view: the built-in farms): a module with List, CellText, SortValue,
 -- OptionLines, DetailText, StatusText, FOOTER.
 local function listPanel()
   if shelfMode() then return ns.Shelves end
   if farmMode() then return ns.Farm.GuideView() and ns.FarmGuide or ns.Farm end
+  if levelMode() then return ns.Level end
 end
 
--- A tab other than the craft list (Reputation, Sniper, Cooldowns, Empty shelves, Farm).
+-- A tab other than the craft list (Reputation, Sniper, Cooldowns, Empty shelves, Farm, Level).
 local function panelMode()
   return repMode() or snipeMode() or cdMode() or listPanel() ~= nil
 end
@@ -133,6 +139,7 @@ local function columns()
   if cdMode() then return COLUMNS.cd end
   if shelfMode() then return COLUMNS.shelves end
   if farmMode() then return ns.Farm.GuideView() and ns.FarmGuide.COLUMNS or ns.Farm.Columns() end
+  if levelMode() then return COLUMNS.level end
   return COLUMNS[whatIf() and "whatIf" or "char"]
 end
 
@@ -143,6 +150,7 @@ local function sortSetting()
   if snipeMode() then return s.snipeSort or "under", s.snipeSortDesc ~= false end
   if cdMode() then return s.cdSort or "cready", s.cdSortDesc == true end
   if shelfMode() then return s.shelfSort or "sscore", s.shelfSortDesc ~= false end
+  if levelMode() then return s.levelSort or "lrange", s.levelSortDesc == true end
   if farmMode() then
     if ns.Farm.BestView() then return s.farmBestSort or "fgph", s.farmBestSortDesc ~= false end
     if ns.Farm.GuideView() then return s.farmGuideSort or "ggph", s.farmGuideSortDesc ~= false end
@@ -160,6 +168,8 @@ local function setSort(key, desc)
     ns.settings.cdSort, ns.settings.cdSortDesc = key, desc
   elseif shelfMode() then
     ns.settings.shelfSort, ns.settings.shelfSortDesc = key, desc
+  elseif levelMode() then
+    ns.settings.levelSort, ns.settings.levelSortDesc = key, desc
   elseif farmMode() and ns.Farm.BestView() then
     ns.settings.farmBestSort, ns.settings.farmBestSortDesc = key, desc
   elseif farmMode() and ns.Farm.GuideView() then
@@ -977,8 +987,8 @@ local function hint(owner, lines)
 end
 
 -- mode: "char" | "whatIf" | "rep" (the Reputation tab) | "snipe" (the Sniper tab) | "cd" (the Cooldowns tab) |
--- "shelves" (Empty shelves) | "farm" (the Farm tab); the crafting mode is kept for when you go back
-local TABS = { rep = true, snipe = true, cd = true, shelves = true, farm = true }
+-- "shelves" (Empty shelves) | "farm" (the Farm tab) | "level" (the Level tab); the crafting mode is kept for when you go back
+local TABS = { rep = true, snipe = true, cd = true, shelves = true, farm = true, level = true }
 function UI.SetMode(mode)
   if TABS[mode] then
     ns.settings.tab = mode
@@ -1399,6 +1409,13 @@ local function build()
     UI.SetMode(cdMode() and ns.settings.mode or "cd")
   end)
   frame.cdTab:SetPoint("TOPRIGHT", -238, -8)
+  frame.levelTab = button(frame, 60, "Level", function()
+    UI.SetMode(levelMode() and ns.settings.mode or "level")
+  end)
+  frame.levelTab:SetPoint("TOPRIGHT", -326, -8)
+  hint(frame.levelTab, { "Level", "The cheapest way to level a profession in net gold: reagents (AH price steps, "
+    .. "vendors, your own crafts), recipes and training, minus what the crafts sell for (vendor, or the AH only "
+    .. "for items that sell a lot). Also: /crafter level <profession> [to]" })
   hint(frame.cdTab, { "Cooldowns", "Recipes with a cooldown (Mooncloth, the transmutes) for all your characters: "
     .. "profit per craft at today's AH and when each is ready, plus what an alt could learn. Also: /crafter cd" })
   hint(frame.snipeTab, { "Sniper", "Watch the AH for the reagents of the crafts you ticked (S column) and buy the "
@@ -1618,6 +1635,109 @@ local function build()
   hint(frame.fmRate, { "Nodes/h", "Your own nodes per hour for the selected herb or ore farm (it beats the learned "
     .. "and the assumed rate). Blank = not set. 1 to 9999." })
 
+  -- Level controls (filter row, Level tab only).
+  local lv = {}
+  local function levelSet()
+    UI.selected, UI.offset = nil, 0
+    UI.Recompute()
+  end
+  lv.prof = button(frame, 120, "", function()
+    local lines, cur = ns.Level.Lines(), ns.settings.levelLine or ns.Level.DefaultLine()
+    local nxt = lines[1]
+    for i, line in ipairs(lines) do
+      if line == cur then nxt = lines[i % #lines + 1] end
+    end
+    ns.settings.levelLine, ns.settings.levelFrom = nxt, nil
+    levelSet()
+    UI.Refresh()
+  end)
+  lv.prof:SetPoint("TOPLEFT", 14, -38)
+  hint(lv.prof, { "Profession", "Click for the next crafting profession (also ones you have not learned: the route "
+    .. "then starts with the Apprentice training)." })
+  lv.from = editBox(frame, 36, "From", 146, function()
+    return ns.settings.levelFrom and tostring(ns.settings.levelFrom) or ""
+  end, function(v)
+    local n = tonumber(v)
+    if v == "" then
+      ns.settings.levelFrom = nil
+    elseif n and n >= 1 and n < ns.Level.MAX_SKILL then
+      ns.settings.levelFrom = math.floor(n)
+    end
+    levelSet()
+  end)
+  hint(lv.from, { "From", "The skill to start at. Blank = your skill now (1 for a profession you do not have)." })
+  lv.to = editBox(frame, 36, "To", 226, function()
+    return tostring(ns.settings.levelTo or ns.Level.MAX_SKILL)
+  end, function(v)
+    local n = tonumber(v)
+    if n and n >= 2 and n <= ns.Level.MAX_SKILL then
+      ns.settings.levelTo = math.floor(n)
+      levelSet()
+    end
+  end)
+  hint(lv.to, { "To", "The skill to reach (up to " .. ns.Level.MAX_SKILL .. ")." })
+  lv.wo = editBox(frame, 24, "Overtime", 294, function()
+    return ns.settings.levelWO and tostring(ns.settings.levelWO) or ""
+  end, function(v)
+    local n = tonumber(v)
+    if v == "" then
+      ns.settings.levelWO = nil
+    elseif n and n >= 0 and n <= 5 then
+      ns.settings.levelWO = math.floor(n)
+    end
+    levelSet()
+  end)
+  hint(lv.wo, function()
+    local rank, src = ns.Level.PerkRank()
+    return { "Working Overtime", "Your rank (0-5) of the Working Overtime perk: +4% chance of a skill point per "
+      .. "rank. Blank = read it from the game.", string.format("Now: rank %d (%s).", rank, src) }
+  end)
+  lv.minSold = editBox(frame, 36, "Min sold/d", 388, function()
+    return tostring(ns.settings.levelMinSold or 50)
+  end, function(v)
+    local n = tonumber(v)
+    if n and n >= 0 then
+      ns.settings.levelMinSold = n
+      levelSet()
+    end
+  end)
+  hint(lv.minSold, { "Min sold/d", "A crafted item counts at its AH value only if it sells at least this many a day "
+    .. "in your region (TradeSkillMaster) - and then only one day of this realm's share; the rest counts at the "
+    .. "vendor price." })
+  lv.minRate = editBox(frame, 32, "Min sale %", 504, function()
+    return tostring(math.floor((ns.settings.levelMinRate or 0.5) * 100 + 0.5))
+  end, function(v)
+    local n = tonumber(v)
+    if n and n >= 0 and n <= 100 then
+      ns.settings.levelMinRate = n / 100
+      levelSet()
+    end
+  end)
+  hint(lv.minRate, { "Min sale %", "...and only if at least this share of its auctions sell (TSM region sale rate)." })
+  lv.recalc = button(frame, 90, "Recalculate", function()
+    UI.selected, UI.offset = nil, 0
+    ns.Level.Recalculate()
+    UI.Recompute()
+    UI.Refresh()
+  end)
+  lv.recalc:SetPoint("TOPLEFT", 616, -38)
+  hint(lv.recalc, { "Recalculate", "Work the route out again (it also does when a setting or the snapshot changes)." })
+  lv.sniper = button(frame, 120, "Send to Sniper", function()
+    local r = ns.Level.SendToSniper()
+    if r == nil then
+      ns.Print("no route with AH reagents to snipe")
+    elseif r then
+      ns.Print("the route's AH reagents are in the Sniper tab")
+    else
+      ns.Print("the route is no longer in the Sniper tab")
+    end
+    UI.Refresh()
+  end)
+  lv.sniper:SetPoint("TOPLEFT", 712, -38)
+  hint(lv.sniper, { "Send to Sniper", "Put every AH reagent of the route (the full quantity) in the Sniper tab, "
+    .. "each up to the highest price step the route was priced at. Click again to take it out." })
+  frame.lv = lv
+
   frame.status = text(frame, "small", 0.8, 0.8, 0.8)
   frame.status:SetPoint("TOPLEFT", 14, -66)
   frame.status:SetWidth(FRAME_W - 30)
@@ -1655,6 +1775,8 @@ local function build()
       elseif farmMode() then
         setSort(key, key ~= "fitem" and key ~= "fhow" and key ~= "fzone" and key ~= "fchars" and key ~= "gname"
           and key ~= "gzone" and key ~= "gtop")
+      elseif levelMode() then
+        setSort(key, key ~= "lrange" and key ~= "lrecipe")
       else
         setSort(key, key ~= "name" and key ~= "profs" and key ~= "conf" and key ~= "time")
       end
@@ -1777,6 +1899,21 @@ function UI.Refresh()
   frame.cdTab:SetText(cm and "Crafts" or "Cooldowns")
   frame.shelfTab:SetText(shelfMode() and "Crafts" or "Shelves")
   frame.farmTab:SetText(farmMode() and "Crafts" or "Farm")
+  local lm = levelMode()
+  frame.levelTab:SetText(lm and "Crafts" or "Level")
+  for _, c in pairs(frame.lv) do
+    c:SetShown(lm)
+    if c.label then c.label:SetShown(lm) end
+  end
+  if lm then
+    frame.lv.prof:SetText("Prof: " .. Util.LineName(ns.settings.levelLine or ns.Level.DefaultLine()))
+    frame.lv.sniper:SetText(ns.Level.InSniper() and "Sniper: remove" or "Send to Sniper")
+    frame.lv.sniper:SetEnabled(ns.Level.result ~= nil and ns.Level.result.ahShop ~= nil)
+    for _, k in ipairs({ "from", "to", "wo", "minSold", "minRate" }) do
+      local e = frame.lv[k]
+      if not e:HasFocus() then e:GetScript("OnShow")(e) end
+    end
+  end
   for _, c in pairs(frame.sh) do
     c:SetShown(shelfMode())
     if c.label then c.label:SetShown(shelfMode()) end

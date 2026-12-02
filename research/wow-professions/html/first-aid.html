@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="en" class="has-rail">
+<head>
+  <!-- Ad-free gate -->
+
+<script data-cfasync="false">
+  (function () {
+    if (!/(^|;\s*)vip_pass=/.test(document.cookie)) return;
+    document.documentElement.classList.add("adfree");
+    window.freestar = { config: { disabledProducts: { stickyFooter: true, video: true, stickyRail: true, pushdown: true, dynamicAds: true, sideWall: true, pageGrabber: true, googleInterstitial: true, videoAdhesion: true, iai: true, kargoSpotlight: true } } };
+    var m = document.createElement("meta");
+    m.httpEquiv = "Content-Security-Policy";
+    m.content = "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' wow.zamimg.com nether.wowhead.com js.stripe.com static.cloudflareinsights.com";
+    document.head.appendChild(m);
+    try {
+      if (!sessionStorage.getItem("vip_refreshed")) {
+        sessionStorage.setItem("vip_refreshed", "1");
+        fetch("/api/refresh-cookie", { credentials: "same-origin" }).catch(function () {});
+      }
+    } catch (e) {}
+  })();
+</script>
+
+  <!-- InMobi Choice. Consent Manager Tag v3.0 (for TCF 2.2) -->
+<script id="inmobi-consent-script" class="ad-related">
+  (function() {
+    var host = window.location.hostname;
+    var element = document.createElement('script');
+    var firstScript = document.getElementsByTagName('script')[0];
+    var url = 'https://cmp.inmobi.com'
+      .concat('/choice/', 'R49-_XfAAzJmS', '/', host, '/choice.js?tag_version=V3');
+    var uspTries = 0;
+    var uspTriesLimit = 3;
+    element.async = true;
+    element.type = 'text/javascript';
+    element.src = url;
+  
+    firstScript.parentNode.insertBefore(element, firstScript);
+  
+    function makeStub() {
+      var TCF_LOCATOR_NAME = '__tcfapiLocator';
+      var queue = [];
+      var win = window;
+      var cmpFrame;
+  
+      function addFrame() {
+        var doc = win.document;
+        var otherCMP = !!(win.frames[TCF_LOCATOR_NAME]);
+  
+        if (!otherCMP) {
+          if (doc.body) {
+            var iframe = doc.createElement('iframe');
+  
+            iframe.style.cssText = 'display:none';
+            iframe.name = TCF_LOCATOR_NAME;
+            doc.body.appendChild(iframe);
+          } else {
+            setTimeout(addFrame, 5);
+          }
+        }
+        return !otherCMP;
+      }
+  
+      function tcfAPIHandler() {
+        var gdprApplies;
+        var args = arguments;
+  
+        if (!args.length) {
+          return queue;
+        } else if (args[0] === 'setGdprApplies') {
+          if (
+            args.length > 3 &&
+            args[2] === 2 &&
+            typeof args[3] === 'boolean'
+          ) {
+            gdprApplies = args[3];
+            if (typeof args[2] === 'function') {
+              args[2]('set', true);
+            }
+          }
+        } else if (args[0] === 'ping') {
+          var retr = {
+            gdprApplies: gdprApplies,
+            cmpLoaded: false,
+            cmpStatus: 'stub'
+          };
+  
+          if (typeof args[2] === 'function') {
+            args[2](retr);
+          }
+        } else {
+          if(args[0] === 'init' && typeof args[3] === 'object') {
+            args[3] = Object.assign(args[3], { tag_version: 'V3' });
+          }
+          queue.push(args);
+        }
+      }
+  
+      function postMessageEventHandler(event) {
+        var msgIsString = typeof event.data === 'string';
+        var json = {};
+  
+        try {
+          if (msgIsString) {
+            json = JSON.parse(event.data);
+          } else {
+            json = event.data;
+          }
+        } catch (ignore) {}
+  
+        var payload = json.__tcfapiCall;
+  
+        if (payload) {
+          window.__tcfapi(
+            payload.command,
+            payload.version,
+            function(retValue, success) {
+              var returnMsg = {
+                __tcfapiReturn: {
+                  returnValue: retValue,
+                  success: success,
+                  callId: payload.callId
+                }
+              };
+              if (msgIsString) {
+                returnMsg = JSON.stringify(returnMsg);
+              }
+              if (event && event.source && event.source.postMessage) {
+                event.source.postMessage(returnMsg, '*');
+              }
+            },
+            payload.parameter
+          );
+        }
+      }
+  
+      while (win) {
+        try {
+          if (win.frames[TCF_LOCATOR_NAME]) {
+            cmpFrame = win;
+            break;
+          }
+        } catch (ignore) {}
+  
+        if (win === window.top) {
+          break;
+        }
+        win = win.parent;
+      }
+      if (!cmpFrame) {
+        addFrame();
+        win.__tcfapi = tcfAPIHandler;
+        win.addEventListener('message', postMessageEventHandler, false);
+      }
+    };
+  
+    makeStub();
+  
+    function makeGppStub() {
+      const CMP_ID = 10;
+      const SUPPORTED_APIS = [
+        '2:tcfeuv2',
+        '6:uspv1',
+        '7:usnatv1',
+        '8:usca',
+        '9:usvav1',
+        '10:uscov1',
+        '11:usutv1',
+        '12:usctv1'
+      ];
+  
+      window.__gpp_addFrame = function (n) {
+        if (!window.frames[n]) {
+          if (document.body) {
+            var i = document.createElement("iframe");
+            i.style.cssText = "display:none";
+            i.name = n;
+            document.body.appendChild(i);
+          } else {
+            window.setTimeout(window.__gpp_addFrame, 10, n);
+          }
+        }
+      };
+      window.__gpp_stub = function () {
+        var b = arguments;
+        __gpp.queue = __gpp.queue || [];
+        __gpp.events = __gpp.events || [];
+  
+        if (!b.length || (b.length == 1 && b[0] == "queue")) {
+          return __gpp.queue;
+        }
+  
+        if (b.length == 1 && b[0] == "events") {
+          return __gpp.events;
+        }
+  
+        var cmd = b[0];
+        var clb = b.length > 1 ? b[1] : null;
+        var par = b.length > 2 ? b[2] : null;
+        if (cmd === "ping") {
+          clb(
+            {
+              gppVersion: "1.1", // must be “Version.Subversion”, current: “1.1”
+              cmpStatus: "stub", // possible values: stub, loading, loaded, error
+              cmpDisplayStatus: "hidden", // possible values: hidden, visible, disabled
+              signalStatus: "not ready", // possible values: not ready, ready
+              supportedAPIs: SUPPORTED_APIS, // list of supported APIs
+              cmpId: CMP_ID, // IAB assigned CMP ID, may be 0 during stub/loading
+              sectionList: [],
+              applicableSections: [-1],
+              gppString: "",
+              parsedSections: {},
+            },
+            true
+          );
+        } else if (cmd === "addEventListener") {
+          if (!("lastId" in __gpp)) {
+            __gpp.lastId = 0;
+          }
+          __gpp.lastId++;
+          var lnr = __gpp.lastId;
+          __gpp.events.push({
+            id: lnr,
+            callback: clb,
+            parameter: par,
+          });
+          clb(
+            {
+              eventName: "listenerRegistered",
+              listenerId: lnr, // Registered ID of the listener
+              data: true, // positive signal
+              pingData: {
+                gppVersion: "1.1", // must be “Version.Subversion”, current: “1.1”
+                cmpStatus: "stub", // possible values: stub, loading, loaded, error
+                cmpDisplayStatus: "hidden", // possible values: hidden, visible, disabled
+                signalStatus: "not ready", // possible values: not ready, ready
+                supportedAPIs: SUPPORTED_APIS, // list of supported APIs
+                cmpId: CMP_ID, // list of supported APIs
+                sectionList: [],
+                applicableSections: [-1],
+                gppString: "",
+                parsedSections: {},
+              },
+            },
+            true
+          );
+        } else if (cmd === "removeEventListener") {
+          var success = false;
+          for (var i = 0; i < __gpp.events.length; i++) {
+            if (__gpp.events[i].id == par) {
+              __gpp.events.splice(i, 1);
+              success = true;
+              break;
+            }
+          }
+          clb(
+            {
+              eventName: "listenerRemoved",
+              listenerId: par, // Registered ID of the listener
+              data: success, // status info
+              pingData: {
+                gppVersion: "1.1", // must be “Version.Subversion”, current: “1.1”
+                cmpStatus: "stub", // possible values: stub, loading, loaded, error
+                cmpDisplayStatus: "hidden", // possible values: hidden, visible, disabled
+                signalStatus: "not ready", // possible values: not ready, ready
+                supportedAPIs: SUPPORTED_APIS, // list of supported APIs
+                cmpId: CMP_ID, // CMP ID
+                sectionList: [],
+                applicableSections: [-1],
+                gppString: "",
+                parsedSections: {},
+              },
+            },
+            true
+          );
+        } else if (cmd === "hasSection") {
+          clb(false, true);
+        } else if (cmd === "getSection" || cmd === "getField") {
+          clb(null, true);
+        }
+        //queue all other commands
+        else {
+          __gpp.queue.push([].slice.apply(b));
+        }
+      };
+      window.__gpp_msghandler = function (event) {
+        var msgIsString = typeof event.data === "string";
+        try {
+          var json = msgIsString ? JSON.parse(event.data) : event.data;
+        } catch (e) {
+          var json = null;
+        }
+        if (typeof json === "object" && json !== null && "__gppCall" in json) {
+          var i = json.__gppCall;
+          window.__gpp(
+            i.command,
+            function (retValue, success) {
+              var returnMsg = {
+                __gppReturn: {
+                  returnValue: retValue,
+                  success: success,
+                  callId: i.callId,
+                },
+              };
+              event.source.postMessage(msgIsString ? JSON.stringify(returnMsg) : returnMsg, "*");
+            },
+            "parameter" in i ? i.parameter : null,
+            "version" in i ? i.version : "1.1"
+          );
+        }
+      };
+      if (!("__gpp" in window) || typeof window.__gpp !== "function") {
+        window.__gpp = window.__gpp_stub;
+        window.addEventListener("message", window.__gpp_msghandler, false);
+        window.__gpp_addFrame("__gppLocator");
+      }
+    };
+  
+    makeGppStub();
+  
+    var uspStubFunction = function() {
+      var arg = arguments;
+      if (typeof window.__uspapi !== uspStubFunction) {
+        setTimeout(function() {
+          if (typeof window.__uspapi !== 'undefined') {
+            window.__uspapi.apply(window.__uspapi, arg);
+          }
+        }, 500);
+      }
+    };
+  
+    var checkIfUspIsReady = function() {
+      uspTries++;
+      if (window.__uspapi === uspStubFunction && uspTries < uspTriesLimit) {
+        console.warn('USP is not accessible');
+      } else {
+        clearInterval(uspInterval);
+      }
+    };
+  
+    if (typeof window.__uspapi === 'undefined') {
+      window.__uspapi = uspStubFunction;
+      var uspInterval = setInterval(checkIfUspIsReady, 6000);
+    }
+  })();
+  </script>
+  <!-- End InMobi Choice. Consent Manager Tag v3.0 (for TCF 2.2) -->
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-WCX9MQDXGQ" class="ad-related"></script>
+<script class="ad-related">
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { dataLayer.push(arguments); }
+  gtag('js', new Date());
+  gtag('config', 'G-WCX9MQDXGQ');
+</script>
+<!-- Meta Tags -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="This WoW Forever First Aid leveling guide will show you the fastest way to level your First Aid skill from 1 to 300, including the new healing potions, every trainer location and where to train past 150 and 225.">
+<meta property="og:title" content="WoW Forever First Aid Leveling Guide 1-300">
+<meta property="og:description" content="This WoW Forever First Aid leveling guide will show you the fastest way to level your First Aid skill from 1 to 300, including the new healing potions, every trainer location and where to train past 150 and 225.">
+<meta property="og:image" content="https://www.wow-professions.com/assets/img/share-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.wow-professions.com/forever/first-aid-leveling-guide">
+<!-- Favicons -->
+
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/img/favicon.png">
+<link rel="shortcut icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png"><!-- 180×180 -->
+<title>WoW Forever First Aid Leveling Guide 1-300</title>
+<script type="text/javascript" src="//wow.zamimg.com/widgets/power.js" async></script>
+<!-- Styles and JS -->
+
+<script>
+  (function() {
+    var savedTheme = localStorage.getItem("theme");
+    if (savedTheme && savedTheme !== "system") {
+      document.documentElement.setAttribute("data-theme", savedTheme);
+    }
+    // The guide rail (rail.njk) is icons only when the reader folded it, at any width from 768 px (rail.js keeps this
+    // in step on resize). Set before the first paint, so the page never jumps.
+    var root = document.documentElement;
+    if (root.classList.contains("has-rail") && !root.classList.contains("rl-norail")) {
+      var w = window.innerWidth, pref = false;
+      try { pref = localStorage.getItem("rail") === "collapsed"; } catch (e) {}
+      if (pref && w >= 768) root.classList.add("rl-collapsed");
+    }
+  })();
+</script>
+<link rel="stylesheet" href="/assets/styles-ed08c1c7.css">
+<script defer src="/assets/scripts-3ae9e9df.js"></script>
+<!-- Wowhead tooltips -->
+<script>var whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
+<!-- Freestar preconnect start -->
+<link rel="preconnect" href="https://a.pub.network/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://b.pub.network/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://c.pub.network/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://d.pub.network/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://c.amazon-adsystem.com" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://s.amazon-adsystem.com" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://btloader.com/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://api.btloader.com/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://cdn.confiant-integrations.net" crossorigin class="ad-related" />
+<!-- Freestar preconnect end -->
+<link rel="stylesheet" href="https://a.pub.network/wow-professions-com/cls.css" class="ad-related">
+<!-- Freestar -->
+<script data-cfasync="false" type="text/javascript" class="ad-related">
+  var freestar = freestar || {};
+  freestar.queue = freestar.queue || [];
+  freestar.config = freestar.config || {};
+  freestar.config.enabled_slots = [];
+  freestar.initCallback = function () { (freestar.config.enabled_slots.length === 0) ? freestar.initCallbackCalled = false : freestar.newAdSlots(freestar.config.enabled_slots) }
+</script>
+<script src="https://a.pub.network/wow-professions-com/pubfig.min.js" data-cfasync="false" async class="ad-related"></script>  
+</head>
+<body><a href="https://www.wow-professions.com/cdn-cgi/content?id=0URCHE77OUFvRKoYzY3Da9Np0z2JqEycz9kWyzhUHaE-1796165679.33354-1.2.1.1-XRt9XB4CDZlf9eBEoscmiwxyBgbENK4KESokvyEfMBrpHlDVhcnY7_4KSxAT0wdu" aria-hidden="true" rel="nofollow noopener" style="display: none !important; visibility: hidden !important"></a>
+    <!-- SVG Icon Sprite -->
+    <!-- Font Awesome Style SVG Icon Sprite -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  
+  <!-- Success/Check Circle (fa-check-circle) -->
+  <symbol id="icon-success" viewBox="0 0 512 512">
+    <path fill="currentColor" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM369 209L241 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L335 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z"/>
+  </symbol>
+
+  <!-- Simple Checkmark (fa-check) -->
+  <symbol id="icon-checkmark" viewBox="0 0 448 512">
+    <path fill="currentColor" d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"/>
+  </symbol>
+
+  <!-- Error/X Circle (fa-times-circle) -->
+  <symbol id="icon-error" viewBox="0 0 512 512">
+    <path fill="currentColor" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM175 175c9.4-9.4 24.6-9.4 33.9 0l47 47 47-47c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-47 47 47 47c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0l-47-47-47 47c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l47-47-47-47c-9.4-9.4-9.4-24.6 0-33.9z"/>
+  </symbol>
+
+  <!-- Simple X/Cross (fa-times) -->
+  <symbol id="icon-cross" viewBox="0 0 384 512">
+    <path fill="currentColor" d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/>
+  </symbol>
+
+  <!-- Warning Triangle (fa-exclamation-triangle) -->
+  <symbol id="icon-warning" viewBox="0 0 512 512">
+    <path fill="currentColor" d="M256 32c14.2 0 27.3 7.5 34.5 19.8l216 368c7.3 12.4 7.3 27.7 .2 40.1S486.3 480 472 480H40c-14.3 0-27.6-7.7-34.7-20.1s-7-27.8 .2-40.1l216-368C228.7 39.5 241.8 32 256 32zm0 128c-13.3 0-24 10.7-24 24V296c0 13.3 10.7 24 24 24s24-10.7 24-24V184c0-13.3-10.7-24-24-24zm32 224a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z"/>
+  </symbol>
+
+  <!-- Loading Spinner (fa-spinner) -->
+  <symbol id="icon-loading" viewBox="0 0 512 512">
+    <path fill="currentColor" d="M304 48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zm0 416a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM48 304a48 48 0 1 0 0-96 48 48 0 1 0 0 96zm464-48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM142.9 437A48 48 0 1 0 75 369.1 48 48 0 1 0 142.9 437zm0-294.2A48 48 0 1 0 75 75a48 48 0 1 0 67.9 67.9zM369.1 437A48 48 0 1 0 437 369.1 48 48 0 1 0 369.1 437z"/>
+  </symbol>
+
+  <!-- Star/Celebration (fa-star) -->
+  <symbol id="icon-celebration" viewBox="0 0 576 512">
+    <path fill="currentColor" d="M316.9 18C311.6 7 300.4 0 288.1 0s-23.4 7-28.8 18L195 150.3 51.4 171.5c-12 1.8-22 10.2-25.7 21.7s-.7 24.2 7.9 32.7L137.8 329 113.2 474.7c-2 12 3 24.2 12.9 31.3s23 8 33.8 2.3l128.3-68.5 128.3 68.5c10.8 5.7 23.9 4.9 33.8-2.3s14.9-19.3 12.9-31.3L438.5 329 542.7 225.9c8.6-8.5 11.7-21.2 7.9-32.7s-13.7-19.9-25.7-21.7L381.2 150.3 316.9 18z"/>
+  </symbol>
+
+</svg>
+    
+    <header class="navbar">
+  <div class="container">
+
+
+    <!-- Logo / Brand -->
+    <div class="navbar-header">
+      <a class="navbar-brand" href="/">
+        <img src="/assets/img/logo.svg" alt="" width="40" height="40">
+      </a>
+    </div>
+
+    <!-- Desktop Navigation -->
+    <nav class="desktop-nav">
+      <ul>
+        <li><a href="/midnight">Midnight</a></li>        
+        <li><a href="/forever">Forever</a></li>
+        <li><a href="/classic">Classic</a></li>
+        <li><a href="/tbc-classic">TBC</a></li>        
+        <li><a href="/mop">MoP</a></li>
+        <li><a href="/profession-leveling-guides">Profession Leveling</a></li>
+        <li><a href="/farming-guides">Farming</a></li>
+      </ul>
+    </nav>
+
+    <div class="navbar-widgets">
+      <!-- Supporter badge (desktop) -->
+      
+      <a href="/support" class="supporter-badge">✨ Supporter</a>
+
+      <!-- Feedback Desktop -->
+      <div class="feedback-container"><a href="/contact"><svg width="20px" height="20px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M3.75 5.25L3 6V18L3.75 18.75H20.25L21 18V6L20.25 5.25H3.75ZM4.5 7.6955V17.25H19.5V7.69525L11.9999 14.5136L4.5 7.6955ZM18.3099 6.75H5.68986L11.9999 12.4864L18.3099 6.75Z" fill="#fff"></path>
+          </svg><span class="feedback-label">Feedback</span></a></div>
+      <!-- Theme Switcher (Right) -->
+      <div class="theme-switcher" id="desktop-theme-switcher">
+        <button type="button" id="theme-toggle" class="theme-button" aria-haspopup="menu" aria-expanded="false">
+          <span class="theme-button-wrap">
+            <img id="theme-icon" src="/assets/img/theme-light.svg" alt="Theme Switcher" width="16" height="16">
+            <span class="theme-label">Theme</span>
+          </span>
+          <svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"></path>
+          </svg>
+        </button>
+        <ul id="theme-menu" class="theme-dropdown hidden" aria-labelledby="theme-toggle">
+          <li><button type="button" class="theme-option" data-theme-option="system">
+              <span class="theme-option-wrap">
+                <img src="/assets/img/theme-os-default.svg" alt="Auto" width="16" height="16"> Auto
+              </span>
+            </button></li>
+          <li><button type="button" class="theme-option" data-theme-option="light">
+              <span class="theme-option-wrap">
+                <img src="/assets/img/theme-light.svg" alt="Light Mode" width="16" height="16"> Light
+              </span>
+            </button></li>
+          <li><button type="button" class="theme-option" data-theme-option="dark">
+              <span class="theme-option-wrap">
+                <img src="/assets/img/theme-dark.svg" alt="Dark Mode" width="16" height="16"> Dark
+              </span>
+            </button></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Search box -->
+    <div id="search" data-pagefind-v="1.5.2" data-pagefind-filter="version:Forever">
+      <form class="sb" role="search" autocomplete="off" data-pagefind-filter="type:guide">
+        <svg class="sb-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <input class="sb-input" type="search" placeholder="Search" aria-label="Search the guides" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <button type="button" class="sb-clear" aria-label="Clear search" hidden>&times;</button>
+      </form>
+      <div class="sb-panel" hidden>
+        <div class="sb-scroll">
+          <ol class="sb-list"></ol>
+          <div class="sb-foot"></div>
+        </div>
+      </div>
+    </div>
+    <!-- Mobile Menu Button -->
+    <button id="mobile-menu-toggle" class="mobile-menu-button">
+      ☰
+    </button>
+
+    <!-- Mobile Navigation (Hidden by Default) -->
+    <nav id="mobile-nav" class="mobile-nav">
+      <ul>
+        <li><a href="/midnight">Midnight</a></li>        
+        <li><a href="/forever">Forever</a></li>
+        <li><a href="/classic">Classic</a></li>        
+        <li><a href="/tbc-classic">TBC</a></li>        
+        <li><a href="/mop">MoP</a></li>
+        <li><a href="/profession-leveling-guides">Profession Leveling</a></li>
+        <li><a href="/farming-guides">Farming</a></li>
+      </ul>
+      <!-- Mobile Theme Switcher -->
+      <div class="mobile-navbar-widgets">
+        <!-- Supporter badge (phone menu) -->
+        
+        <a href="/support" class="supporter-badge">✨ Supporter</a>
+
+        <!-- Mobile Feedback button  -->
+        <div class="feedback-container"><a href="/contact"><svg width="20px" height="20px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M3.75 5.25L3 6V18L3.75 18.75H20.25L21 18V6L20.25 5.25H3.75ZM4.5 7.6955V17.25H19.5V7.69525L11.9999 14.5136L4.5 7.6955ZM18.3099 6.75H5.68986L11.9999 12.4864L18.3099 6.75Z" fill="#fff"></path>
+            </svg>Feedback</a></div>
+        
+        <div class="theme-switcher" id="mobile-theme-switcher">
+          <button type="button" id="theme-toggle-mobile" class="theme-button" aria-haspopup="menu" aria-expanded="false">
+            <span class="theme-button-wrap">
+              <img id="theme-icon-mobile" src="/assets/img/theme-light.svg" alt="Theme Switcher" width="16" height="16">
+              Theme
+            </span>
+            <svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"></path>
+            </svg>
+          </button>
+          <ul id="theme-menu-mobile" class="theme-dropdown hidden" aria-labelledby="theme-toggle-mobile">
+            <li><button type="button" class="theme-option" data-theme-option="system">
+                <span class="theme-option-wrap">
+                  <img src="/assets/img/theme-os-default.svg" alt="Auto" width="16" height="16"> Auto
+                </span>
+              </button></li>
+            <li><button type="button" class="theme-option" data-theme-option="light">
+                <span class="theme-option-wrap">
+                  <img src="/assets/img/theme-light.svg" alt="Light Mode" width="16" height="16"> Light
+                </span>
+              </button></li>
+            <li><button type="button" class="theme-option" data-theme-option="dark">
+                <span class="theme-option-wrap">
+                  <img src="/assets/img/theme-dark.svg" alt="Dark Mode" width="16" height="16"> Dark
+                </span>
+              </button></li>
+          </ul>
+        </div>        
+      </div>
+    </nav>
+  </div>  
+</header>
+
+    
+
+<div class="rl-cbar">
+  <button type="button" class="rl-cbar-guides" data-rl-drawer aria-controls="rl-rail" aria-expanded="false"><svg class="rl-ico rl-ico-grid" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span>Guides</span></button>
+  <details class="rl-drop rl-cdrop " data-nav-area="contents">
+  <summary class="rl-cbtn">
+    <span class="rl-cbtn-ico"><svg class="rl-ico rl-ico-list" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></svg></span>
+    <span class="rl-cbtn-text"><span class="rl-cbtn-kicker">On this page</span>
+    <span class="rl-cbtn-current" data-rl-current>Jump to a section</span>
+    </span>
+    <svg class="rl-ico rl-ico-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </summary>
+  <div class="rl-panel">
+    <div class="rl-panel-head"><span>On this page</span><button type="button" class="rl-panel-close" aria-label="Close"><svg class="rl-ico rl-ico-close" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <ol class="rl-toc-list">
+  <li><a href="#shopping-list" data-rl-target="shopping-list"><span class="rl-toc-label">Shopping List</span></a></li>
+  <li><a href="#forever-first-aid-trainers" data-rl-target="forever-first-aid-trainers"><span class="rl-toc-label">First Aid Trainers</span></a></li>
+  <li><a href="#Apprentice" data-rl-target="Apprentice"><span class="rl-toc-label">Apprentice (1-⁠75)</span></a></li>
+  <li><a href="#Journeyman" data-rl-target="Journeyman"><span class="rl-toc-label">Journeyman (75-⁠150)</span></a></li>
+  <li><a href="#Expert" data-rl-target="Expert"><span class="rl-toc-label">Expert (150-⁠225)</span></a></li>
+  <li><a href="#Artisan" data-rl-target="Artisan"><span class="rl-toc-label">Artisan (225-⁠300)</span></a></li>
+</ol>
+  </div>
+</details>
+</div>
+
+
+<aside class="rl-rail" id="rl-rail" aria-label="Professions" data-nav-area="quick_links" data-pagefind-ignore="all">
+  <div class="rl-inner">
+  <div class="rl-head">
+    
+    <a class="rl-version" href="/forever" title="All Forever guides">
+      <img src="/images/general/forever-icon-128.webp" width="30" height="30" alt="">
+      <span class="rl-text"><b>Forever</b></span>
+    </a>
+    
+    <button type="button" class="rl-collapse" data-rl-collapse aria-label="Collapse or expand the sidebar" title="Collapse or expand the sidebar"><svg class="rl-ico rl-ico-fold" width="18" height="18" viewBox="0 0 320 512" fill="currentColor" aria-hidden="true"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l192 192c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256 246.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-192 192z"/></svg></button>
+    <button type="button" class="rl-close" data-rl-drawer-close aria-label="Close"><svg class="rl-ico rl-ico-close" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    
+    <button type="button" class="rl-open" data-rl-collapse aria-label="Open the sidebar" title="Open the sidebar"><svg class="rl-ico rl-ico-list" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></svg></button>
+  </div>
+  <div class="rl-scroll"><div class="rl-rail-toc"><nav class="rl-toc" aria-label="On this page" data-nav-area="contents">
+  <p class="rl-label">On this page</p>
+  <ol class="rl-toc-list">
+  <li><a href="#shopping-list" data-rl-target="shopping-list"><span class="rl-toc-label">Shopping List</span></a></li>
+  <li><a href="#forever-first-aid-trainers" data-rl-target="forever-first-aid-trainers"><span class="rl-toc-label">First Aid Trainers</span></a></li>
+  <li><a href="#Apprentice" data-rl-target="Apprentice"><span class="rl-toc-label">Apprentice (1-⁠75)</span></a></li>
+  <li><a href="#Journeyman" data-rl-target="Journeyman"><span class="rl-toc-label">Journeyman (75-⁠150)</span></a></li>
+  <li><a href="#Expert" data-rl-target="Expert"><span class="rl-toc-label">Expert (150-⁠225)</span></a></li>
+  <li><a href="#Artisan" data-rl-target="Artisan"><span class="rl-toc-label">Artisan (225-⁠300)</span></a></li>
+</ol>
+</nav></div>
+  <p class="rl-label rl-text">Professions</p>
+  <ul class="rl-list">
+    <li>
+  <a class="rl-row" href="/forever/alchemy-leveling-guide" title="Alchemy"><img src="/images/icons/professions/alchemy-m.png" width="20" height="20" alt=""><span class="rl-text">Alchemy</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/blacksmithing-leveling-guide" title="Blacksmithing"><img src="/images/icons/professions/blacksmithing-m.png" width="20" height="20" alt=""><span class="rl-text">Blacksmithing</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/enchanting-leveling-guide" title="Enchanting"><img src="/images/icons/professions/enchanting-m.png" width="20" height="20" alt=""><span class="rl-text">Enchanting</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/engineering-leveling-guide" title="Engineering"><img src="/images/icons/professions/engineering-m.png" width="20" height="20" alt=""><span class="rl-text">Engineering</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/leatherworking-leveling-guide" title="Leatherworking"><img src="/images/icons/professions/leatherworking-m.png" width="20" height="20" alt=""><span class="rl-text">Leatherworking</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/tailoring-leveling-guide" title="Tailoring"><img src="/images/icons/professions/tailoring-m.png" width="20" height="20" alt=""><span class="rl-text">Tailoring</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/mining-leveling-guide" title="Mining"><img src="/images/icons/professions/mining-m.png" width="20" height="20" alt=""><span class="rl-text">Mining</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/herbalism-leveling-guide" title="Herbalism"><img src="/images/icons/professions/herbalism-m.png" width="20" height="20" alt=""><span class="rl-text">Herbalism</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/skinning-leveling-guide" title="Skinning"><img src="/images/icons/professions/skinning-m.png" width="20" height="20" alt=""><span class="rl-text">Skinning</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/fishing-and-cooking-leveling-guide" title="Fishing+Cooking"><img src="/images/icons/professions/fishing_n_cooking-m.png" width="20" height="20" alt=""><span class="rl-text">Fishing+Cooking</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/cooking-leveling-guide" title="Cooking"><img src="/images/icons/professions/cooking-m.png" width="20" height="20" alt=""><span class="rl-text">Cooking</span></a></li>
+    <li>
+  <a class="rl-row is-active" href="/forever/first-aid-leveling-guide" title="First Aid" aria-current="page"><img src="/images/icons/professions/first-aid-m.png" width="20" height="20" alt=""><span class="rl-text">First Aid</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/fishing-leveling-guide" title="Fishing"><img src="/images/icons/professions/fishing-m.png" width="20" height="20" alt=""><span class="rl-text">Fishing</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/lockpicking-leveling-guide" title="Lockpicking"><img src="/images/icons/professions/lockpicking-m.png" width="20" height="20" alt=""><span class="rl-text">Lockpicking</span></a></li>
+  </ul>
+  <p class="rl-label rl-text">Guides</p>
+  <ul class="rl-list rl-list-extra">
+    <li>
+  <a class="rl-row" href="/forever/camping-guide" title="Camping"><img src="/images/icons/items/inv_camelot_camping_welcomingcampfire.webp" width="20" height="20" alt=""><span class="rl-text">Camping</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/merchants-favor-durotar-supply-azeroth-commerce" title="Merchant&#39;s Favor and Reputation"><img src="/images/icons/items/racial_dwarf_findtreasure.webp" width="20" height="20" alt=""><span class="rl-text">Merchant&#39;s Favor and Reputation</span></a></li>
+  </ul>
+  </div>
+</div>
+</aside>
+<div class="rl-scrim" data-rl-scrim></div>
+
+ 
+    <div class="wrapper">
+        
+
+<div class="grid-layout grid--rail">
+  <aside class="rl-tocol"><nav class="rl-toc" aria-label="On this page" data-nav-area="contents">
+  <p class="rl-label">On this page</p>
+  <ol class="rl-toc-list">
+  <li><a href="#shopping-list" data-rl-target="shopping-list"><span class="rl-toc-label">Shopping List</span></a></li>
+  <li><a href="#forever-first-aid-trainers" data-rl-target="forever-first-aid-trainers"><span class="rl-toc-label">First Aid Trainers</span></a></li>
+  <li><a href="#Apprentice" data-rl-target="Apprentice"><span class="rl-toc-label">Apprentice (1-⁠75)</span></a></li>
+  <li><a href="#Journeyman" data-rl-target="Journeyman"><span class="rl-toc-label">Journeyman (75-⁠150)</span></a></li>
+  <li><a href="#Expert" data-rl-target="Expert"><span class="rl-toc-label">Expert (150-⁠225)</span></a></li>
+  <li><a href="#Artisan" data-rl-target="Artisan"><span class="rl-toc-label">Artisan (225-⁠300)</span></a></li>
+</ol>
+</nav></aside>
+
+ 
+        <main class="content" data-pagefind-body>
+            
+  
+  <h1 data-pagefind-weight="10" data-pagefind-meta="guide_title">WoW Forever First Aid Leveling Guide 1-300</h1>
+  <article data-steps-version="5">
+    <p><a name="top"></a><img align="left" height="64" src="/images/icons/professions/first-aid.png" style="margin-right: 8px;" width="64">This WoW Forever First Aid leveling guide will show you the fastest way to level your First Aid skill from 1 to 300. You will also find every trainer location and where to train First Aid past 150 and 225.</p>
+<p>First Aid does not take up one of your two profession slots, so every character can learn it. Bandages heal you between fights, and in Forever First Aid also makes the healing potions that used to be Alchemy recipes, so it's worth leveling on every character. Below you will find the shopping list, the First Aid trainers by starting zone and capital city, and the cheapest recipes for every skill range.</p>
+<h2 class="gtitle" id="shopping-list">Shopping List</h2>
+<p><b>I can't tell you the exact numbers, so these are estimates. It's possible you will need a few more.</b></p>
+<p>An alternative replaces the whole row, so buy the one that is cheaper.</p>
+<h3 id="shopping-list-1-225" data-group="shopping-list">1-225</h3>
+<p>You need level 35 to go past 225, so I split the list in two. Buy this part first.</p>
+<table class="shop-table">
+	<thead>
+		<tr>
+			<th></th>
+			<th>Material</th>
+			<th>Alternative (if cheaper)</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>148x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2589"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_linen_01.jpg">Linen Cloth</a></td>
+			<td>86x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2447"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_flower_02.jpg">Peacebloom</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>32x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2589"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_linen_01.jpg">Linen Cloth</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>12x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2592"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_wool_01.jpg">Wool Cloth</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>151x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2592"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_wool_01.jpg">Wool Cloth</a></td>
+			<td>54x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=3174"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_slime_01.jpg">Spider Ichor</a> and 31x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2453"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_herb_01.jpg">Bruiseweed</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>141x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=4306"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_silk_01.jpg">Silk Cloth</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>19x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=4338"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_mageweave_01.jpg">Mageweave Cloth</a></td>
+			<td></td>
+		</tr>
+	</tbody>
+</table>
+<h3 id="shopping-list-225-300" data-group="shopping-list">225-300</h3>
+<table class="shop-table">
+	<thead>
+		<tr>
+			<th></th>
+			<th>Material</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>89x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=4338"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_mageweave_01.jpg">Mageweave Cloth</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>71x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=14047"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_purplefire_01.jpg">Runecloth</a></td>
+		</tr>
+	</tbody>
+</table>
+<h3 id="manuals-to-buy" data-group="shopping-list">Manuals to Buy</h3>
+<p>You can buy each manual when you get to its step. If you want to buy them all at once, these are the manuals in this guide:</p>
+<div class="table-container wrap">
+<table>
+	<thead>
+		<tr>
+			<th>Manuals</th>
+			<th>Cost</th>
+			<th>Sold by</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16084"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_book_08.jpg">Expert First Aid - Under Wraps</a> (125)</td>
+			<td><span class="goldmoney">1</span></td>
+			<td rowspan="3">Dustwallow Marsh: <a href="/forever/npc/balai-lokwein"><img  src="/images/icons/horde.png" width="15" height="15">Balai Lok'Wein</a><br>Arathi Highlands: <a href="/forever/npc/deneb-walker"><img  src="/images/icons/alliance.png" width="15" height="15">Deneb Walker</a></td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16112"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_book_03.jpg">Manual: Heavy Silk Bandage</a> (180)</td>
+			<td><span class="silvermoney">22</span></td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16113"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_book_03.jpg">Manual: Mageweave Bandage</a> (210)</td>
+			<td><span class="silvermoney">50</span></td>
+		</tr>
+	</tbody>
+</table>
+</div>
+<h2 id="forever-first-aid-trainers" class="gtitle">First Aid Trainer Locations</h2>
+<p>Apprentice First Aid has no level requirement, so you can learn it on a fresh character.</p>
+<p>Every capital city has a trainer. You can also ask a guard, then it will be marked with a red flag on your map.</p>
+<p>Every starting zone has a First Aid trainer, most of them are inside the inn.</p>
+<div class="tab-container tabs-thin">
+	<div class="tabs">
+		<button class="tab-button is-horde active" data-tab="horde-tab"><img  src="/images/icons/horde-m.png" style="margin-right: 8px;" width="20" height="20">Horde</button>
+		<button class="tab-button is-alliance" data-tab="alliance-tab"><img  src="/images/icons/alliance-m.png" style="margin: 0px 8px;" width="20" height="20">Alliance</button>
+	</div>
+		<div class="tab-content is-horde active" id="horde-tab" role="tabpanel">
+	<div class="table-container wrap">
+	<table>
+		<thead>
+	        <tr>
+	            <th>Zone</th>
+	            <th>Trainer</th>
+	        </tr>
+	    </thead>
+		<tbody>
+		<tr>
+	            <td>Orgrimmar</td>
+	            <td><a href="/forever/npc/arnok"><img  src="/images/icons/horde.png" width="15" height="15">Arnok</a></td>
+	        </tr>
+		<tr>
+	            <td>Undercity</td>
+	            <td><a href="/forever/npc/mary-edras"><img  src="/images/icons/horde.png" width="15" height="15">Mary Edras</a></td>
+	        </tr>
+		<tr>
+	            <td>Thunder Bluff</td>
+	            <td><a href="/forever/npc/pand-stonebinder"><img  src="/images/icons/horde.png" width="15" height="15">Pand Stonebinder</a></td>
+	        </tr>
+		<tr>
+	            <td>Durotar</td>
+	            <td><a href="/forever/npc/rawrk"><img  src="/images/icons/horde.png" width="15" height="15">Rawrk</a> in the barracks in Razor Hill</td>
+	        </tr>
+		<tr>
+	            <td>Mulgore</td>
+	            <td><a href="/forever/npc/vira-younghoof"><img  src="/images/icons/horde.png" width="15" height="15">Vira Younghoof</a> inside the inn in Bloodhoof Village</td>
+	        </tr>
+		<tr>
+	            <td>Tirisfal Glades</td>
+	            <td><a href="/forever/npc/nurse-neela"><img  src="/images/icons/horde.png" width="15" height="15">Nurse Neela</a> inside the inn in Brill</td>
+	        </tr>
+		<tr>
+	            <td>Zephras Isle</td>
+	            <td><a href="/forever/npc/melasa-fairmend">Melasa Fairmend</a> in Valanaar, <a href="/forever/npc/naleeia-tattermend">Naleeia Tattermend</a> in Shen'dar Village</td>
+	        </tr>
+		</tbody>
+	</table>
+	</div>
+	</div>
+	<div class="tab-content is-alliance" id="alliance-tab" role="tabpanel">
+	<div class="table-container wrap">
+	<table>
+		<thead>
+	        <tr>
+	            <th>Zone</th>
+	            <th>Trainer</th>
+	        </tr>
+	    </thead>
+		<tbody>
+		<tr>
+	            <td>Stormwind City</td>
+	            <td><a href="/forever/npc/shaina-fuller"><img  src="/images/icons/alliance.png" width="15" height="15">Shaina Fuller</a></td>
+	        </tr>
+		<tr>
+	            <td>Ironforge</td>
+	            <td><a href="/forever/npc/nissa-firestone"><img  src="/images/icons/alliance.png" width="15" height="15">Nissa Firestone</a></td>
+	        </tr>
+		<tr>
+	            <td>Darnassus</td>
+	            <td><a href="/forever/npc/dannelor"><img  src="/images/icons/alliance.png" width="15" height="15">Dannelor</a></td>
+	        </tr>
+		<tr>
+	            <td>Elwynn Forest</td>
+	            <td><a href="/forever/npc/michelle-belle"><img  src="/images/icons/alliance.png" width="15" height="15">Michelle Belle</a> upstairs in the inn in Goldshire</td>
+	        </tr>
+		<tr>
+	            <td>Dun Morogh</td>
+	            <td><a href="/forever/npc/thamner-pol"><img  src="/images/icons/alliance.png" width="15" height="15">Thamner Pol</a> in the Thunderbrew Distillery in Kharanos</td>
+	        </tr>
+		<tr>
+	            <td>Teldrassil</td>
+	            <td><a href="/forever/npc/byancie"><img  src="/images/icons/alliance.png" width="15" height="15">Byancie</a> in Dolanaar, in the building north of the inn</td>
+	        </tr>
+		<tr>
+	            <td>Zephras Isle</td>
+	            <td><a href="/forever/npc/melasa-fairmend">Melasa Fairmend</a> in Valanaar, <a href="/forever/npc/naleeia-tattermend">Naleeia Tattermend</a> in Shen'dar Village</td>
+	        </tr>
+		</tbody>
+	</table>
+	</div>
+	</div>
+</div>
+<p>You can find every First Aid trainer for Horde and Alliance on my <a href="/forever/first-aid-trainers">WoW Forever First Aid Trainers</a> page.</p>
+<h2 id="Apprentice" class="gtitle">Apprentice First Aid (1-75)</h2>
+<p>If you have Linen Cloth or bought some, pick the <b>Bandages</b> tab. If you bought herbs, pick the <b>Healing Potions</b> tab.</p>
+<div class="tab-container">
+	<div class="tabs">
+	  <button class="tab-button active" data-tab="tab2-1-75">Bandages</button>
+	  <button class="tab-button" data-tab="tab1-1-75">Healing Potions</button>
+	</div>
+	<div class="tab-content" id="tab1-1-75">
+	<div class="route-step">
+	<div class="route-range">1-75</div>
+	<p>86x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=1244431"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_49.jpg">Minor Healing Potion</a> - 86 Peacebloom, 86 Mild Spices, 86 Empty Vial</p>
+<p><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2678"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_food_wheat_02.jpg">Mild Spices</a> are sold by Cooking supply vendors, <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=3371"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_84.jpg">Empty Vial</a> by Alchemy supply vendors. Click on one of the tabs below to see who sells them near your trainer:</p><details class="details-box vendor-box">
+<summary><span class="vendor-box-title"><img src="/images/icons/vendor-horde.jpg" width="24" height="24" alt="">Horde vendors</span></summary>
+<div class="details-box-content">
+<div class="table-container wrap">
+<table>
+<thead>
+<tr>
+<th>Zone</th>
+<th>Vendor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Orgrimmar</td>
+<td>spices: <a href="/forever/npc/xento"><img  src="/images/icons/horde.png" width="15" height="15">Xen'to</a><br>vials: <a href="/forever/npc/korgeld"><img  src="/images/icons/horde.png" width="15" height="15">Kor'geld</a></td>
+</tr>
+<tr>
+<td>Undercity</td>
+<td><a href="/forever/npc/felicia-doan"><img  src="/images/icons/horde.png" width="15" height="15">Felicia Doan</a> in the Trade Quarter</td>
+</tr>
+<tr>
+<td>Thunder Bluff</td>
+<td>spices: <a href="/forever/npc/naal-mistrunner"><img  src="/images/icons/horde.png" width="15" height="15">Naal Mistrunner</a><br>vials: <a href="/forever/npc/mani-winterhoof"><img  src="/images/icons/horde.png" width="15" height="15">Mani Winterhoof</a></td>
+</tr>
+<tr>
+<td>Durotar</td>
+<td><a href="/forever/npc/flakk"><img  src="/images/icons/horde.png" width="15" height="15">Flakk</a> in Razor Hill</td>
+</tr>
+<tr>
+<td>Mulgore</td>
+<td><a href="/forever/npc/wunna-darkmane"><img  src="/images/icons/horde.png" width="15" height="15">Wunna Darkmane</a> in Bloodhoof Village</td>
+</tr>
+<tr>
+<td>Tirisfal Glades</td>
+<td><a href="/forever/npc/abigail-shiel"><img  src="/images/icons/horde.png" width="15" height="15">Abigail Shiel</a> in Brill</td>
+</tr>
+<tr>
+<td>Zephras Isle</td>
+<td><a href="/forever/npc/iallion-featherfall">Iallion Featherfall</a> in Valanaar<br><a href="/forever/npc/belandiel-farflight">Belandiel Farflight</a> in Shen'dar Village</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</details><details class="details-box vendor-box">
+<summary><span class="vendor-box-title"><img src="/images/icons/vendor-alliance.jpg" width="24" height="24" alt="">Alliance vendors</span></summary>
+<div class="details-box-content">
+<div class="table-container wrap">
+<table>
+<thead>
+<tr>
+<th>Zone</th>
+<th>Vendor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stormwind City</td>
+<td><a href="/forever/npc/edna-mullby"><img  src="/images/icons/alliance.png" width="15" height="15">Edna Mullby</a> in the Trade District</td>
+</tr>
+<tr>
+<td>Ironforge</td>
+<td>spices: <a href="/forever/npc/emrul-riknussun"><img  src="/images/icons/alliance.png" width="15" height="15">Emrul Riknussun</a><br>vials: <a href="/forever/npc/gwina-stonebranch"><img  src="/images/icons/alliance.png" width="15" height="15">Gwina Stonebranch</a>, right next to the trainer</td>
+</tr>
+<tr>
+<td>Darnassus</td>
+<td><a href="/forever/npc/mythrindir"><img  src="/images/icons/alliance.png" width="15" height="15">Mythrin'dir</a></td>
+</tr>
+<tr>
+<td>Elwynn Forest</td>
+<td><a href="/forever/npc/tharynn-bouden"><img  src="/images/icons/alliance.png" width="15" height="15">Tharynn Bouden</a> in Goldshire</td>
+</tr>
+<tr>
+<td>Dun Morogh</td>
+<td><a href="/forever/npc/golorn-frostbeard"><img  src="/images/icons/alliance.png" width="15" height="15">Golorn Frostbeard</a> in Kharanos</td>
+</tr>
+<tr>
+<td>Teldrassil</td>
+<td><a href="/forever/npc/narret-shadowgrove"><img  src="/images/icons/alliance.png" width="15" height="15">Narret Shadowgrove</a> in Dolanaar</td>
+</tr>
+<tr>
+<td>Zephras Isle</td>
+<td><a href="/forever/npc/iallion-featherfall">Iallion Featherfall</a> in Valanaar<br><a href="/forever/npc/belandiel-farflight">Belandiel Farflight</a> in Shen'dar Village</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+</div>
+</div>
+<div class="tab-content active" id="tab2-1-75">
+<div class="route-step">
+<div class="route-range">1-40</div>
+<p>50x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3275"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_15.jpg">Linen Bandage</a> - 50 Linen Cloth</p>
+</div><div class="route-step">
+<div class="route-range">40-75</div>
+<p>49x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3276"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_18.jpg">Heavy Linen Bandage</a> - 98 Linen Cloth</p>
+</div>
+</div></div>
+<h2 id="Journeyman" class="gtitle">Journeyman First Aid (75-150)</h2>
+<p>To train past 75, visit <a href="#forever-first-aid-trainers">your trainer</a> and learn Journeyman First Aid.</p>
+<div class="route-step">
+<div class="route-range">75-80</div>
+<p>16x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3276"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_18.jpg">Heavy Linen Bandage</a> - 32 Linen Cloth</p>
+</div>
+<div class="route-step">
+<div class="route-range">80-90</div>
+<p>12x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3277"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_14.jpg">Wool Bandage</a> - 12 Wool Cloth</p>
+</div>
+<p>If you have Wool Cloth, pick the <b>Bandages</b> tab. If you have to buy everything, the <b>Healing Potions</b> tab is cheaper.</p>
+<div class="tab-container">
+	<div class="tabs">
+	  <button class="tab-button active" data-tab="tab1-90-150">Bandages</button>
+	  <button class="tab-button" data-tab="tab2-90-150">Healing Potions</button>
+	</div>
+	<div class="tab-content active" id="tab1-90-150">
+<div class="route-step">
+<div class="route-range">90-115</div>
+<p>43x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3277"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_14.jpg">Wool Bandage</a> - 43 Wool Cloth</p>
+</div>
+<div class="route-step">
+<div class="route-range">115-150</div>
+<p>54x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3278"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_17.jpg">Heavy Wool Bandage</a> - 108 Wool Cloth</p>
+</div>
+	</div>
+	<div class="tab-content" id="tab2-90-150">
+<p>For this tab you need 54 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2678"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_food_wheat_02.jpg">Mild Spices</a>, 31 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2692"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_food_legion_dalapenopepper.jpg">Hot Spices</a>, 31 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=3372"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_85.jpg">Leaded Vial</a> and 54 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2723"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_drink_10.jpg">Bottle of Dalaran Noir</a>. The starting zone vendors don't sell Hot Spices or Leaded Vials, so buy them in a capital city. Click on one of the tabs below to see who sells them:</p>
+<details class="details-box vendor-box">
+<summary><span class="vendor-box-title"><img src="/images/icons/vendor-horde.jpg" width="24" height="24" alt="">Horde vendors</span></summary>
+<div class="details-box-content">
+<div class="table-container wrap">
+<table>
+	<thead>
+		<tr>
+			<th>Item</th>
+			<th>Vendor</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2678"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_food_wheat_02.jpg">Mild Spices</a> and <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2692"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_food_legion_dalapenopepper.jpg">Hot Spices</a></td>
+			<td>Orgrimmar: <a href="/forever/npc/xento"><img  src="/images/icons/horde.png" width="15" height="15">Xen'to</a><br>Undercity: <a href="/forever/npc/felicia-doan"><img  src="/images/icons/horde.png" width="15" height="15">Felicia Doan</a><br>Thunder Bluff: <a href="/forever/npc/naal-mistrunner"><img  src="/images/icons/horde.png" width="15" height="15">Naal Mistrunner</a></td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=3372"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_85.jpg">Leaded Vial</a></td>
+			<td>Orgrimmar: <a href="/forever/npc/korgeld"><img  src="/images/icons/horde.png" width="15" height="15">Kor'geld</a><br>Undercity: <a href="/forever/npc/felicia-doan"><img  src="/images/icons/horde.png" width="15" height="15">Felicia Doan</a><br>Thunder Bluff: <a href="/forever/npc/mani-winterhoof"><img  src="/images/icons/horde.png" width="15" height="15">Mani Winterhoof</a></td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2723"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_drink_10.jpg">Bottle of Dalaran Noir</a></td>
+			<td>Orgrimmar: <a href="https://www.wowhead.com/forever/npc=5611" rel="nofollow noopener noreferrer" target="_blank"><img  src="/images/icons/horde.png" width="15" height="15">Barkeep Morag</a><br>Booty Bay: <a href="https://www.wowhead.com/forever/npc=2832" rel="nofollow noopener noreferrer" target="_blank">Nixxrax Fillamug</a></td>
+		</tr>
+	</tbody>
+</table>
+</div>
+</div>
+</details>
+<details class="details-box vendor-box">
+<summary><span class="vendor-box-title"><img src="/images/icons/vendor-alliance.jpg" width="24" height="24" alt="">Alliance vendors</span></summary>
+<div class="details-box-content">
+<div class="table-container wrap">
+<table>
+	<thead>
+		<tr>
+			<th>Item</th>
+			<th>Vendor</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2678"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_food_wheat_02.jpg">Mild Spices</a> and <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2692"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_food_legion_dalapenopepper.jpg">Hot Spices</a></td>
+			<td>Stormwind City: <a href="/forever/npc/edna-mullby"><img  src="/images/icons/alliance.png" width="15" height="15">Edna Mullby</a><br>Ironforge: <a href="/forever/npc/emrul-riknussun"><img  src="/images/icons/alliance.png" width="15" height="15">Emrul Riknussun</a><br>Darnassus: <a href="/forever/npc/mythrindir"><img  src="/images/icons/alliance.png" width="15" height="15">Mythrin'dir</a></td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=3372"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_85.jpg">Leaded Vial</a></td>
+			<td>Stormwind City: <a href="/forever/npc/edna-mullby"><img  src="/images/icons/alliance.png" width="15" height="15">Edna Mullby</a><br>Ironforge: <a href="/forever/npc/gwina-stonebranch"><img  src="/images/icons/alliance.png" width="15" height="15">Gwina Stonebranch</a><br>Darnassus: <a href="/forever/npc/mythrindir"><img  src="/images/icons/alliance.png" width="15" height="15">Mythrin'dir</a></td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2723"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_drink_10.jpg">Bottle of Dalaran Noir</a></td>
+			<td>Stormwind City: <a href="https://www.wowhead.com/forever/npc=277" rel="nofollow noopener noreferrer" target="_blank"><img  src="/images/icons/alliance.png" width="15" height="15">Roberto Pupellyverbos</a> and <a href="https://www.wowhead.com/forever/npc=1328" rel="nofollow noopener noreferrer" target="_blank"><img  src="/images/icons/alliance.png" width="15" height="15">Elly Langston</a><br>Ironforge: <a href="https://www.wowhead.com/forever/npc=5570" rel="nofollow noopener noreferrer" target="_blank"><img  src="/images/icons/alliance.png" width="15" height="15">Bruuk Barleybeard</a><br>Booty Bay: <a href="https://www.wowhead.com/forever/npc=2832" rel="nofollow noopener noreferrer" target="_blank">Nixxrax Fillamug</a></td>
+		</tr>
+	</tbody>
+</table>
+</div>
+</div>
+</details>
+<div class="route-step">
+<div class="route-range">90-125</div>
+<p>54x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=1259342"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_10_alchemy2_quenchingfluid_color2.jpg">Simple Poultice</a> - 54 Spider Ichor, 54 Mild Spices, 54 Bottle of Dalaran Noir</p>
+</div>
+<div class="route-step">
+<div class="route-range">125-150</div>
+<p>31x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=1244433"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_51.jpg">Healing Potion</a> - 31 Bruiseweed, 31 Hot Spices, 31 Leaded Vial</p>
+</div>
+	</div>
+</div>
+<h2 id="Expert" class="gtitle">Expert First Aid (150-225)</h2>
+<p><b>Learn <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7928"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_01.jpg">Silk Bandage</a> from your trainer before you leave</b>, it's the last recipe the trainers teach.</p>
+<h3>How to learn Expert First Aid</h3>
+<p>To train past 150, buy the <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16084"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_book_08.jpg">Expert First Aid - Under Wraps</a> book from <a href="/forever/npc/deneb-walker"><img  src="/images/icons/alliance.png" width="15" height="15">Deneb Walker</a> (Alliance) in Arathi Highlands or <a href="/forever/npc/balai-lokwein"><img  src="/images/icons/horde.png" width="15" height="15">Balai Lok'Wein</a> (Horde) in Dustwallow Marsh. The book has <b>no level requirement</b>, you only need First Aid 125.</p>
+<p>They also sell the next two manuals, so <b>buy all three</b> while you are there, or just get them from the Auction House if you are low level (or if you are lazy like me):</p>
+<ul>
+	<li><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16084"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_book_08.jpg">Expert First Aid - Under Wraps</a></li>
+	<li><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16112"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_book_03.jpg">Manual: Heavy Silk Bandage</a></li>
+	<li><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16113"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_book_03.jpg">Manual: Mageweave Bandage</a></li>
+</ul>
+<div class="route-step">
+<div class="route-range">150-180</div>
+<p>47x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7928"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_01.jpg">Silk Bandage</a> - 47 Silk Cloth</p>
+</div>
+<div class="route-step">
+<div class="route-range">180-210</div>
+<p>47x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7929"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_02.jpg">Heavy Silk Bandage</a> - 94 Silk Cloth</p>
+<p>Use the Manual: Heavy Silk Bandage first to learn the recipe.</p>
+</div>
+<div class="route-step">
+<div class="route-range">210-225</div>
+<p>19x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=10840"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_19.jpg">Mageweave Bandage</a> - 19 Mageweave Cloth</p>
+<p>Use the Manual: Mageweave Bandage first to learn the recipe.</p>
+</div>
+<h2 id="Artisan" class="gtitle">Artisan First Aid (225-300)</h2>
+<p>You can train First Aid past 225 by completing the Triage quest. It requires <b>First Aid 225</b> and <b>level 35</b>, even though the quest itself is level 45.</p>
+<p><b>Bring everything you need in order to skill up to 300</b>, as you will learn the next three bandages from the same doctor, so bring around 90 Mageweave Cloth and 70 Runecloth with you.</p>
+<div class="tab-container tabs-thin">
+	<div class="tabs">
+		<button class="tab-button is-horde active" data-tab="horde-tab"><img  src="/images/icons/horde-m.png" style="margin-right: 8px;" width="20" height="20">Horde</button>
+		<button class="tab-button is-alliance" data-tab="alliance-tab"><img  src="/images/icons/alliance-m.png" style="margin: 0px 8px;" width="20" height="20">Alliance</button>
+	</div>
+	<div class="tab-content is-horde active" id="horde-tab" role="tabpanel">
+	<p>The <a href="https://www.wowhead.com/forever/quest=6622" rel="nofollow noopener noreferrer" target="_blank"><img  src="/images/icons/quest_start.gif" width="15" height="15">Triage</a> quest is given by <a href="/forever/npc/doctor-gregory-victor"><img  src="/images/icons/horde.png" width="15" height="15">Doctor Gregory Victor</a> in Arathi Highlands at Hammerfall. When you walk into Hammerfall, turn left. He is inside the building to the left, just past the entrance.</p>
+	<p><b>This quest seems to have some issues.</b> If another player is doing it or talking to the doctor, he sometimes won't offer it to you. <b>Wait a bit and talk to him again.</b></p>
+	<div class="npc-media">
+  <div class="media-card">
+    <div class="media-header">
+      <span class="media-title">Arathi Highlands</span><div class="waypoint-actions">
+        <button class="btn-waypoint" data-clipboard-text="/way #1417 73.4 36.8 Doctor Gregory Victor">TomTom</button>
+        <button class="btn-waypoint" data-clipboard-text="/run local m=1417;local x=0.7340000000000001;local y=0.368;C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(m,x,y));C_SuperTrack.SetSuperTrackedUserWaypoint(true)">In-Game Pin</button>
+      </div>
+    </div>
+    <div class="media-content"><div class="map-embed" data-zone="1417" data-coords="73.4, 36.8" data-title="Doctor Gregory Victor" data-map-img="/images/maps/forever/arathi-highlands.webp" data-zone-name="Arathi Highlands">
+  <div class="map-zone">Hammerfall, Arathi Highlands</div>
+  <div class="map-image" style="background-image: url('/images/maps/forever/arathi-highlands.webp');">
+    <div class="map-pin" style="left: 73.4%; top: 36.8%;"></div>
+  </div>
+</div></div>
+  </div>
+  <div class="media-card">
+    <div class="media-header">
+      <span class="media-title">Doctor Gregory Victor</span>
+    </div>
+    <div class="media-content"><img  class="lightbox" alt="Doctor Gregory Victor, Trauma Surgeon in Arathi Highlands (WoW Forever)" src="/images/npc/forever/doctor-gregory-victor-first-aid-trainer-arathi-highlands.webp" width="1002" height="668"></div>
+  </div>
+</div>
+	</div>
+	<div class="tab-content is-alliance" id="alliance-tab" role="tabpanel">
+	<p>The <a href="https://www.wowhead.com/forever/quest=6624" rel="nofollow noopener noreferrer" target="_blank"><img  src="/images/icons/quest_start.gif" width="15" height="15">Triage</a> quest is given by <a href="/forever/npc/doctor-gustaf-vanhowzen"><img  src="/images/icons/alliance.png" width="15" height="15">Doctor Gustaf VanHowzen</a> in Dustwallow Marsh at Theramore. He is inside the main keep, the one with the guards training outside, not the giant tower. Go inside, turn right, then left, and he is in the corner room.</p>
+	<div class="npc-media">
+  <div class="media-card">
+    <div class="media-header">
+      <span class="media-title">Dustwallow Marsh</span><div class="waypoint-actions">
+        <button class="btn-waypoint" data-clipboard-text="/way #1445 67.8 49 Doctor Gustaf VanHowzen">TomTom</button>
+        <button class="btn-waypoint" data-clipboard-text="/run local m=1445;local x=0.6779999999999999;local y=0.49;C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(m,x,y));C_SuperTrack.SetSuperTrackedUserWaypoint(true)">In-Game Pin</button>
+      </div>
+    </div>
+    <div class="media-content"><div class="map-embed" data-zone="1445" data-coords="67.8, 49" data-title="Doctor Gustaf VanHowzen" data-map-img="/images/maps/forever/dustwallow-marsh.webp" data-zone-name="Dustwallow Marsh">
+  <div class="map-zone">Foothold Citadel, Dustwallow Marsh</div>
+  <div class="map-image" style="background-image: url('/images/maps/forever/dustwallow-marsh.webp');">
+    <div class="map-pin" style="left: 67.8%; top: 49%;"></div>
+  </div>
+</div></div>
+  </div>
+  <div class="media-card">
+    <div class="media-header">
+      <span class="media-title">Doctor Gustaf VanHowzen</span>
+    </div>
+    <div class="media-content"><img  class="lightbox" alt="Doctor Gustaf VanHowzen, Trauma Surgeon in Dustwallow Marsh (WoW Forever)" src="/images/npc/forever/doctor-gustaf-vanhowzen-first-aid-trainer-dustwallow-marsh.webp" width="1002" height="668"></div>
+  </div>
+</div>
+	</div>
+</div>
+<p>You get a stack of triage bandages and have to save 15 patients, heal the critically injured ones first.</p>
+<h3>How to complete the Triage quest</h3>
+<ol class="step-list">
+	<li>Make sure you have about 10 minutes of spare time to do this with no interruptions.</li>
+	<li>Press CTRL + V to show the health bars over the patients, or turn on "Show NPC names" in the interface options.</li>
+	<li>Zoom the camera out to third person, so you see as much of the room as you can.</li>
+	<li>Put the Triage Bandages the doctor gave you on your action bar and use those, not your own bandages.</li>
+	<li>Stand in the middle of the room.</li>
+	<li>When you see another patient, left-click on them to pre-select them, and as soon as your current heal has finished click the bandages in your action bar and the pre-selected one will begin to heal. Saves valuable seconds this way.</li>
+	<li>When you have saved 15 patients, <b>turn in the quest immediately</b>. I failed it on my druid because I waited, six patients died in the meantime and the quest went from completed to failed.</li>
+</ol>
+<div class="route-step">
+<div class="route-range">225-240</div>
+<p>29x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=10840"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_19.jpg">Mageweave Bandage</a> - 29 Mageweave Cloth</p>
+</div>
+<div class="route-step">
+<div class="route-range">240-260</div>
+<p>30x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=10841"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_20.jpg">Heavy Mageweave Bandage</a> - 60 Mageweave Cloth</p>
+<p>The doctor teaches it at 240.</p>
+</div>
+<div class="route-step">
+<div class="route-range">260-290</div>
+<p>47x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=18629"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_11.jpg">Runecloth Bandage</a> - 47 Runecloth</p>
+<p>The doctor teaches it at 260.</p>
+<h4>Alternative recipe</h4>
+<p>If you want potions you can sell or use, stop the bandages at 275 and make these until 300 instead:</p>
+<p>30x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=1244436"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_54.jpg">Major Healing Potion</a> - 30 Golden Sansam, 90 Soothing Spices, 30 Crystal Vial</p>
+<p>The recipe is <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=255729"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_book_03.jpg">Manual: Major Healing Potion</a>. Check the Auction House first, and buy it there if it costs less than 8g.</p>
+<p>If it costs more, you can buy it from <a href="/forever/npc/pexmit">Pexmit</a> in Mount Hyjal for 8g, but he can be tricky to find.</p>
+<p>Horde players can also get it from <img  src="/images/icons/horde.png" width="15" height="15">Ortak Lomgok in Elderwild, Mount Hyjal, as the reward for <a href="https://www.wowhead.com/forever/quest=96622" rel="nofollow noopener noreferrer" target="_blank"><img  src="/images/icons/quest_start.gif" width="15" height="15">A Rest Without Pain</a>. You have to complete his <a href="https://www.wowhead.com/forever/quest=96616" rel="nofollow noopener noreferrer" target="_blank"><img  src="/images/icons/quest_start.gif" width="15" height="15">Herbs for the Bruised and Weary</a> quest first.</p>
+</div>
+<div class="route-step">
+<div class="route-range">290-300</div>
+<p>12x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=18630"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_12.jpg">Heavy Runecloth Bandage</a> - 24 Runecloth</p>
+<p>The doctor teaches it at 290.</p>
+</div>
+
+    <p class="tell-end" data-pagefind-ignore><span>Congratulations on reaching 300! Spotted a mistake or have an idea for this guide? Let me know!</span><button type="button" class="tell-btn" data-feedback="wrong" data-feedback-source="guide-end"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 8.2v3.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="14" r="1.05" fill="currentColor"/></svg><span>Send feedback</span></button></p>
+  </article>
+
+        </main>
+        <aside class="sidebar-right">
+            <aside class="sticky-ad ad-related">
+                <div class="ad-slot">
+                    <!-- Tag ID: wowprofessions_medrec_right -->
+
+                    <div align="center" data-freestar-ad="__300x250" id="wowprofessions_medrec_right">
+                        <script data-cfasync="false" type="text/javascript">
+                          freestar.config.enabled_slots.push({ placementName: "wowprofessions_medrec_right", slotId: "wowprofessions_medrec_right" });
+                        </script>
+                      </div>
+                </div>
+                <div class="ad-slot second-ad">
+                    <!-- Tag ID: wowprofessions_medrec_right_2 -->
+
+                    <div align="center" data-freestar-ad="__300x250" id="wowprofessions_medrec_right_2">
+                        <script data-cfasync="false" type="text/javascript">
+                          freestar.config.enabled_slots.push({ placementName: "wowprofessions_medrec_right_2", slotId: "wowprofessions_medrec_right_2" });
+                        </script>
+                      </div>                      
+                </div>
+            </aside>
+        </aside>
+    </div>
+    
+    <div class="leaderboard-ad ad-related">
+        <div class="leader-ad-slot">
+            <!-- Tag ID: wowprofessions_leaderboard_btf -->
+            <div align="center" data-freestar-ad="__320x100 __970x90" id="wowprofessions_leaderboard_btf">
+                <script data-cfasync="false" type="text/javascript">
+                  freestar.config.enabled_slots.push({ placementName: "wowprofessions_leaderboard_btf", slotId: "wowprofessions_leaderboard_btf" });
+                </script>
+              </div>
+        </div>
+    </div>
+    
+    <footer>
+  <div class="flex-container" style="justify-content: center; flex-direction: column;">
+    <div class="footer-links"><a href="/news">News</a><a href="/contact">Contact</a><a href="/privacy-policy">Privacy Policy</a><a href="/privacy-policy" class="privacy-settings">Privacy Settings</a><a href="/disclaimer">Disclaimer</a></div><span>&copy; 2026 WoW-Professions.com</span>
+  </div>
+</footer>
+
+<!-- Map Modal -->
+<div id="map-modal" class="map-modal" aria-hidden="true">
+  <div class="map-modal-overlay"></div>
+  <div class="map-modal-container">
+    <div class="map-modal-header">
+      <span id="map-modal-title" class="map-modal-title"></span>
+      <button class="map-modal-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="map-modal-actions">
+      <button id="map-modal-tomtom" class="btn-waypoint">TomTom</button>
+      <button id="map-modal-ingame" class="btn-waypoint">In-Game Pin</button>
+    </div>
+    <div class="map-modal-body">
+      <div class="map-viewport">
+        <div id="map-image-container" class="map-image">
+          <div id="map-pin" class="map-pin" data-pulse></div>
+        </div>
+      </div>
+      <div id="map-screenshot" class="map-screenshot">
+        <img id="map-screenshot-img" src="" alt="">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Image Lightbox -->
+<div id="lightbox" class="lightbox-modal" aria-hidden="true">
+  <div class="lightbox-overlay"></div>
+  <div class="lightbox-container">
+    <div class="lightbox-header">
+      <span id="lightbox-title" class="lightbox-title"></span>
+      <button class="lightbox-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="lightbox-body">
+      <img id="lightbox-image" src="" alt="">
+    </div>
+  </div>
+</div>    
+<!-- Cloudflare Pages Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "7b64878bef804239928fdc05ff3a5600"}'></script><!-- Cloudflare Pages Analytics --></body>
+</html>

@@ -26,6 +26,7 @@ function PL.Recipe(spell)
     reagents = (#s.reagents > 0 or not r) and s.reagents or r.reagents,
     how = r and r.how or {}, cost = r and r.cost or 0, items = r and r.items or {}, acquire = r and r.acquire,
     known = r and r.known, cast = r and r.cast, cd = r and r.cd, cdCat = r and r.cdCat, runtime = true,
+    noOut = r and r.noOut,
   }
 end
 
@@ -907,6 +908,9 @@ end
 function PL.CancelAsync()
   runToken = runToken + 1
 end
+
+-- The pieces the levelling planner (Modules/Level.lua) prices its reagents with.
+PL.AllSpells, PL.KnownUsable, PL.ProducersOf, PL.NewSolver = allSpells, knownUsable, producersOf, newSolver
 
 -- Leaves of a chain tree, merged per item and source. → { {id, qty, cost, src, est, top (highest AH unit price)}, ... }
 function PL.ShoppingList(tree)

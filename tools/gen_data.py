@@ -67,12 +67,20 @@ DB2_URL = "https://wago.tools/db2/{table}/csv?build={build}"
 DB2_VERIFIED = "2026-11-12"
 CD_VERIFIED = "2026-11-20"   # SpellCooldowns / SpellCategories / SpellCategory fetched later
 CD_TABLES = ("SpellCooldowns", "SpellCategories", "SpellCategory")
+LEVEL_VERIFIED = "2026-11-21"   # the Working Overtime trait tables, fetched for the levelling planner
+LEVEL_TABLES = ("TraitDefinition", "TraitNodeEntry", "TraitDefinitionEffectPoints", "CurvePoint",
+                "TraitNodeXTraitNodeEntry", "TraitNode", "TraitTree")
+TOOLS_VERIFIED = "2026-12-02"   # SpellTotems / TotemCategory (recipe tools: rods, spanners, ...), fetched later
+TOOLS_TABLES = ("SpellTotems", "TotemCategory")
 WH_VERIFIED = "2026-11-12"
 PAGES_VERIFIED = "2026-11-12"
 
 # Primary profession and secondary skill lines in the Forever SkillLine table.
 PROFESSIONS = [171, 164, 333, 202, 165, 197, 185, 129, 186]
 CREATE_ITEM = 24          # SpellEffect.Effect
+LEARN_SPELL = 36          # SpellEffect.Effect: a book that teaches a spell (EffectTriggerSpell)
+SKILL_RANK = 118          # SpellEffect.Effect: a profession rank (EffectMiscValue_0 = skill line, base points = tier)
+WORKING_OVERTIME = 1225451  # the Legacy perk "Working Overtime" (SpellName), +skill-up chance per rank
 RECIPE_CLASS = 9          # Item.ClassID for recipe items
 WH_TRAINER = 6            # Wowhead source code "Trainer"
 WH_VENDOR = 5             # Wowhead source code "Vendor"
@@ -85,7 +93,7 @@ TABLES = {
                          "TrivialSkillLineRankLow", "TrivialSkillLineRankHigh", "NumSkillUps"],
     "SpellName": ["ID", "Name_lang"],
     "SpellEffect": ["ID", "SpellID", "DifficultyID", "EffectIndex", "Effect", "EffectItemType",
-                    "EffectBasePointsF", "Variance"],
+                    "EffectBasePointsF", "Variance", "EffectMiscValue_0", "EffectTriggerSpell", "EffectAura"],
     "SpellMisc": ["ID", "SpellID", "DifficultyID", "CastingTimeIndex"],
     "SpellCastTimes": ["ID", "Base", "Minimum"],
     "SpellCooldowns": ["ID", "SpellID", "DifficultyID", "RecoveryTime", "CategoryRecoveryTime"],
@@ -97,7 +105,17 @@ TABLES = {
     "ItemXItemEffect": ["ID", "ItemEffectID", "ItemID"],
     "ItemEffect": ["ID", "SpellID", "TriggerType"],
     "ItemSparse": ["ID", "Display_lang", "OverallQualityID", "SellPrice", "BuyPrice",
-                   "VendorStackCount", "Stackable", "RequiredSkill", "RequiredSkillRank", "Bonding"],
+                   "VendorStackCount", "Stackable", "RequiredSkill", "RequiredSkillRank", "Bonding",
+                   "TotemCategoryID"],
+    "TraitDefinition": ["ID", "SpellID"],
+    "TraitNodeEntry": ["ID", "TraitDefinitionID", "MaxRanks"],
+    "TraitDefinitionEffectPoints": ["ID", "TraitDefinitionID", "EffectIndex", "OperationType", "CurveID"],
+    "CurvePoint": ["ID", "CurveID", "OrderIndex", "Pos_0", "Pos_1"],
+    "TraitNodeXTraitNodeEntry": ["ID", "TraitNodeID", "TraitNodeEntryID"],
+    "TraitNode": ["ID", "TraitTreeID"],
+    "TraitTree": ["ID", "TraitSystemID"],
+    "SpellTotems": ["ID", "SpellID", "RequiredTotemCategoryID_0", "RequiredTotemCategoryID_1", "Totem_0", "Totem_1"],
+    "TotemCategory": ["ID", "Name_lang", "TotemCategoryType", "TotemCategoryMask"],
 }
 
 
@@ -157,9 +175,15 @@ def cmd_fetch(args):
     skill_lines = [r for r in rows["SkillLine"] if r["ID"] in lines or r["ParentSkillLineID"] in lines]
     sla = [r for r in rows["SkillLineAbility"] if r["SkillLine"] in lines]
     spells = {r["Spell"] for r in sla}
-    effects = [r for r in rows["SpellEffect"] if r["SpellID"] in spells and r["Effect"] == str(CREATE_ITEM)]
+    ranks = {r["SpellID"] for r in rows["SpellEffect"] if r["SpellID"] in spells and r["Effect"] == str(SKILL_RANK)}
+    # Books that teach a rank (Expert Cookbook, Expert First Aid): their spell's learn-spell effect names the rank.
+    book_spells = {r["SpellID"] for r in rows["SpellEffect"]
+                   if r["Effect"] == str(LEARN_SPELL) and r["EffectTriggerSpell"] in ranks}
+    effects = [r for r in rows["SpellEffect"] if (r["SpellID"] in spells and r["Effect"] in (
+        str(CREATE_ITEM), str(SKILL_RANK))) or (r["SpellID"] in book_spells and r["Effect"] == str(LEARN_SPELL))
+        or r["SpellID"] == str(WORKING_OVERTIME)]
     reagents = [r for r in rows["SpellReagents"] if r["SpellID"] in spells]
-    names = [r for r in rows["SpellName"] if r["ID"] in spells]
+    names = [r for r in rows["SpellName"] if r["ID"] in spells or r["ID"] == str(WORKING_OVERTIME)]
     misc = [r for r in rows["SpellMisc"] if r["SpellID"] in spells]
     cast_ids = {r["CastingTimeIndex"] for r in misc}
     cast_times = [r for r in rows["SpellCastTimes"] if r["ID"] in cast_ids]
@@ -172,11 +196,17 @@ def cmd_fetch(args):
     recipe_items = {r["ID"] for r in rows["Item"] if r["ClassID"] == str(RECIPE_CLASS)}
     item_effects = {r["ID"]: r for r in rows["ItemEffect"]}
     teaching = {r["ItemID"] for r in rows["ItemXItemEffect"] if r["ItemID"] in recipe_items
-                and item_effects.get(r["ItemEffectID"], {}).get("SpellID") in spells}
+                and item_effects.get(r["ItemEffectID"], {}).get("SpellID") in spells | book_spells}
     ixe = [r for r in rows["ItemXItemEffect"] if r["ItemID"] in teaching]
     ie = [item_effects[i] for i in {r["ItemEffectID"] for r in ixe} if i in item_effects]
 
     items = set(teaching)
+    # Recipe tools: SpellTotems (a tool category or a specific item the caster must carry) and every item that is
+    # a tool (ItemSparse.TotemCategoryID), so the planner knows what satisfies each category.
+    totems = [r for r in rows["SpellTotems"] if r["SpellID"] in spells and any(
+        r[k] != "0" for k in ("RequiredTotemCategoryID_0", "RequiredTotemCategoryID_1", "Totem_0", "Totem_1"))]
+    items |= {r[k] for r in totems for k in ("Totem_0", "Totem_1") if r[k] != "0"}
+    items |= {r["ID"] for r in rows["ItemSparse"] if r["TotemCategoryID"] not in ("", "0")}
     for r in effects:
         items.add(r["EffectItemType"])
     for r in reagents:
@@ -186,11 +216,26 @@ def cmd_fetch(args):
     item_rows = [r for r in rows["Item"] if r["ID"] in items]
     sparse = [r for r in rows["ItemSparse"] if r["ID"] in items]
 
+    # Working Overtime: trait definitions of the perk spell -> node entries (max rank) -> nodes -> tree (trait
+    # system); its effect points follow a curve (rank -> percent).
+    tdefs = [r for r in rows["TraitDefinition"] if r["SpellID"] == str(WORKING_OVERTIME)]
+    tdef_ids = {r["ID"] for r in tdefs}
+    tentries = [r for r in rows["TraitNodeEntry"] if r["TraitDefinitionID"] in tdef_ids]
+    tpoints = [r for r in rows["TraitDefinitionEffectPoints"] if r["TraitDefinitionID"] in tdef_ids]
+    curves = {r["CurveID"] for r in tpoints}
+    tnx = [r for r in rows["TraitNodeXTraitNodeEntry"] if r["TraitNodeEntryID"] in {e["ID"] for e in tentries}]
+    tnodes = [r for r in rows["TraitNode"] if r["ID"] in {x["TraitNodeID"] for x in tnx}]
+    ttrees = [r for r in rows["TraitTree"] if r["ID"] in {n["TraitTreeID"] for n in tnodes}]
+
     filtered = {
         "SkillLine": skill_lines, "SkillLineAbility": sla, "SpellName": names,
         "SpellEffect": effects, "SpellMisc": misc, "SpellCastTimes": cast_times,
         "SpellCooldowns": cooldowns, "SpellCategories": spell_cats, "SpellCategory": categories, "SpellReagents": reagents, "Item": item_rows,
         "ItemXItemEffect": ixe, "ItemEffect": ie, "ItemSparse": sparse,
+        "TraitDefinition": tdefs, "TraitNodeEntry": tentries, "TraitDefinitionEffectPoints": tpoints,
+        "CurvePoint": [r for r in rows["CurvePoint"] if r["CurveID"] in curves],
+        "TraitNodeXTraitNodeEntry": tnx, "TraitNode": tnodes, "TraitTree": ttrees,
+        "SpellTotems": totems, "TotemCategory": rows["TotemCategory"],
     }
     os.makedirs(DB2_DIR, exist_ok=True)
     manifest = {"product": PRODUCT, "build": BUILD, "fetched": DB2_VERIFIED, "tables": {}}
@@ -201,7 +246,8 @@ def cmd_fetch(args):
             "url": DB2_URL.format(table=t, build=BUILD),
             "full_sha256": sha256(raw[t]), "full_rows": len(rows[t]),
             "snapshot_sha256": sha256(data), "snapshot_rows": len(out),
-            "columns": cols, "fetched": CD_VERIFIED if t in CD_TABLES else DB2_VERIFIED,
+            "columns": cols, "fetched": CD_VERIFIED if t in CD_TABLES else LEVEL_VERIFIED if t in LEVEL_TABLES
+            else TOOLS_VERIFIED if t in TOOLS_TABLES else DB2_VERIFIED,
         }
         print("%-18s %6d of %6d rows" % (t, len(out), len(rows[t])))
     with open(os.path.join(DB2_DIR, "manifest.json"), "w") as f:
@@ -675,7 +721,7 @@ def build(manifest, db, wh, client=None):
     creates = {}
     for r in sorted(db["SpellEffect"], key=lambda r: (int(r["SpellID"]), int(r["DifficultyID"]),
                                                       int(r["EffectIndex"]))):
-        if r["DifficultyID"] == "0" and r["SpellID"] not in creates:
+        if r["DifficultyID"] == "0" and r["Effect"] == str(CREATE_ITEM) and r["SpellID"] not in creates:
             creates[r["SpellID"]] = (int(r["EffectItemType"]), num(r["EffectBasePointsF"]),
                                      float(r.get("Variance") or 0))
     # Cast time: SpellMisc.CastingTimeIndex (DifficultyID 0) -> SpellCastTimes.Base (ms).
@@ -718,10 +764,18 @@ def build(manifest, db, wh, client=None):
     recipes, excluded = {}, []
     for a in sorted(db["SkillLineAbility"], key=lambda r: int(r["ID"])):
         sp = a["Spell"]
-        if a["SkillLine"] not in lines or sp not in creates or sp in recipes:
+        if a["SkillLine"] not in lines or sp in recipes:
+            continue
+        # A recipe with reagents but no item made (the Enchant X spells, Basic Campfire, ...): kept with noOut for
+        # the levelling planner only; excluded_recipes.txt stays a list of create-item recipes.
+        no_out = sp not in creates
+        if no_out and not reagents.get(sp):
             continue
         w = wh_rec.get(sp)
         cl_ln, cl = cl_rec.get(sp, (None, None))
+        if no_out and (not (w or sp in cl_known) or (w or {}).get("learnedat") == UNLEARNABLE
+                       or (a["SkillLine"] in cl_lines and not cl)):
+            continue
         # The game's list holds every SkillLineAbility recipe of the line, obtainable or not (client dump
         # 2026-11-12), so being listed proves nothing; a recipe some dumped character knows does exist.
         if a["SkillLine"] in cl_lines and not cl:
@@ -737,20 +791,20 @@ def build(manifest, db, wh, client=None):
             excluded.append((int(sp), int(a["SkillLine"]), spell_name.get(sp, "?") + " (learnedat 9999)"))
             continue
         w = w or {}
-        out_id, out_n, variance = creates[sp]
         rg = reagents.get(sp, [])
         if w.get("reagents") and sorted(map(list, w["reagents"])) != sorted(rg):
             report.append("reagent mismatch %s %s db2=%s wh=%s" % (sp, w["name"], rg, w["reagents"]))
+        out_id, out_n, variance = creates.get(sp, (0, 0, 0))
         out_min, out_max = output_range(out_n, variance)
         if out_min != out_max:
             report.append("random output %s %s: base %s variance %.4f -> %d-%d" % (
                 sp, spell_name.get(sp, "?"), out_n, variance, out_min, out_max))
-        if w.get("creates"):
+        if w.get("creates") and not no_out:
             c = w["creates"]
             if c[0] != out_id or c[1] != out_n:
                 report.append("output mismatch %s db2=%s x%s wh=%s" % (sp, out_id, out_n, c))
             out_max = max(out_max, int(c[2]) if len(c) > 2 else out_max)
-        out = [out_id, out_min, out_max]
+        out = None if no_out else [out_id, out_min, out_max]
         if cl and cl.get("out") and cl["out"] != out:
             report.append("client output differs %s db2/wh=%s client=%s (client used)" % (sp, out, cl["out"]))
             out = cl["out"]
@@ -803,14 +857,42 @@ def build(manifest, db, wh, client=None):
         else:
             r["learn"] = min(ranks)
 
+    # Tools: SpellTotems.RequiredTotemCategoryID_* (a category: any item of that TotemCategoryType whose
+    # TotemCategoryMask holds the category's bits) and Totem_* (one specific item). Neither is consumed.
+    totem_cat = {int(r["ID"]): r for r in db["TotemCategory"]}
+    for t in db["SpellTotems"]:
+        r = recipes.get(t["SpellID"])
+        if not r:
+            continue
+        cats = sorted({int(t[k]) for k in ("RequiredTotemCategoryID_0", "RequiredTotemCategoryID_1") if t[k] != "0"})
+        its = sorted({int(t[k]) for k in ("Totem_0", "Totem_1") if t[k] != "0"})
+        if cats:
+            r["tools"] = cats
+        if its:
+            r["totems"] = its
+    tools = {}
+    for cat in sorted({c for r in recipes.values() for c in r.get("tools", [])}):
+        tc = totem_cat[cat]
+        ctype, cmask = int(tc["TotemCategoryType"]), int(tc["TotemCategoryMask"])
+        prov = []
+        for i, s in sparse.items():
+            ic = totem_cat.get(int(s["TotemCategoryID"] or 0))
+            if ic and int(ic["TotemCategoryType"]) == ctype and int(ic["TotemCategoryMask"]) & cmask == cmask:
+                prov.append(int(i))
+        tools[cat] = {"name": tc["Name_lang"], "type": ctype, "mask": cmask, "providers": sorted(prov)}
+
     for sp in sorted((sp for sp, r in recipes.items() if "cast" not in r), key=int):
         report.append("no cast time %s %s (no SpellMisc row)" % (sp, recipes[sp]["name"]))
     # Items referenced by the kept recipes.
     item_ids = set()
     for r in recipes.values():
-        item_ids.add(r["out"][0])
+        if r["out"]:
+            item_ids.add(r["out"][0])
         item_ids.update(i for i, _ in r["reagents"])
         item_ids.update(r["items"])
+        item_ids.update(r.get("totems", []))
+    for t in tools.values():
+        item_ids.update(t["providers"])
     items, missing = {}, []
     for i in sorted(item_ids):
         s = sparse.get(str(i))
@@ -842,7 +924,9 @@ def build(manifest, db, wh, client=None):
     vendor = {}
     reagent_ids = {i for r in recipes.values() for i, _ in r["reagents"]}
     recipe_item_ids = {i for r in recipes.values() for i in r["items"]}
-    for i in sorted(reagent_ids | recipe_item_ids):
+    tool_ids = {i for t in tools.values() for i in t["providers"]} | {i for r in recipes.values()
+                                                                     for i in r.get("totems", [])}
+    for i in sorted(reagent_ids | recipe_item_ids | tool_ids):
         e = items.get(i)
         if not e or e.get("missing") or WH_VENDOR not in e.get("how", []) or e["buy"] <= 0:
             continue
@@ -933,10 +1017,14 @@ def build(manifest, db, wh, client=None):
     report.append("reagents without Wowhead source data: %d %s" % (len(no_item_src), no_item_src))
 
     cd_cats = {r["cdCat"]: cat_name.get(r["cdCat"], "?") for r in recipes.values() if r.get("cdCat")}
+    ranks, rank_report = build_ranks(db, wh_rec, wh_ritem, sparse)
+    report += rank_report
     files = {
         "Data/Recipes.lua": lua_recipes(recipes, prof, cd_cats),
         "Data/Items.lua": lua_items(items),
         "Data/Vendor.lua": lua_vendor(vendor, items),
+        "Data/Ranks.lua": lua_ranks(ranks, build_perk(db)),
+        "Data/Tools.lua": lua_tools(tools, recipes),
     }
     excl = ["# ForeverCrafter: DB2 create-item recipes left out of Data/Recipes.lua",
             "# Reason: absent from every Wowhead Forever profession list (likely unobtainable),",
@@ -953,7 +1041,7 @@ def build(manifest, db, wh, client=None):
         u = []
         for sp in sorted(recipes, key=int):
             r = recipes[sp]
-            if r["out"][0] == i:
+            if r["out"] and r["out"][0] == i:
                 u.append("made by " + sp)
             if any(x == i for x, _ in r["reagents"]):
                 u.append("reagent of " + sp)
@@ -989,6 +1077,93 @@ def build(manifest, db, wh, client=None):
     files["../research/open_sources.txt"] = "\n".join(opn) + "\n"
     files["../research/wowhead/page_targets.json"] = json.dumps(targets, separators=(",", ":")) + "\n"
     return files, report
+
+
+RANK_CAP = 75   # skill cap per rank tier: 75, 150, 225, 300 (no SkillTiers rows in the Forever DB2; see SOURCES.md)
+
+
+def build_ranks(db, wh_rec, wh_ritem, sparse):
+    """Profession ranks: DB2 SpellEffect SKILL_RANK rows (skill line, tier) of SkillLineAbility spells, with Wowhead's
+    learnedat/trainingcost (wh_list) or the vendor book that teaches the rank (DB2 learn-spell effect, ItemSparse
+    BuyPrice, Wowhead recipe list source). A tier Wowhead and no book teach is left uncosted ("quest" if Wowhead says
+    so, else unknown): the planner cannot route past its cap."""
+    report = []
+    sla = {a["Spell"]: a["SkillLine"] for a in db["SkillLineAbility"]}
+    item_effect = {r["ID"]: r["SpellID"] for r in db["ItemEffect"]}
+    books = {}
+    learn = {r["SpellID"]: r["EffectTriggerSpell"] for r in db["SpellEffect"] if r["Effect"] == str(LEARN_SPELL)}
+    for r in db["ItemXItemEffect"]:
+        sp = learn.get(item_effect.get(r["ItemEffectID"]))
+        if sp and r["ItemID"] in sparse:
+            books[sp] = int(r["ItemID"])
+    ranks = {}
+    for r in sorted(db["SpellEffect"], key=lambda r: int(r["SpellID"])):
+        if r["Effect"] != str(SKILL_RANK) or r["DifficultyID"] != "0":
+            continue
+        sp, line, tier = r["SpellID"], int(r["EffectMiscValue_0"]), int(float(r["EffectBasePointsF"]))
+        if line not in PROFESSIONS or sla.get(sp) != str(line) or not 1 <= tier <= 4:
+            continue
+        w = wh_rec.get(sp)
+        if not w:
+            report.append("rank spell %s (line %d tier %d) not on the Wowhead lists, left out" % (sp, line, tier))
+            continue
+        e = {"spell": int(sp), "tier": tier, "cap": RANK_CAP * tier}
+        if WH_TRAINER in (w.get("source") or []) and w.get("trainingcost") is not None:
+            e["how"], e["cost"], e["src"] = "trainer", int(w["trainingcost"]), "db2+wh_list"
+            if w.get("learnedat") not in (None, UNLEARNABLE):
+                e["learn"] = int(w["learnedat"])
+        elif sp in books and WH_VENDOR in (wh_ritem.get(str(books[sp])) or {}).get("source", []):
+            b = sparse[str(books[sp])]
+            e["how"], e["cost"], e["item"], e["src"] = "vendor", int(b["BuyPrice"]), books[sp], "db2+wh_list"
+            e["learn"] = int(b["RequiredSkillRank"])
+        else:
+            e["how"], e["src"] = ("quest" if 4 in (w.get("source") or []) else "unknown"), "db2+wh_list"
+        if line in ranks and tier in ranks[line]:
+            report.append("second rank spell %s for line %d tier %d, left out" % (sp, line, tier))
+            continue
+        ranks.setdefault(line, {})[tier] = e
+    return ranks, report
+
+
+def build_perk(db):
+    """Working Overtime (WORKING_OVERTIME): trait node, trait system, max rank and percent per rank (curve)."""
+    defs = {r["ID"] for r in db["TraitDefinition"] if r["SpellID"] == str(WORKING_OVERTIME)}
+    entries = {r["ID"]: int(r["MaxRanks"]) for r in db["TraitNodeEntry"] if r["TraitDefinitionID"] in defs}
+    node = next(r for r in db["TraitNodeXTraitNodeEntry"] if r["TraitNodeEntryID"] in entries)
+    tree = next(r["TraitTreeID"] for r in db["TraitNode"] if r["ID"] == node["TraitNodeID"])
+    system = next(int(r["TraitSystemID"]) for r in db["TraitTree"] if r["ID"] == tree)
+    curves = {r["CurveID"] for r in db["TraitDefinitionEffectPoints"] if r["TraitDefinitionID"] in defs}
+    pts = {}
+    for c in curves:
+        pts[c] = [num(p["Pos_1"]) for p in sorted((p for p in db["CurvePoint"] if p["CurveID"] == c),
+                                                  key=lambda p: float(p["Pos_0"]))]
+    per_rank = list(pts.values())[0]
+    assert all(v == per_rank for v in pts.values()), "Working Overtime curves differ: %s" % pts
+    return {"spell": WORKING_OVERTIME, "node": int(node["TraitNodeID"]), "system": system,
+            "maxRank": max(entries.values()), "pct": per_rank}
+
+
+def lua_ranks(ranks, perk):
+    out = [HEADER,
+           "-- Profession ranks: [skillLine] = { [tier] = { spell, tier, cap = the skill cap it gives (75 x tier),",
+           "--   how = trainer | vendor (a book: item) | quest | unknown, cost = copper (trainer or book price),",
+           "--   learn = skill needed to learn it } }. The planner cannot route past a cap whose next rank has no cost.",
+           "ns.Ranks = {"]
+    for line in sorted(ranks):
+        out.append("  [%d] = {" % line)
+        for tier in sorted(ranks[line]):
+            e = ranks[line][tier]
+            extra = "".join(",%s=%s" % (k, e[k] if k != "how" else lstr(e[k]))
+                            for k in ("how", "cost", "learn", "item") if k in e)
+            out.append("    [%d]={spell=%d,tier=%d,cap=%d%s,src=\"%s\",verified=\"%s\"}," % (
+                tier, e["spell"], tier, e["cap"], extra, e["src"], DB2_VERIFIED))
+        out.append("  },")
+    out += ["}", "",
+            "-- Working Overtime (Legacy perk): + pct[rank] %% skill-up chance; trait node / system for C_Traits; the curve",
+            "-- (TraitDefinitionEffectPoints -> CurvePoint) gives the percent per rank.",
+            "ns.WorkingOvertime = {spell=%d,node=%d,system=%d,maxRank=%d,pct=%s,src=\"db2\",verified=\"%s\"}" % (
+                perk["spell"], perk["node"], perk["system"], perk["maxRank"], llist(perk["pct"]), LEVEL_VERIFIED)]
+    return "\n".join(out) + "\n"
 
 
 # Wowhead Forever page lists -> Wowhead source codes (the codes of the list views, see Util.SOURCE_NAMES).
@@ -1231,7 +1406,8 @@ def lua_recipes(recipes, prof, cd_cats):
             k, lstr(prof[k][0]), prof[k][1], prof[k][2], DB2_VERIFIED))
     out += ["}", "",
             "-- [spellID] = { name, skill = skill line, learn = rank needed to learn,",
-            "--   trivLo/trivHi = yellow/grey skill-up thresholds, out = {itemID, min, max},",
+            "--   trivLo/trivHi = yellow/grey skill-up thresholds, out = {itemID, min, max} (noOut = true instead:",
+            "--   the recipe makes no item, e.g. Enchant X; only the levelling planner uses these),",
             "--   reagents = {{itemID, count}}, how = Wowhead source codes (6 trainer, 5 vendor,",
             "--   2 drop, 4 quest, ...; from the profession lists, or from the recipe's own page when",
             "--   src has wh_item), cost = trainer cost (copper), items = recipe item IDs,",
@@ -1241,7 +1417,8 @@ def lua_recipes(recipes, prof, cd_cats):
             "--   category (SpellCategories.Category, set when CategoryRecoveryTime is), learnText = the game's own \"how to learn\" text",
             "--   (C_TradeSkillUI.GetRecipeSourceText, src client), known = date of the client dump in which a",
             "--   character knew the recipe (src client); src client = the game listed the recipe and its",
-            "--   reagents/output come from the game }",
+            "--   reagents/output come from the game, tools = tool categories it needs (SpellTotems",
+            "--   RequiredTotemCategoryID_*; see ns.Tools), totems = specific items it needs (SpellTotems Totem_*) }",
             "ns.Recipes = {"]
     for sp in sorted(recipes, key=int):
         r = recipes[sp]
@@ -1254,17 +1431,41 @@ def lua_recipes(recipes, prof, cd_cats):
             ",cdCat=%d" % r["cdCat"] if r.get("cdCat") else "") + text
         if "cd" in r:
             ver = max(ver, CD_VERIFIED)
+        if r.get("tools") or r.get("totems"):
+            text += "".join(",%s=%s" % (k, llist(r[k])) for k in ("tools", "totems") if r.get(k))
+            ver = max(ver, TOOLS_VERIFIED)
         out.append(
-            "  [%s]={name=%s,skill=%d,learn=%d,trivLo=%d,trivHi=%d,out=%s,reagents=%s,how=%s,"
+            "  [%s]={name=%s,skill=%d,learn=%d,trivLo=%d,trivHi=%d,%s,reagents=%s,how=%s,"
             "cost=%d,items=%s,acquire=%d%s,src=\"%s\",verified=\"%s\"}," % (
                 sp, lstr(r["name"]), r["skill"], r["learn"], r["trivLo"], r["trivHi"],
-                llist(r["out"]), llist(r["reagents"]), llist(r["how"]), r["cost"],
+                "out=" + llist(r["out"]) if r["out"] else "noOut=true", llist(r["reagents"]), llist(r["how"]), r["cost"],
                 llist(r["items"]), r["acquire"], text, "+".join(src), ver))
     out += ["}", "",
             "-- Shared cooldown categories of the recipes (cdCat): [SpellCategory.ID] = { name = SpellCategory.Name_lang }",
             "ns.CooldownCategories = {"]
     for k in sorted(cd_cats):
         out.append("  [%d]={name=%s,src=\"db2\",verified=\"%s\"}," % (k, lstr(cd_cats[k]), CD_VERIFIED))
+    out.append("}")
+    return "\n".join(out) + "\n"
+
+
+def lua_tools(tools, recipes):
+    """Data/Tools.lua: the tool categories recipes need and the items that satisfy each one."""
+    made = {}
+    for sp, r in recipes.items():
+        if r["out"]:
+            made.setdefault(r["out"][0], []).append(int(sp))
+    out = [HEADER,
+           "-- Recipe tools: [TotemCategory.ID] = { name, type = TotemCategoryType, mask = TotemCategoryMask,",
+           "--   providers = item IDs that satisfy it (ItemSparse.TotemCategoryID of the same type whose mask holds",
+           "--   every bit of this one), madeBy = { [item] = {recipe spells that make it} } }. Recipes name their",
+           "--   categories in tools = {...} (Data/Recipes.lua). A tool is not consumed.",
+           "ns.Tools = {"]
+    for cat in sorted(tools):
+        t = tools[cat]
+        mb = ",".join("[%d]=%s" % (i, llist(sorted(made[i]))) for i in t["providers"] if i in made)
+        out.append("  [%d]={name=%s,type=%d,mask=%d,providers=%s,madeBy={%s},src=\"db2\",verified=\"%s\"}," % (
+            cat, lstr(t["name"]), t["type"], t["mask"], llist(t["providers"]), mb, TOOLS_VERIFIED))
     out.append("}")
     return "\n".join(out) + "\n"
 

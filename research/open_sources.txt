@@ -3,6 +3,7 @@
 
 ## Recipes with no source: neither the recipe nor its recipe item has one on Wowhead Forever
 # spellID, skillLine, name, SkillLineAbility.AcquireMethod (1 = learned with the skill?), recipe items in the DB2
+818	185	Basic Campfire	3	no db2 recipe item
 2149	165	Handstitched Leather Boots	1	no db2 recipe item
 2152	165	Light Armor Kit	1	no db2 recipe item
 2365	171	Draught of Tongues	0	db2 recipe item 2556 (no name in the data): not on the Wowhead Forever recipe lists
@@ -18,7 +19,9 @@
 3920	202	Crafted Light Shot	1	no db2 recipe item
 7126	165	Handstitched Leather Vest	1	no db2 recipe item
 7183	171	Elixir of Minor Defense	1	no db2 recipe item
+7418	333	Enchant Bracer - Inferior Stamina	1	no db2 recipe item
 7421	333	Runed Copper Rod	1	no db2 recipe item
+7428	333	Enchant Bracer - Minor Deflect	1	no db2 recipe item
 8604	185	Herb Baked Egg	1	db2 recipe item 6891 (no name in the data): not on the Wowhead Forever recipe lists
 9058	165	Handstitched Leather Cloak	1	no db2 recipe item
 9059	165	Handstitched Leather Bracers	1	no db2 recipe item
@@ -113,6 +116,11 @@
 446851	171	Jar of Nightmarish Mojo	0	no db2 recipe item
 448085	171	Flask of Restless Dreams	0	no db2 recipe item
 448624	333	Scroll of Spatial Mending	0	db2 recipe item 223163 Formula: Scroll of Spatial Mending: Wowhead lists no source
+1217189	333	Enchant Bracer - Spell Power	0	db2 recipe item 235526 (no name in the data): not on the Wowhead Forever recipe lists
+1219577	333	Enchant Off-Hand - Superior Intellect	0	db2 recipe item 274391 Formula: Enchant Off Hand - Superior Intellect: Wowhead lists no source
+1219578	333	Enchant Off-Hand - Excellent Spirit	0	db2 recipe item 274392 Formula: Enchant Off Hand - Excellent Spirit: Wowhead lists no source
+1219581	333	Enchant Shield - Excellent Stamina	0	db2 recipe item 274395 Formula: Enchant Shield - Excellent Stamina: Wowhead lists no source
+1220623	333	Enchant Shield - Critical Strike	0	db2 recipe item 274400 Formula: Enchant Shield - Critical Strike: Wowhead lists no source
 1224609	197	Scarlet Augur's Vestments	0	db2 recipe item 238300 Pattern: Scarlet Augur's Vestments: Wowhead lists no source
 1224636	164	Scarlet Soldier's Grips	0	db2 recipe item 238326 Plans: Scarlet Soldier's Grips: Wowhead lists no source | 250390 (no name in the data): not on the Wowhead Forever recipe lists
 1224637	164	Scarlet Soldier's Waistguard	0	db2 recipe item 238327 Plans: Scarlet Soldier's Waistguard: Wowhead lists no source | 250391 (no name in the data): not on the Wowhead Forever recipe lists
@@ -127,10 +135,14 @@
 1226207	202	Tinkerbox: Teleport	0	db2 recipe item 238783 Schematic: Tinkerbox: Teleport: not on the Wowhead Forever recipe lists | 250401 (no name in the data): not on the Wowhead Forever recipe lists
 1226208	202	Tinkerbox: Nitro Boosts	0	db2 recipe item 238784 Schematic: Tinkerbox: Nitro Boosts: not on the Wowhead Forever recipe lists
 1226209	202	Tinkerbox: Magnetic Displacement	0	db2 recipe item 238785 Schematic: Tinkerbox: Magnetic Displacement: not on the Wowhead Forever recipe lists
+1226210	202	Tinker: Teleport	0	db2 recipe item 238786 Schematic: Tinker: Teleport: not on the Wowhead Forever recipe lists
+1226211	202	Tinker: Nitro Boosts	0	db2 recipe item 238787 Schematic: Tinker: Nitro Boosts: not on the Wowhead Forever recipe lists
+1226212	202	Tinker: Magnetic Displacement	0	db2 recipe item 238788 Schematic: Tinker: Magnetic Displacement: not on the Wowhead Forever recipe lists
 1226213	202	Semisafe Transporter: New Avalon	0	db2 recipe item 238789 Schematic: Semisafe Transporter: New Avalon: Wowhead lists no source
 1227723	197	Crusader's Knapsack	0	db2 recipe item 239149 Pattern: Crusader's Knapsack: Wowhead lists no source
 1227724	197	Crimson Dawnwoven Bag	0	db2 recipe item 239150 Pattern: Crimson Dawnwoven Bag: Wowhead lists no source
 1228088	202	Pop-Up Shrub	0	db2 recipe item 239222 Schematic: Pop-Up Shrub: Wowhead lists no source
+1231164	333	Enchant Weapon - Grand Sorcerer	0	db2 recipe item 241201 Formula: Enchant Weapon - Grand Sorcerer: Wowhead lists no source
 1245246	171	Minor Arcane Elixir	1	no db2 recipe item
 1245250	171	Elixir of Minor Force	1	no db2 recipe item
 1245320	333	Dust to Motes	1	no db2 recipe item
@@ -138,6 +150,9 @@
 1247741	185	Spinefin Halibut	0	no db2 recipe item
 1248509	333	Dreambough Wand	0	db2 recipe item 249512 Formula: Dreambough Wand: Wowhead lists no source
 1248515	333	Greater Eternal Wand	0	db2 recipe item 249522 Formula: Greater Eternal Wand: Wowhead lists no source
+1248528	333	Enchant Gloves - Advanced Skinning	0	db2 recipe item 249516 Formula: Enchant Gloves - Advanced Skinning: Wowhead lists no source
+1248599	333	Enchant Bracer - Superior Agility	0	db2 recipe item 249524 Formula: Enchant Bracer - Superior Agility: Wowhead lists no source
+1248668	333	Enchant 2H Weapon - Strength	0	db2 recipe item 249523 Formula: Enchant 2H Weapon - Strength: Wowhead lists no source
 1249107	333	Frozen Heart of the Mountain	0	db2 recipe item 249519 Formula: Frozen Heart of the Mountain: Wowhead lists no source
 1249112	333	Molten Heart of the Mountain	0	db2 recipe item 249520 Formula: Molten Heart of the Mountain: Wowhead lists no source
 1249962	185	Sage's Tea	0	db2 recipe item 249884 Recipe: Sage's Tea: Wowhead lists no source
@@ -277,11 +292,13 @@
 
 ## Reagents with no source on Wowhead Forever
 # itemID, name, used by
-11178	Large Radiant Shard	reagent of 1248974, reagent of 1249006, reagent of 1249015, reagent of 1249061 (+10)
+11178	Large Radiant Shard	reagent of 13933, reagent of 13937, reagent of 13941, reagent of 13943 (+23)
+12735	Frayed Abomination Stitching	reagent of 1213622
+13180	Stratholme Holy Water	reagent of 1213622
 13756	Raw Summer Bass	reagent of 18242
 13888	Darkclaw Lobster	reagent of 18245, reagent of 1225763
 13893	Large Raw Mightfish	reagent of 18246
-14344	Large Brilliant Shard	reagent of 18455, reagent of 20051, reagent of 22866, reagent of 25129 (+10)
+14344	Large Brilliant Shard	reagent of 18455, reagent of 20025, reagent of 20030, reagent of 20031 (+48)
 211422		reagent of 429348
 213369	Faintly Glowing Leather	reagent of 435610, reagent of 435908, reagent of 435958, reagent of 435960
 213371	Crate of Tainted Gniodine Solution	reagent of 435969, reagent of 435971
@@ -294,9 +311,9 @@
 220689		reagent of 446236, reagent of 446237, reagent of 446238
 221021		reagent of 446179, reagent of 446188, reagent of 446191, reagent of 446193 (+8)
 221312		reagent of 446851
-238786	Schematic: Tinker: Teleport	reagent of 1266943
-238787	Schematic: Tinker: Nitro Boosts	reagent of 1266941
-238788	Schematic: Tinker: Magnetic Displacement	reagent of 1266942
+238786	Schematic: Tinker: Teleport	teaches 1226210, reagent of 1266943
+238787	Schematic: Tinker: Nitro Boosts	teaches 1226211, reagent of 1266941
+238788	Schematic: Tinker: Magnetic Displacement	teaches 1226212, reagent of 1266942
 239016	Holy Salts	reagent of 1225758, reagent of 1225759, reagent of 1225760
 239017	Exquisite Spices	reagent of 1225762, reagent of 1225763
 248815	Heavy Thorium Ore	reagent of 1306126
@@ -419,6 +436,7 @@
 
 ## Vendor items with no NPC named: page not read and no sourcemore NPC (stock unknown)
 # itemID, name
+4471	Flint and Tinder
 5483	Recipe: Scorpid Surprise
 5489	Recipe: Lean Venison
 5528	Recipe: Clam Chowder
@@ -430,6 +448,7 @@
 5786	Pattern: Murloc Scale Belt
 5787	Pattern: Murloc Scale Breastplate
 5788	Pattern: Thick Murloc Armor
+5956	Blacksmith Hammer
 5973	Pattern: Barbaric Leggings
 6053	Recipe: Holy Protection Potion
 6054	Recipe: Shadow Protection Potion
@@ -445,8 +464,11 @@
 6326	Recipe: Slitherskin Mackerel
 6328	Recipe: Longjaw Mud Snapper
 6330	Recipe: Bristle Whisker Catfish
+6342	Formula: Enchant Chest - Minor Intellect
+6349	Formula: Enchant 2H Weapon - Lesser Intellect
 6368	Recipe: Rainbow Fin Albacore
 6369	Recipe: Rockscale Cod
+6377	Formula: Enchant Boots - Minor Agility
 6401	Pattern: Dark Silk Shirt
 6892	Recipe: Smoked Bear Meat
 7087	Pattern: Crimson Silk Cloak
@@ -469,6 +491,10 @@
 10326	Pattern: Tuxedo Jacket
 10602	Schematic: Deadly Scope
 10858	Plans: Solid Iron Maul
+11039	Formula: Enchant Cloak - Minor Agility
+11101	Formula: Enchant Bracer - Lesser Strength
+11163	Formula: Enchant Bracer - Lesser Deflection
+11223	Formula: Enchant Bracer - Deflection
 12162	Plans: Hardened Iron Shortsword
 12228	Recipe: Roast Raptor
 12229	Recipe: Hot Wolf Ribs
@@ -493,6 +519,7 @@
 16111	Recipe: Spiced Chili Crab
 16112	Manual: Heavy Silk Bandage
 16113	Manual: Mageweave Bandage
+16217	Formula: Enchant Shield - Greater Stamina
 16767	Recipe: Undermine Clam Chowder
 17062	Recipe: Mithril Head Trout
 17200	Recipe: Gingerbread Cookie
@@ -509,6 +536,8 @@
 19328	Pattern: Dawn Treaders
 19329	Pattern: Golden Mantle of the Dawn
 19442	Formula: Powerful Anti-Venom
+19446	Formula: Enchant Bracer - Mana Regeneration
+19447	Formula: Enchant Bracer - Healing
 20752	Formula: Minor Mana Oil
 20753	Formula: Lesser Wizard Oil
 20754	Formula: Lesser Mana Oil
@@ -522,6 +551,9 @@
 249476	Formula: Mystic Mushroom
 249477	Formula: Tenets of the Silver Hand
 249478	Formula: Polished Driftwood Icon
+249479	Formula: Enchant Weapon - Insight
+249480	Formula: Enchant Weapon - Recovery
+249481	Formula: Enchant Weapon - Revelation
 249482	Formula: Glimmering Staff
 249483	Formula: Soulstaff
 249484	Formula: Orb of Mystic Insight
@@ -529,14 +561,27 @@
 249493	Formula: Talons of Wrath
 249494	Formula: Libram of Invocation
 249495	Formula: Totem of Ancestral Protection
+249496	Formula: Enchant Necklace - Strength
+249502	Formula: Enchant Necklace - Spell Power
+249503	Formula: Enchant Necklace - Healing Power
+249504	Formula: Enchant Necklace - Agility
+249505	Formula: Enchant Necklace - Deflection
 249506	Formula: Radiant Staff
 249507	Formula: Dreamstaff
 249508	Formula: Truesilver Conduit
 249509	Formula: Twisting Essence Jar
+249510	Formula: Enchant Chest - Absorption
+249525	Formula: Enchant 2H Weapon - Mighty Spell Power
+249526	Formula: Enchant 2H Weapon - Mighty Healing Power
 249529	Formula: Idol of the Dream
 249530	Formula: Libram of Holy Alacrity
 249532	Formula: Totem of Thunder
+249534	Formula: Enchant Gloves - Arcane Power
+249535	Formula: Enchant Gloves - Natural Power
+249536	Formula: Enchant Gloves - Holy Power
 249537	Formula: Brilliant Wand
+249538	Formula: Enchant Bracer - Superior Intellect
+249539	Formula: Enchant Bracer - Superior Deflection
 249885	Recipe: Venomous Smoothie
 249886	Recipe: Slimy Smoothie
 249887	Recipe: Mrrggl Smrrthle
@@ -804,6 +849,11 @@
 264234	Schematic: Gnomish Poultryizer
 264235	Schematic: Ultralight Goblin Glider
 264237	Schematic: Stealthman 52
+274393	Formula: Enchant Off Hand - Wisdom
+274394	Formula: Enchant 2H Weapon - Spellblasting
+274398	Formula: Enchant Gloves - Superior Strength
+274399	Formula: Enchant Cloak - Agility
+274401	Formula: Enchant Bracer - Greater Spellpower
 280321	Schematic: Whimsical Waistwrap
 280322	Schematic: Gizmo Girdle
 280323	Schematic: Clanking Cord
@@ -818,3 +868,4 @@
 285289	Plans: Cracked Blacksmith Hammer
 285290	Plans: Mithril Blacksmith Hammer
 285291	Plans: Arcanite Blacksmith Hammer
+289560	Formula: Enchant Boots - Speed

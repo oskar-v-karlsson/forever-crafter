@@ -3,6 +3,21 @@
   "fetched": "2026-11-12",
   "product": "wowf",
   "tables": {
+    "CurvePoint": {
+      "columns": [
+        "ID",
+        "CurveID",
+        "OrderIndex",
+        "Pos_0",
+        "Pos_1"
+      ],
+      "fetched": "2026-11-21",
+      "full_rows": 42672,
+      "full_sha256": "914ea504c1e1cb83c38ff6920bb672a02a561ef98041c208849a0a29de202c81",
+      "snapshot_rows": 10,
+      "snapshot_sha256": "8aabb00e7f62ee6ad7ba2f51c930602f204546759652f17a3b160c4b36ea41c0",
+      "url": "https://wago.tools/db2/CurvePoint/csv?build=1.60.1.70888"
+    },
     "Item": {
       "columns": [
         "ID",
@@ -12,8 +27,8 @@
       "fetched": "2026-11-12",
       "full_rows": 32008,
       "full_sha256": "037ac6248ce1fceaad391fb0ec717cdb7ae1e8999e8c976c11b086a05deb5c57",
-      "snapshot_rows": 4723,
-      "snapshot_sha256": "60c3fe6916a8c26381f004f1b8e386b6f271c7f1f79c965b7aca9879f29fc7ce",
+      "snapshot_rows": 4738,
+      "snapshot_sha256": "e7cdf04eed5a4388fa2d1e4299916165a9ff24f3003c4676a70eca52251eeba3",
       "url": "https://wago.tools/db2/Item/csv?build=1.60.1.70888"
     },
     "ItemEffect": {
@@ -25,8 +40,8 @@
       "fetched": "2026-11-12",
       "full_rows": 12693,
       "full_sha256": "d7b8b53248beb9e1bdbacdcf3106ff5edacadb36548a48ff4777074caba67ff3",
-      "snapshot_rows": 4080,
-      "snapshot_sha256": "6e163fefd2d1900ec6238e9f32926072bac7ed83d2eb2f965651accd00e9d68b",
+      "snapshot_rows": 4084,
+      "snapshot_sha256": "865fb72752196680e489398d90a1cf2d76f2785d6b94aa4d661cf642e3592d0b",
       "url": "https://wago.tools/db2/ItemEffect/csv?build=1.60.1.70888"
     },
     "ItemSparse": {
@@ -40,13 +55,14 @@
         "Stackable",
         "RequiredSkill",
         "RequiredSkillRank",
-        "Bonding"
+        "Bonding",
+        "TotemCategoryID"
       ],
       "fetched": "2026-11-12",
       "full_rows": 19325,
       "full_sha256": "ced52fc6e5ca345805cfe3c015c05426c138aebd23ff1ad8a26cff5f1fe08be9",
-      "snapshot_rows": 4180,
-      "snapshot_sha256": "551ae17c6f5fa2aa9ddb18ba37e382f0df8a138b61fd2f38fdd65be539b0fe01",
+      "snapshot_rows": 4193,
+      "snapshot_sha256": "07a2c0addc6a11d3f04f630ba632f44ae11398754d60f144c2ad7f26edce40c3",
       "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.70888"
     },
     "ItemXItemEffect": {
@@ -58,8 +74,8 @@
       "fetched": "2026-11-12",
       "full_rows": 12679,
       "full_sha256": "15dc36eec90ca5768e00469cb8065aedf82efcf205ca03281daf6aac69ca1885",
-      "snapshot_rows": 4080,
-      "snapshot_sha256": "659d5bcf78c970b87bee1b7163629fccdb50d301c61ac3898f368967cfe934a5",
+      "snapshot_rows": 4084,
+      "snapshot_sha256": "166ea52a1e5e11134f291337a8961d475c33a99e18d761ae12b68c88f1cbf041",
       "url": "https://wago.tools/db2/ItemXItemEffect/csv?build=1.60.1.70888"
     },
     "SkillLine": {
@@ -160,13 +176,16 @@
         "Effect",
         "EffectItemType",
         "EffectBasePointsF",
-        "Variance"
+        "Variance",
+        "EffectMiscValue_0",
+        "EffectTriggerSpell",
+        "EffectAura"
       ],
       "fetched": "2026-11-12",
       "full_rows": 43508,
       "full_sha256": "da2fb074eedb51bd1246ef53666044c0b757bdb67340c3969b712caa8481ac2b",
-      "snapshot_rows": 2300,
-      "snapshot_sha256": "910ba1821219d0ab089e15fcce9c10b0ccc773819574b9f436df46ea45383b35",
+      "snapshot_rows": 2416,
+      "snapshot_sha256": "9f6bddee3819aeca298d6fa78e3dd60a9278f3738d002a17c5b3563e2527fb84",
       "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.70888"
     },
     "SpellMisc": {
@@ -191,8 +210,8 @@
       "fetched": "2026-11-12",
       "full_rows": 32482,
       "full_sha256": "4358b3d1a2a859284b2f46cf614e6a1f85320be342acc1c4b68b625f30cf47a5",
-      "snapshot_rows": 2580,
-      "snapshot_sha256": "93ed4c0d09007fdb86f2a00f6e376b36927c569a0b50cb32821c7d30840f97d2",
+      "snapshot_rows": 2581,
+      "snapshot_sha256": "f64f632c27f3e1d3e666c4047b7b3fc157eaa752694007ac888e4475e36f1543",
       "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.70888"
     },
     "SpellReagents": {
@@ -222,6 +241,113 @@
       "snapshot_rows": 2484,
       "snapshot_sha256": "eebea1ba6b6c4940ab7750dd550a0b4d889db8e8c7dc9fd38b2ab2178ba72986",
       "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.70888"
+    },
+    "SpellTotems": {
+      "columns": [
+        "ID",
+        "SpellID",
+        "RequiredTotemCategoryID_0",
+        "RequiredTotemCategoryID_1",
+        "Totem_0",
+        "Totem_1"
+      ],
+      "fetched": "2026-12-02",
+      "full_rows": 1124,
+      "full_sha256": "a108d1f5aa2d4f1edfaa69424427a0d5837e75852fefc83767245621fe36e1aa",
+      "snapshot_rows": 952,
+      "snapshot_sha256": "2e1ad226969da0603d349aa9ea330871f06a4e7211fdf870c71e0514941ee000",
+      "url": "https://wago.tools/db2/SpellTotems/csv?build=1.60.1.70888"
+    },
+    "TotemCategory": {
+      "columns": [
+        "ID",
+        "Name_lang",
+        "TotemCategoryType",
+        "TotemCategoryMask"
+      ],
+      "fetched": "2026-12-02",
+      "full_rows": 29,
+      "full_sha256": "ba854281b52d07468935aed2384c7dbd7f663fc272dbc12d68028968270ca5ac",
+      "snapshot_rows": 29,
+      "snapshot_sha256": "fd87c76c3549ec9b9fe96112050527f62465b117eae077fa906b57d0fd3806b3",
+      "url": "https://wago.tools/db2/TotemCategory/csv?build=1.60.1.70888"
+    },
+    "TraitDefinition": {
+      "columns": [
+        "ID",
+        "SpellID"
+      ],
+      "fetched": "2026-11-21",
+      "full_rows": 665,
+      "full_sha256": "4c29bf0710067d94d87051dfa216ac1dbc96b7651043ce171d787012d92daea7",
+      "snapshot_rows": 2,
+      "snapshot_sha256": "4a5a9659598870015b8b86015a4b621572148deb66c26ac879f7b437db8ad931",
+      "url": "https://wago.tools/db2/TraitDefinition/csv?build=1.60.1.70888"
+    },
+    "TraitDefinitionEffectPoints": {
+      "columns": [
+        "ID",
+        "TraitDefinitionID",
+        "EffectIndex",
+        "OperationType",
+        "CurveID"
+      ],
+      "fetched": "2026-11-21",
+      "full_rows": 663,
+      "full_sha256": "82ff4026089957611a31e82af8a7a257de4679c3d0637d13e37a381196cd4157",
+      "snapshot_rows": 2,
+      "snapshot_sha256": "f7a82b9b4ec29675495a091324f6a3220f172664997ff8085f14346923519cd5",
+      "url": "https://wago.tools/db2/TraitDefinitionEffectPoints/csv?build=1.60.1.70888"
+    },
+    "TraitNode": {
+      "columns": [
+        "ID",
+        "TraitTreeID"
+      ],
+      "fetched": "2026-11-21",
+      "full_rows": 559,
+      "full_sha256": "f7f37eead7e7641cdbecdb1c548276ae1e5c1776eb5ad0539b88770a78979d44",
+      "snapshot_rows": 1,
+      "snapshot_sha256": "6351893d2bcb0ff5290a7e79f596fd000c563f83d3ee0e325cada527f8826ff1",
+      "url": "https://wago.tools/db2/TraitNode/csv?build=1.60.1.70888"
+    },
+    "TraitNodeEntry": {
+      "columns": [
+        "ID",
+        "TraitDefinitionID",
+        "MaxRanks"
+      ],
+      "fetched": "2026-11-21",
+      "full_rows": 666,
+      "full_sha256": "dccff303039c45dc3355d8d525a664db2a87de9a17bbec133f5859755e9152b0",
+      "snapshot_rows": 2,
+      "snapshot_sha256": "4cbfec61b92b0779515774664d86cde67ea840c16c9b5a30b62d87ea8546fdb4",
+      "url": "https://wago.tools/db2/TraitNodeEntry/csv?build=1.60.1.70888"
+    },
+    "TraitNodeXTraitNodeEntry": {
+      "columns": [
+        "ID",
+        "TraitNodeID",
+        "TraitNodeEntryID"
+      ],
+      "fetched": "2026-11-21",
+      "full_rows": 562,
+      "full_sha256": "7e9fb84e1256434748b1763365ea7498e0d6dd4871f789ad2a1c39925c071492",
+      "snapshot_rows": 1,
+      "snapshot_sha256": "2611308e56ab6735ff3bb943ee7e900db6945637f9042d9a9ec1b219100d1397",
+      "url": "https://wago.tools/db2/TraitNodeXTraitNodeEntry/csv?build=1.60.1.70888"
+    },
+    "TraitTree": {
+      "columns": [
+        "ID",
+        "TraitSystemID"
+      ],
+      "fetched": "2026-11-21",
+      "full_rows": 17,
+      "full_sha256": "6f63def42b6b42b7524e36aef48f7afd9a399b6968b5a979e8c3f349f163f3a6",
+      "snapshot_rows": 1,
+      "snapshot_sha256": "391f0a39bac0ae780d29dcf4d9dac7d4750040cfc7591e2a5e5ad50968cc53f7",
+      "url": "https://wago.tools/db2/TraitTree/csv?build=1.60.1.70888"
     }
   }
 }

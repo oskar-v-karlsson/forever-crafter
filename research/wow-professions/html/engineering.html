@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en" class="has-rail">
+<head>
+  <!-- Ad-free gate -->
+
+<script data-cfasync="false">
+  (function () {
+    if (!/(^|;\s*)vip_pass=/.test(document.cookie)) return;
+    document.documentElement.classList.add("adfree");
+    window.freestar = { config: { disabledProducts: { stickyFooter: true, video: true, stickyRail: true, pushdown: true, dynamicAds: true, sideWall: true, pageGrabber: true, googleInterstitial: true, videoAdhesion: true, iai: true, kargoSpotlight: true } } };
+    var m = document.createElement("meta");
+    m.httpEquiv = "Content-Security-Policy";
+    m.content = "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' wow.zamimg.com nether.wowhead.com js.stripe.com static.cloudflareinsights.com";
+    document.head.appendChild(m);
+    try {
+      if (!sessionStorage.getItem("vip_refreshed")) {
+        sessionStorage.setItem("vip_refreshed", "1");
+        fetch("/api/refresh-cookie", { credentials: "same-origin" }).catch(function () {});
+      }
+    } catch (e) {}
+  })();
+</script>
+
+  <!-- InMobi Choice. Consent Manager Tag v3.0 (for TCF 2.2) -->
+<script id="inmobi-consent-script" class="ad-related">
+  (function() {
+    var host = window.location.hostname;
+    var element = document.createElement('script');
+    var firstScript = document.getElementsByTagName('script')[0];
+    var url = 'https://cmp.inmobi.com'
+      .concat('/choice/', 'R49-_XfAAzJmS', '/', host, '/choice.js?tag_version=V3');
+    var uspTries = 0;
+    var uspTriesLimit = 3;
+    element.async = true;
+    element.type = 'text/javascript';
+    element.src = url;
+  
+    firstScript.parentNode.insertBefore(element, firstScript);
+  
+    function makeStub() {
+      var TCF_LOCATOR_NAME = '__tcfapiLocator';
+      var queue = [];
+      var win = window;
+      var cmpFrame;
+  
+      function addFrame() {
+        var doc = win.document;
+        var otherCMP = !!(win.frames[TCF_LOCATOR_NAME]);
+  
+        if (!otherCMP) {
+          if (doc.body) {
+            var iframe = doc.createElement('iframe');
+  
+            iframe.style.cssText = 'display:none';
+            iframe.name = TCF_LOCATOR_NAME;
+            doc.body.appendChild(iframe);
+          } else {
+            setTimeout(addFrame, 5);
+          }
+        }
+        return !otherCMP;
+      }
+  
+      function tcfAPIHandler() {
+        var gdprApplies;
+        var args = arguments;
+  
+        if (!args.length) {
+          return queue;
+        } else if (args[0] === 'setGdprApplies') {
+          if (
+            args.length > 3 &&
+            args[2] === 2 &&
+            typeof args[3] === 'boolean'
+          ) {
+            gdprApplies = args[3];
+            if (typeof args[2] === 'function') {
+              args[2]('set', true);
+            }
+          }
+        } else if (args[0] === 'ping') {
+          var retr = {
+            gdprApplies: gdprApplies,
+            cmpLoaded: false,
+            cmpStatus: 'stub'
+          };
+  
+          if (typeof args[2] === 'function') {
+            args[2](retr);
+          }
+        } else {
+          if(args[0] === 'init' && typeof args[3] === 'object') {
+            args[3] = Object.assign(args[3], { tag_version: 'V3' });
+          }
+          queue.push(args);
+        }
+      }
+  
+      function postMessageEventHandler(event) {
+        var msgIsString = typeof event.data === 'string';
+        var json = {};
+  
+        try {
+          if (msgIsString) {
+            json = JSON.parse(event.data);
+          } else {
+            json = event.data;
+          }
+        } catch (ignore) {}
+  
+        var payload = json.__tcfapiCall;
+  
+        if (payload) {
+          window.__tcfapi(
+            payload.command,
+            payload.version,
+            function(retValue, success) {
+              var returnMsg = {
+                __tcfapiReturn: {
+                  returnValue: retValue,
+                  success: success,
+                  callId: payload.callId
+                }
+              };
+              if (msgIsString) {
+                returnMsg = JSON.stringify(returnMsg);
+              }
+              if (event && event.source && event.source.postMessage) {
+                event.source.postMessage(returnMsg, '*');
+              }
+            },
+            payload.parameter
+          );
+        }
+      }
+  
+      while (win) {
+        try {
+          if (win.frames[TCF_LOCATOR_NAME]) {
+            cmpFrame = win;
+            break;
+          }
+        } catch (ignore) {}
+  
+        if (win === window.top) {
+          break;
+        }
+        win = win.parent;
+      }
+      if (!cmpFrame) {
+        addFrame();
+        win.__tcfapi = tcfAPIHandler;
+        win.addEventListener('message', postMessageEventHandler, false);
+      }
+    };
+  
+    makeStub();
+  
+    function makeGppStub() {
+      const CMP_ID = 10;
+      const SUPPORTED_APIS = [
+        '2:tcfeuv2',
+        '6:uspv1',
+        '7:usnatv1',
+        '8:usca',
+        '9:usvav1',
+        '10:uscov1',
+        '11:usutv1',
+        '12:usctv1'
+      ];
+  
+      window.__gpp_addFrame = function (n) {
+        if (!window.frames[n]) {
+          if (document.body) {
+            var i = document.createElement("iframe");
+            i.style.cssText = "display:none";
+            i.name = n;
+            document.body.appendChild(i);
+          } else {
+            window.setTimeout(window.__gpp_addFrame, 10, n);
+          }
+        }
+      };
+      window.__gpp_stub = function () {
+        var b = arguments;
+        __gpp.queue = __gpp.queue || [];
+        __gpp.events = __gpp.events || [];
+  
+        if (!b.length || (b.length == 1 && b[0] == "queue")) {
+          return __gpp.queue;
+        }
+  
+        if (b.length == 1 && b[0] == "events") {
+          return __gpp.events;
+        }
+  
+        var cmd = b[0];
+        var clb = b.length > 1 ? b[1] : null;
+        var par = b.length > 2 ? b[2] : null;
+        if (cmd === "ping") {
+          clb(
+            {
+              gppVersion: "1.1", // must be “Version.Subversion”, current: “1.1”
+              cmpStatus: "stub", // possible values: stub, loading, loaded, error
+              cmpDisplayStatus: "hidden", // possible values: hidden, visible, disabled
+              signalStatus: "not ready", // possible values: not ready, ready
+              supportedAPIs: SUPPORTED_APIS, // list of supported APIs
+              cmpId: CMP_ID, // IAB assigned CMP ID, may be 0 during stub/loading
+              sectionList: [],
+              applicableSections: [-1],
+              gppString: "",
+              parsedSections: {},
+            },
+            true
+          );
+        } else if (cmd === "addEventListener") {
+          if (!("lastId" in __gpp)) {
+            __gpp.lastId = 0;
+          }
+          __gpp.lastId++;
+          var lnr = __gpp.lastId;
+          __gpp.events.push({
+            id: lnr,
+            callback: clb,
+            parameter: par,
+          });
+          clb(
+            {
+              eventName: "listenerRegistered",
+              listenerId: lnr, // Registered ID of the listener
+              data: true, // positive signal
+              pingData: {
+                gppVersion: "1.1", // must be “Version.Subversion”, current: “1.1”
+                cmpStatus: "stub", // possible values: stub, loading, loaded, error
+                cmpDisplayStatus: "hidden", // possible values: hidden, visible, disabled
+                signalStatus: "not ready", // possible values: not ready, ready
+                supportedAPIs: SUPPORTED_APIS, // list of supported APIs
+                cmpId: CMP_ID, // list of supported APIs
+                sectionList: [],
+                applicableSections: [-1],
+                gppString: "",
+                parsedSections: {},
+              },
+            },
+            true
+          );
+        } else if (cmd === "removeEventListener") {
+          var success = false;
+          for (var i = 0; i < __gpp.events.length; i++) {
+            if (__gpp.events[i].id == par) {
+              __gpp.events.splice(i, 1);
+              success = true;
+              break;
+            }
+          }
+          clb(
+            {
+              eventName: "listenerRemoved",
+              listenerId: par, // Registered ID of the listener
+              data: success, // status info
+              pingData: {
+                gppVersion: "1.1", // must be “Version.Subversion”, current: “1.1”
+                cmpStatus: "stub", // possible values: stub, loading, loaded, error
+                cmpDisplayStatus: "hidden", // possible values: hidden, visible, disabled
+                signalStatus: "not ready", // possible values: not ready, ready
+                supportedAPIs: SUPPORTED_APIS, // list of supported APIs
+                cmpId: CMP_ID, // CMP ID
+                sectionList: [],
+                applicableSections: [-1],
+                gppString: "",
+                parsedSections: {},
+              },
+            },
+            true
+          );
+        } else if (cmd === "hasSection") {
+          clb(false, true);
+        } else if (cmd === "getSection" || cmd === "getField") {
+          clb(null, true);
+        }
+        //queue all other commands
+        else {
+          __gpp.queue.push([].slice.apply(b));
+        }
+      };
+      window.__gpp_msghandler = function (event) {
+        var msgIsString = typeof event.data === "string";
+        try {
+          var json = msgIsString ? JSON.parse(event.data) : event.data;
+        } catch (e) {
+          var json = null;
+        }
+        if (typeof json === "object" && json !== null && "__gppCall" in json) {
+          var i = json.__gppCall;
+          window.__gpp(
+            i.command,
+            function (retValue, success) {
+              var returnMsg = {
+                __gppReturn: {
+                  returnValue: retValue,
+                  success: success,
+                  callId: i.callId,
+                },
+              };
+              event.source.postMessage(msgIsString ? JSON.stringify(returnMsg) : returnMsg, "*");
+            },
+            "parameter" in i ? i.parameter : null,
+            "version" in i ? i.version : "1.1"
+          );
+        }
+      };
+      if (!("__gpp" in window) || typeof window.__gpp !== "function") {
+        window.__gpp = window.__gpp_stub;
+        window.addEventListener("message", window.__gpp_msghandler, false);
+        window.__gpp_addFrame("__gppLocator");
+      }
+    };
+  
+    makeGppStub();
+  
+    var uspStubFunction = function() {
+      var arg = arguments;
+      if (typeof window.__uspapi !== uspStubFunction) {
+        setTimeout(function() {
+          if (typeof window.__uspapi !== 'undefined') {
+            window.__uspapi.apply(window.__uspapi, arg);
+          }
+        }, 500);
+      }
+    };
+  
+    var checkIfUspIsReady = function() {
+      uspTries++;
+      if (window.__uspapi === uspStubFunction && uspTries < uspTriesLimit) {
+        console.warn('USP is not accessible');
+      } else {
+        clearInterval(uspInterval);
+      }
+    };
+  
+    if (typeof window.__uspapi === 'undefined') {
+      window.__uspapi = uspStubFunction;
+      var uspInterval = setInterval(checkIfUspIsReady, 6000);
+    }
+  })();
+  </script>
+  <!-- End InMobi Choice. Consent Manager Tag v3.0 (for TCF 2.2) -->
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-WCX9MQDXGQ" class="ad-related"></script>
+<script class="ad-related">
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { dataLayer.push(arguments); }
+  gtag('js', new Date());
+  gtag('config', 'G-WCX9MQDXGQ');
+</script>
+<!-- Meta Tags -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="This WoW Forever Engineering leveling guide will show you the fastest and cheapest way to level your Engineering skill from 1 to 300, with every trainer location and where to train past 75, 150 and 225.">
+<meta property="og:title" content="WoW Forever Engineering Leveling Guide 1-300">
+<meta property="og:description" content="This WoW Forever Engineering leveling guide will show you the fastest and cheapest way to level your Engineering skill from 1 to 300, with every trainer location and where to train past 75, 150 and 225.">
+<meta property="og:image" content="https://www.wow-professions.com/assets/img/share-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.wow-professions.com/forever/engineering-leveling-guide">
+<!-- Favicons -->
+
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/img/favicon.png">
+<link rel="shortcut icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png"><!-- 180×180 -->
+<title>WoW Forever Engineering Leveling Guide 1-300</title>
+<script type="text/javascript" src="//wow.zamimg.com/widgets/power.js" async></script>
+<!-- Styles and JS -->
+
+<script>
+  (function() {
+    var savedTheme = localStorage.getItem("theme");
+    if (savedTheme && savedTheme !== "system") {
+      document.documentElement.setAttribute("data-theme", savedTheme);
+    }
+    // The guide rail (rail.njk) is icons only when the reader folded it, at any width from 768 px (rail.js keeps this
+    // in step on resize). Set before the first paint, so the page never jumps.
+    var root = document.documentElement;
+    if (root.classList.contains("has-rail") && !root.classList.contains("rl-norail")) {
+      var w = window.innerWidth, pref = false;
+      try { pref = localStorage.getItem("rail") === "collapsed"; } catch (e) {}
+      if (pref && w >= 768) root.classList.add("rl-collapsed");
+    }
+  })();
+</script>
+<link rel="stylesheet" href="/assets/styles-ed08c1c7.css">
+<script defer src="/assets/scripts-3ae9e9df.js"></script>
+<!-- Wowhead tooltips -->
+<script>var whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
+<!-- Freestar preconnect start -->
+<link rel="preconnect" href="https://a.pub.network/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://b.pub.network/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://c.pub.network/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://d.pub.network/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://c.amazon-adsystem.com" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://s.amazon-adsystem.com" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://btloader.com/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://api.btloader.com/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://cdn.confiant-integrations.net" crossorigin class="ad-related" />
+<!-- Freestar preconnect end -->
+<link rel="stylesheet" href="https://a.pub.network/wow-professions-com/cls.css" class="ad-related">
+<!-- Freestar -->
+<script data-cfasync="false" type="text/javascript" class="ad-related">
+  var freestar = freestar || {};
+  freestar.queue = freestar.queue || [];
+  freestar.config = freestar.config || {};
+  freestar.config.enabled_slots = [];
+  freestar.initCallback = function () { (freestar.config.enabled_slots.length === 0) ? freestar.initCallbackCalled = false : freestar.newAdSlots(freestar.config.enabled_slots) }
+</script>
+<script src="https://a.pub.network/wow-professions-com/pubfig.min.js" data-cfasync="false" async class="ad-related"></script>  
+</head>
+<body><a href="https://www.wow-professions.com/cdn-cgi/content?id=AYThfS2k_XA.Mg3n9DEUi.IkvxkOXOhF6TxE25otHHI-1796165679.073401-1.2.1.1-Urv3.c1VtosQHlryjOWkPmAg.nrUqS_oCqh.vpiMwLA1SgwDBs_7TdcCSqXyzYlG" aria-hidden="true" rel="nofollow noopener" style="display: none !important; visibility: hidden !important"></a>
+    <!-- SVG Icon Sprite -->
+    <!-- Font Awesome Style SVG Icon Sprite -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  
+  <!-- Success/Check Circle (fa-check-circle) -->
+  <symbol id="icon-success" viewBox="0 0 512 512">
+    <path fill="currentColor" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM369 209L241 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L335 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z"/>
+  </symbol>
+
+  <!-- Simple Checkmark (fa-check) -->
+  <symbol id="icon-checkmark" viewBox="0 0 448 512">
+    <path fill="currentColor" d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"/>
+  </symbol>
+
+  <!-- Error/X Circle (fa-times-circle) -->
+  <symbol id="icon-error" viewBox="0 0 512 512">
+    <path fill="currentColor" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM175 175c9.4-9.4 24.6-9.4 33.9 0l47 47 47-47c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-47 47 47 47c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0l-47-47-47 47c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l47-47-47-47c-9.4-9.4-9.4-24.6 0-33.9z"/>
+  </symbol>
+
+  <!-- Simple X/Cross (fa-times) -->
+  <symbol id="icon-cross" viewBox="0 0 384 512">
+    <path fill="currentColor" d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/>
+  </symbol>
+
+  <!-- Warning Triangle (fa-exclamation-triangle) -->
+  <symbol id="icon-warning" viewBox="0 0 512 512">
+    <path fill="currentColor" d="M256 32c14.2 0 27.3 7.5 34.5 19.8l216 368c7.3 12.4 7.3 27.7 .2 40.1S486.3 480 472 480H40c-14.3 0-27.6-7.7-34.7-20.1s-7-27.8 .2-40.1l216-368C228.7 39.5 241.8 32 256 32zm0 128c-13.3 0-24 10.7-24 24V296c0 13.3 10.7 24 24 24s24-10.7 24-24V184c0-13.3-10.7-24-24-24zm32 224a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z"/>
+  </symbol>
+
+  <!-- Loading Spinner (fa-spinner) -->
+  <symbol id="icon-loading" viewBox="0 0 512 512">
+    <path fill="currentColor" d="M304 48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zm0 416a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM48 304a48 48 0 1 0 0-96 48 48 0 1 0 0 96zm464-48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM142.9 437A48 48 0 1 0 75 369.1 48 48 0 1 0 142.9 437zm0-294.2A48 48 0 1 0 75 75a48 48 0 1 0 67.9 67.9zM369.1 437A48 48 0 1 0 437 369.1 48 48 0 1 0 369.1 437z"/>
+  </symbol>
+
+  <!-- Star/Celebration (fa-star) -->
+  <symbol id="icon-celebration" viewBox="0 0 576 512">
+    <path fill="currentColor" d="M316.9 18C311.6 7 300.4 0 288.1 0s-23.4 7-28.8 18L195 150.3 51.4 171.5c-12 1.8-22 10.2-25.7 21.7s-.7 24.2 7.9 32.7L137.8 329 113.2 474.7c-2 12 3 24.2 12.9 31.3s23 8 33.8 2.3l128.3-68.5 128.3 68.5c10.8 5.7 23.9 4.9 33.8-2.3s14.9-19.3 12.9-31.3L438.5 329 542.7 225.9c8.6-8.5 11.7-21.2 7.9-32.7s-13.7-19.9-25.7-21.7L381.2 150.3 316.9 18z"/>
+  </symbol>
+
+</svg>
+    
+    <header class="navbar">
+  <div class="container">
+
+
+    <!-- Logo / Brand -->
+    <div class="navbar-header">
+      <a class="navbar-brand" href="/">
+        <img src="/assets/img/logo.svg" alt="" width="40" height="40">
+      </a>
+    </div>
+
+    <!-- Desktop Navigation -->
+    <nav class="desktop-nav">
+      <ul>
+        <li><a href="/midnight">Midnight</a></li>        
+        <li><a href="/forever">Forever</a></li>
+        <li><a href="/classic">Classic</a></li>
+        <li><a href="/tbc-classic">TBC</a></li>        
+        <li><a href="/mop">MoP</a></li>
+        <li><a href="/profession-leveling-guides">Profession Leveling</a></li>
+        <li><a href="/farming-guides">Farming</a></li>
+      </ul>
+    </nav>
+
+    <div class="navbar-widgets">
+      <!-- Supporter badge (desktop) -->
+      
+      <a href="/support" class="supporter-badge">✨ Supporter</a>
+
+      <!-- Feedback Desktop -->
+      <div class="feedback-container"><a href="/contact"><svg width="20px" height="20px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M3.75 5.25L3 6V18L3.75 18.75H20.25L21 18V6L20.25 5.25H3.75ZM4.5 7.6955V17.25H19.5V7.69525L11.9999 14.5136L4.5 7.6955ZM18.3099 6.75H5.68986L11.9999 12.4864L18.3099 6.75Z" fill="#fff"></path>
+          </svg><span class="feedback-label">Feedback</span></a></div>
+      <!-- Theme Switcher (Right) -->
+      <div class="theme-switcher" id="desktop-theme-switcher">
+        <button type="button" id="theme-toggle" class="theme-button" aria-haspopup="menu" aria-expanded="false">
+          <span class="theme-button-wrap">
+            <img id="theme-icon" src="/assets/img/theme-light.svg" alt="Theme Switcher" width="16" height="16">
+            <span class="theme-label">Theme</span>
+          </span>
+          <svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"></path>
+          </svg>
+        </button>
+        <ul id="theme-menu" class="theme-dropdown hidden" aria-labelledby="theme-toggle">
+          <li><button type="button" class="theme-option" data-theme-option="system">
+              <span class="theme-option-wrap">
+                <img src="/assets/img/theme-os-default.svg" alt="Auto" width="16" height="16"> Auto
+              </span>
+            </button></li>
+          <li><button type="button" class="theme-option" data-theme-option="light">
+              <span class="theme-option-wrap">
+                <img src="/assets/img/theme-light.svg" alt="Light Mode" width="16" height="16"> Light
+              </span>
+            </button></li>
+          <li><button type="button" class="theme-option" data-theme-option="dark">
+              <span class="theme-option-wrap">
+                <img src="/assets/img/theme-dark.svg" alt="Dark Mode" width="16" height="16"> Dark
+              </span>
+            </button></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Search box -->
+    <div id="search" data-pagefind-v="1.5.2" data-pagefind-filter="version:Forever">
+      <form class="sb" role="search" autocomplete="off" data-pagefind-filter="type:guide">
+        <svg class="sb-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <input class="sb-input" type="search" placeholder="Search" aria-label="Search the guides" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <button type="button" class="sb-clear" aria-label="Clear search" hidden>&times;</button>
+      </form>
+      <div class="sb-panel" hidden>
+        <div class="sb-scroll">
+          <ol class="sb-list"></ol>
+          <div class="sb-foot"></div>
+        </div>
+      </div>
+    </div>
+    <!-- Mobile Menu Button -->
+    <button id="mobile-menu-toggle" class="mobile-menu-button">
+      ☰
+    </button>
+
+    <!-- Mobile Navigation (Hidden by Default) -->
+    <nav id="mobile-nav" class="mobile-nav">
+      <ul>
+        <li><a href="/midnight">Midnight</a></li>        
+        <li><a href="/forever">Forever</a></li>
+        <li><a href="/classic">Classic</a></li>        
+        <li><a href="/tbc-classic">TBC</a></li>        
+        <li><a href="/mop">MoP</a></li>
+        <li><a href="/profession-leveling-guides">Profession Leveling</a></li>
+        <li><a href="/farming-guides">Farming</a></li>
+      </ul>
+      <!-- Mobile Theme Switcher -->
+      <div class="mobile-navbar-widgets">
+        <!-- Supporter badge (phone menu) -->
+        
+        <a href="/support" class="supporter-badge">✨ Supporter</a>
+
+        <!-- Mobile Feedback button  -->
+        <div class="feedback-container"><a href="/contact"><svg width="20px" height="20px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M3.75 5.25L3 6V18L3.75 18.75H20.25L21 18V6L20.25 5.25H3.75ZM4.5 7.6955V17.25H19.5V7.69525L11.9999 14.5136L4.5 7.6955ZM18.3099 6.75H5.68986L11.9999 12.4864L18.3099 6.75Z" fill="#fff"></path>
+            </svg>Feedback</a></div>
+        
+        <div class="theme-switcher" id="mobile-theme-switcher">
+          <button type="button" id="theme-toggle-mobile" class="theme-button" aria-haspopup="menu" aria-expanded="false">
+            <span class="theme-button-wrap">
+              <img id="theme-icon-mobile" src="/assets/img/theme-light.svg" alt="Theme Switcher" width="16" height="16">
+              Theme
+            </span>
+            <svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"></path>
+            </svg>
+          </button>
+          <ul id="theme-menu-mobile" class="theme-dropdown hidden" aria-labelledby="theme-toggle-mobile">
+            <li><button type="button" class="theme-option" data-theme-option="system">
+                <span class="theme-option-wrap">
+                  <img src="/assets/img/theme-os-default.svg" alt="Auto" width="16" height="16"> Auto
+                </span>
+              </button></li>
+            <li><button type="button" class="theme-option" data-theme-option="light">
+                <span class="theme-option-wrap">
+                  <img src="/assets/img/theme-light.svg" alt="Light Mode" width="16" height="16"> Light
+                </span>
+              </button></li>
+            <li><button type="button" class="theme-option" data-theme-option="dark">
+                <span class="theme-option-wrap">
+                  <img src="/assets/img/theme-dark.svg" alt="Dark Mode" width="16" height="16"> Dark
+                </span>
+              </button></li>
+          </ul>
+        </div>        
+      </div>
+    </nav>
+  </div>  
+</header>
+
+    
+
+<div class="rl-cbar">
+  <button type="button" class="rl-cbar-guides" data-rl-drawer aria-controls="rl-rail" aria-expanded="false"><svg class="rl-ico rl-ico-grid" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span>Guides</span></button>
+  <details class="rl-drop rl-cdrop " data-nav-area="contents">
+  <summary class="rl-cbtn">
+    <span class="rl-cbtn-ico"><svg class="rl-ico rl-ico-list" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></svg></span>
+    <span class="rl-cbtn-text"><span class="rl-cbtn-kicker">On this page</span>
+    <span class="rl-cbtn-current" data-rl-current>Jump to a section</span>
+    </span>
+    <svg class="rl-ico rl-ico-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </summary>
+  <div class="rl-panel">
+    <div class="rl-panel-head"><span>On this page</span><button type="button" class="rl-panel-close" aria-label="Close"><svg class="rl-ico rl-ico-close" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <ol class="rl-toc-list">
+  <li><a href="#shopping-list" data-rl-target="shopping-list"><span class="rl-toc-label">Shopping List</span></a></li>
+  <li><a href="#forever-engineering-trainers" data-rl-target="forever-engineering-trainers"><span class="rl-toc-label">Engineering Trainers</span></a></li>
+  <li><a href="#Apprentice" data-rl-target="Apprentice"><span class="rl-toc-label">Apprentice (1-⁠56)</span></a></li>
+  <li><a href="#Journeyman" data-rl-target="Journeyman"><span class="rl-toc-label">Journeyman (56-⁠150)</span></a></li>
+  <li><a href="#Expert" data-rl-target="Expert"><span class="rl-toc-label">Expert (150-⁠200)</span></a></li>
+  <li><a href="#engineering-specializations" data-rl-target="engineering-specializations"><span class="rl-toc-label">Specializations</span></a></li>
+  <li><a href="#Artisan" data-rl-target="Artisan"><span class="rl-toc-label">Artisan (200-⁠300)</span></a></li>
+</ol>
+  </div>
+</details>
+</div>
+
+
+<aside class="rl-rail" id="rl-rail" aria-label="Professions" data-nav-area="quick_links" data-pagefind-ignore="all">
+  <div class="rl-inner">
+  <div class="rl-head">
+    
+    <a class="rl-version" href="/forever" title="All Forever guides">
+      <img src="/images/general/forever-icon-128.webp" width="30" height="30" alt="">
+      <span class="rl-text"><b>Forever</b></span>
+    </a>
+    
+    <button type="button" class="rl-collapse" data-rl-collapse aria-label="Collapse or expand the sidebar" title="Collapse or expand the sidebar"><svg class="rl-ico rl-ico-fold" width="18" height="18" viewBox="0 0 320 512" fill="currentColor" aria-hidden="true"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l192 192c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256 246.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-192 192z"/></svg></button>
+    <button type="button" class="rl-close" data-rl-drawer-close aria-label="Close"><svg class="rl-ico rl-ico-close" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    
+    <button type="button" class="rl-open" data-rl-collapse aria-label="Open the sidebar" title="Open the sidebar"><svg class="rl-ico rl-ico-list" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></svg></button>
+  </div>
+  <div class="rl-scroll"><div class="rl-rail-toc"><nav class="rl-toc" aria-label="On this page" data-nav-area="contents">
+  <p class="rl-label">On this page</p>
+  <ol class="rl-toc-list">
+  <li><a href="#shopping-list" data-rl-target="shopping-list"><span class="rl-toc-label">Shopping List</span></a></li>
+  <li><a href="#forever-engineering-trainers" data-rl-target="forever-engineering-trainers"><span class="rl-toc-label">Engineering Trainers</span></a></li>
+  <li><a href="#Apprentice" data-rl-target="Apprentice"><span class="rl-toc-label">Apprentice (1-⁠56)</span></a></li>
+  <li><a href="#Journeyman" data-rl-target="Journeyman"><span class="rl-toc-label">Journeyman (56-⁠150)</span></a></li>
+  <li><a href="#Expert" data-rl-target="Expert"><span class="rl-toc-label">Expert (150-⁠200)</span></a></li>
+  <li><a href="#engineering-specializations" data-rl-target="engineering-specializations"><span class="rl-toc-label">Specializations</span></a></li>
+  <li><a href="#Artisan" data-rl-target="Artisan"><span class="rl-toc-label">Artisan (200-⁠300)</span></a></li>
+</ol>
+</nav></div>
+  <p class="rl-label rl-text">Professions</p>
+  <ul class="rl-list">
+    <li>
+  <a class="rl-row" href="/forever/alchemy-leveling-guide" title="Alchemy"><img src="/images/icons/professions/alchemy-m.png" width="20" height="20" alt=""><span class="rl-text">Alchemy</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/blacksmithing-leveling-guide" title="Blacksmithing"><img src="/images/icons/professions/blacksmithing-m.png" width="20" height="20" alt=""><span class="rl-text">Blacksmithing</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/enchanting-leveling-guide" title="Enchanting"><img src="/images/icons/professions/enchanting-m.png" width="20" height="20" alt=""><span class="rl-text">Enchanting</span></a></li>
+    <li>
+  <a class="rl-row is-active" href="/forever/engineering-leveling-guide" title="Engineering" aria-current="page"><img src="/images/icons/professions/engineering-m.png" width="20" height="20" alt=""><span class="rl-text">Engineering</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/leatherworking-leveling-guide" title="Leatherworking"><img src="/images/icons/professions/leatherworking-m.png" width="20" height="20" alt=""><span class="rl-text">Leatherworking</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/tailoring-leveling-guide" title="Tailoring"><img src="/images/icons/professions/tailoring-m.png" width="20" height="20" alt=""><span class="rl-text">Tailoring</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/mining-leveling-guide" title="Mining"><img src="/images/icons/professions/mining-m.png" width="20" height="20" alt=""><span class="rl-text">Mining</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/herbalism-leveling-guide" title="Herbalism"><img src="/images/icons/professions/herbalism-m.png" width="20" height="20" alt=""><span class="rl-text">Herbalism</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/skinning-leveling-guide" title="Skinning"><img src="/images/icons/professions/skinning-m.png" width="20" height="20" alt=""><span class="rl-text">Skinning</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/fishing-and-cooking-leveling-guide" title="Fishing+Cooking"><img src="/images/icons/professions/fishing_n_cooking-m.png" width="20" height="20" alt=""><span class="rl-text">Fishing+Cooking</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/cooking-leveling-guide" title="Cooking"><img src="/images/icons/professions/cooking-m.png" width="20" height="20" alt=""><span class="rl-text">Cooking</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/first-aid-leveling-guide" title="First Aid"><img src="/images/icons/professions/first-aid-m.png" width="20" height="20" alt=""><span class="rl-text">First Aid</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/fishing-leveling-guide" title="Fishing"><img src="/images/icons/professions/fishing-m.png" width="20" height="20" alt=""><span class="rl-text">Fishing</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/lockpicking-leveling-guide" title="Lockpicking"><img src="/images/icons/professions/lockpicking-m.png" width="20" height="20" alt=""><span class="rl-text">Lockpicking</span></a></li>
+  </ul>
+  <p class="rl-label rl-text">Guides</p>
+  <ul class="rl-list rl-list-extra">
+    <li>
+  <a class="rl-row" href="/forever/camping-guide" title="Camping"><img src="/images/icons/items/inv_camelot_camping_welcomingcampfire.webp" width="20" height="20" alt=""><span class="rl-text">Camping</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/merchants-favor-durotar-supply-azeroth-commerce" title="Merchant&#39;s Favor and Reputation"><img src="/images/icons/items/racial_dwarf_findtreasure.webp" width="20" height="20" alt=""><span class="rl-text">Merchant&#39;s Favor and Reputation</span></a></li>
+  </ul>
+  </div>
+</div>
+</aside>
+<div class="rl-scrim" data-rl-scrim></div>
+
+ 
+    <div class="wrapper">
+        
+
+<div class="grid-layout grid--rail">
+  <aside class="rl-tocol"><nav class="rl-toc" aria-label="On this page" data-nav-area="contents">
+  <p class="rl-label">On this page</p>
+  <ol class="rl-toc-list">
+  <li><a href="#shopping-list" data-rl-target="shopping-list"><span class="rl-toc-label">Shopping List</span></a></li>
+  <li><a href="#forever-engineering-trainers" data-rl-target="forever-engineering-trainers"><span class="rl-toc-label">Engineering Trainers</span></a></li>
+  <li><a href="#Apprentice" data-rl-target="Apprentice"><span class="rl-toc-label">Apprentice (1-⁠56)</span></a></li>
+  <li><a href="#Journeyman" data-rl-target="Journeyman"><span class="rl-toc-label">Journeyman (56-⁠150)</span></a></li>
+  <li><a href="#Expert" data-rl-target="Expert"><span class="rl-toc-label">Expert (150-⁠200)</span></a></li>
+  <li><a href="#engineering-specializations" data-rl-target="engineering-specializations"><span class="rl-toc-label">Specializations</span></a></li>
+  <li><a href="#Artisan" data-rl-target="Artisan"><span class="rl-toc-label">Artisan (200-⁠300)</span></a></li>
+</ol>
+</nav></aside>
+
+ 
+        <main class="content" data-pagefind-body>
+            
+  
+  <h1 data-pagefind-weight="10" data-pagefind-meta="guide_title">WoW Forever Engineering Leveling Guide 1-300</h1>
+  <article data-steps-version="14">
+    <p><a name="top"></a><img align="left" height="64" src="/images/icons/professions/engineering.png" style="margin-right: 8px;" width="64">This WoW Forever Engineering leveling guide will show you the fastest and cheapest way to level your Engineering skill from 1 to 300. You will also find every trainer location and where to train Engineering past 75, 150 and 225.</p>
+<p>Engineering is best combined with Mining, because almost everything you make needs stone and bars, and you can mine both. If you don't have Mining, you have to buy everything from the Auction House. Check out my <a href="/forever/mining-leveling-guide">WoW Forever Mining leveling guide</a> if you want to level Mining. Below you will find the shopping list, the Engineering trainers by starting zone and capital city, and the cheapest recipes for every skill range.</p>
+<h2 class="gtitle" id="shopping-list">Shopping List</h2>
+<p>These numbers are estimates. Once a recipe turns yellow you won't get a skill point from every craft, so you might need a few more or a few less.</p>
+<p>An alternative replaces the whole row, so buy the one that is cheaper.</p>
+<h3 id="working-overtime" data-group="shopping-list">Working Overtime Legacy Perk</h3>
+<p><b>If you have this perk, you can follow this guide as it is.</b> I checked what the perk changes, and the cheapest recipes stay the same. You will just need fewer crafts in the yellow and green steps, because you get skill points more often. Before 150 the difference is small. After 150 it adds up, so buy the materials for those steps in smaller batches and stop when you reach the next step.</p>
+<h3 id="shopping-list-1-150" data-group="shopping-list">1-150</h3>
+<table class="shop-table">
+	<thead>
+		<tr>
+			<th></th>
+			<th>Material</th>
+			<th>Alternative (if cheaper)</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>56x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2835"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_stone_06.jpg">Rough Stone</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>62x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2840"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_ingot_02.jpg">Copper Bar</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>45x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2589"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_linen_01.jpg">Linen Cloth</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>51x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2836"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_stone_09.jpg">Coarse Stone</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>5x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=2842"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_ingot_01.jpg">Silver Bar</a></td>
+			<td>30x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2318"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_leatherscrap_03.jpg">Light Leather</a> and 10x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=818"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_gem_opal_03.jpg">Tigerseye</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>80x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2841"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_ingot_bronze.jpg">Bronze Bar</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>25x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2880"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_ammo_gunpowder_02.jpg">Weak Flux</a> (vendor)</td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>10x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=1206"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_gem_emerald_02.jpg">Moss Agate</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>40x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2838"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_stone_12.jpg">Heavy Stone</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>15x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2592"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_wool_01.jpg">Wool Cloth</a></td>
+			<td></td>
+		</tr>
+	</tbody>
+</table>
+<h3 id="shopping-list-150-225" data-group="shopping-list">150-225</h3>
+<table class="shop-table">
+	<thead>
+		<tr>
+			<th></th>
+			<th>Material</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>30x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2841"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_ingot_bronze.jpg">Bronze Bar</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>45x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2592"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_wool_01.jpg">Wool Cloth</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>15x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2319"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_leatherscrap_05.jpg">Medium Leather</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>4x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=3859"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_ingot_steel.jpg">Steel Bar</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>122x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=7912"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_stone_10.jpg">Solid Stone</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>75x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=3860"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_ingot_06.jpg">Mithril Bar</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>21x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=4338"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_mageweave_01.jpg">Mageweave Cloth</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>3x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=3575"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_ingot_iron.jpg">Iron Bar</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>3x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=4306"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_silk_01.jpg">Silk Cloth</a></td>
+		</tr>
+	</tbody>
+</table>
+<h3 id="shopping-list-225-300" data-group="shopping-list">225-300</h3>
+<table class="shop-table">
+	<thead>
+		<tr>
+			<th></th>
+			<th>Material</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>84x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=3860"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_ingot_06.jpg">Mithril Bar</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>88x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=12365"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_stonetablet_07.jpg">Dense Stone</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>174x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=12359"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_ingot_07.jpg">Thorium Bar</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>28x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=14047"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_purplefire_01.jpg">Runecloth</a></td>
+		</tr>
+	</tbody>
+</table>
+<h3 id="schematics-to-buy" data-group="shopping-list">Schematics to Buy</h3>
+<p>You can buy each schematic when you get to its step. If you want to buy them all at once, these are the schematics in this guide:</p>
+<div class="table-container wrap">
+<table>
+	<thead>
+		<tr>
+			<th>Schematics</th>
+			<th>Cost</th>
+			<th>Sold by</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16042"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_03.jpg">Schematic: Thorium Widget</a> (260)</td>
+			<td><span class="goldmoney">1</span>&nbsp;<span class="silvermoney">20</span></td>
+			<td rowspan="2">Orgrimmar: <a href="/forever/npc/sovik"><img  src="/images/icons/horde.png" width="15" height="15">Sovik</a><br>Ironforge: <a href="/forever/npc/gearcutter-cogspinner"><img  src="/images/icons/alliance.png" width="15" height="15">Gearcutter Cogspinner</a></td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16041"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_03.jpg">Schematic: Thorium Grenade</a> (260)<br>Only if you play on a PvP ruleset</td>
+			<td><span class="goldmoney">1</span>&nbsp;<span class="silvermoney">20</span></td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16047"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_03.jpg">Schematic: Thorium Tube</a> (275) - (Binds when picked up)</td>
+			<td><span class="goldmoney">1</span>&nbsp;<span class="silvermoney">60</span></td>
+			<td>Winterspring: <a href="/forever/npc/xizzer-fizzbolt">Xizzer Fizzbolt</a><br>Riverglades: <a href="/forever/npc/korgar">Kor'gar</a></td>
+		</tr>
+	</tbody>
+</table>
+</div>
+<h2 id="forever-engineering-trainers" class="gtitle">Engineering Trainer Locations</h2>
+<p>Apprentice Engineering has no level requirement in Forever, so you can learn it on a fresh character.</p>
+<p>There is no Engineering trainer in Thunder Bluff and Darnassus, the other four capitals have one. You can also ask a guard, then it will be marked with a red flag on your map.</p>
+<p>I recommend starting in <b>Orgrimmar</b> or <b>Ironforge</b> because you can also train Expert Engineering there, so you can stay in one place until you reach 200.</p>
+<p>Not every zone has a trainer, the table shows the closest one.</p>
+<div class="tab-container tabs-thin">
+	<div class="tabs">
+		<button class="tab-button is-horde active" data-tab="horde-tab"><img  src="/images/icons/horde-m.png" style="margin-right: 8px;" width="20" height="20">Horde</button>
+		<button class="tab-button is-alliance" data-tab="alliance-tab"><img  src="/images/icons/alliance-m.png" style="margin: 0px 8px;" width="20" height="20">Alliance</button>
+	</div>
+		<div class="tab-content is-horde active" id="horde-tab" role="tabpanel">
+	<div class="table-container wrap">
+	<table>
+		<thead>
+	        <tr>
+	            <th>Zone</th>
+	            <th>Trainer</th>
+	        </tr>
+	    </thead>
+		<tbody>
+		<tr>
+	            <td>Orgrimmar</td>
+	            <td><a href="/forever/npc/thund"><img  src="/images/icons/horde.png" width="15" height="15">Thund</a></td>
+	        </tr>
+		<tr>
+	            <td>Undercity</td>
+	            <td><a href="/forever/npc/graham-van-talen"><img  src="/images/icons/horde.png" width="15" height="15">Graham Van Talen</a></td>
+	        </tr>
+		<tr>
+	            <td>Durotar</td>
+	            <td><a href="/forever/npc/mukdrak"><img  src="/images/icons/horde.png" width="15" height="15">Mukdrak</a> in Razor Hill, near the forge next to the road to Orgrimmar</td>
+	        </tr>
+		<tr>
+	            <td>Mulgore</td>
+	            <td><a href="/forever/npc/twizwick-sprocketgrind">Twizwick Sprocketgrind</a> on the plateau above the Venture Co. Mine, hard to reach at low level. There is no anvil near him and nobody there sells the Blacksmith Hammer, so it's probably best to go to <a href="/forever/npc/thund"><img  src="/images/icons/horde.png" width="15" height="15">Thund</a> in Orgrimmar instead.</td>
+	        </tr>
+		<tr>
+	            <td>Tirisfal Glades</td>
+	            <td>There is no Engineering trainer in Tirisfal Glades, go to <a href="/forever/npc/graham-van-talen"><img  src="/images/icons/horde.png" width="15" height="15">Graham Van Talen</a> in the Rogues' Quarter in Undercity</td>
+	        </tr>
+		<tr>
+	            <td>Zephras Isle</td>
+	            <td><a href="/forever/npc/strange-hermit">Strange Hermit</a> in Shadowgale Forest</td>
+	        </tr>
+		</tbody>
+	</table>
+	</div>
+	</div>
+	<div class="tab-content is-alliance" id="alliance-tab" role="tabpanel">
+	<div class="table-container wrap">
+	<table>
+		<thead>
+	        <tr>
+	            <th>Zone</th>
+	            <th>Trainer</th>
+	        </tr>
+	    </thead>
+		<tbody>
+		<tr>
+	            <td>Stormwind City</td>
+	            <td><a href="/forever/npc/sprite-jumpsprocket"><img  src="/images/icons/alliance.png" width="15" height="15">Sprite Jumpsprocket</a></td>
+	        </tr>
+		<tr>
+	            <td>Ironforge</td>
+	            <td><a href="/forever/npc/jemma-quikswitch"><img  src="/images/icons/alliance.png" width="15" height="15">Jemma Quikswitch</a></td>
+	        </tr>
+		<tr>
+	            <td>Elwynn Forest</td>
+	            <td>There is no Engineering trainer in Elwynn Forest, go to <a href="/forever/npc/sprite-jumpsprocket"><img  src="/images/icons/alliance.png" width="15" height="15">Sprite Jumpsprocket</a> in the Dwarven District in Stormwind City</td>
+	        </tr>
+		<tr>
+	            <td>Dun Morogh</td>
+	            <td><a href="/forever/npc/bronk-guzzlegear"><img  src="/images/icons/alliance.png" width="15" height="15">Bronk Guzzlegear</a> at Steelgrill's Depot</td>
+	        </tr>
+		<tr>
+	            <td>Teldrassil</td>
+	            <td>There is no Engineering trainer in Teldrassil or Darnassus, the closest one is <a href="/forever/npc/jenna-lemkenilli"><img  src="/images/icons/alliance.png" width="15" height="15">Jenna Lemkenilli</a> in Auberdine in Darkshore</td>
+	        </tr>
+		<tr>
+	            <td>Zephras Isle</td>
+	            <td><a href="/forever/npc/strange-hermit">Strange Hermit</a> in Shadowgale Forest</td>
+	        </tr>
+		</tbody>
+	</table>
+	</div>
+	</div>
+</div>
+<p>You can find every Engineering trainer for Horde and Alliance on my <a href="/forever/engineering-trainers">WoW Forever Engineering Trainers</a> page.</p>
+<h2 id="Apprentice" class="gtitle">Apprentice Engineering (1-56)</h2>
+<p>Buy a <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=5956"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_hammer_20.jpg">Blacksmith Hammer</a>, most recipes need it. It's usually sold by a Blacksmithing or Engineering Supply vendor near your trainer. There is none next to the trainers in Dun Morogh and on Zephras Isle, but you can buy it a short walk away, in <b>Kharanos</b> from <a href="/forever/npc/thrawn-boltar"><img  src="/images/icons/alliance.png" width="15" height="15">Thrawn Boltar</a> or in <b>Shen'dar Village</b> from <a href="/forever/npc/aedi-thriceforged">Aedi Thriceforged</a>.</p>
+<p><b>Gnomes</b> don't get +15 Engineering skill in Forever, so they level Engineering the same way as everyone else.</p>
+<div class="route-step">
+<div class="route-range">1-35</div>
+<p>56x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3918"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_dust_01.jpg">Rough Blasting Powder</a> - 56 Rough Stone</p>
+<p>Keep all of them for the bombs.</p>
+</div>
+<div class="route-step">
+<div class="route-range">35-55</div>
+<p>28x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3922"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_gear_06.jpg">Handful of Copper Bolts</a> - 28 Copper Bar</p>
+<p>Keep these too, you will need all 28 for the bombs.</p>
+</div>
+<div class="route-step">
+<div class="route-range">55-56</div>
+<p>1x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7430"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_wrench_01.jpg">Arclight Spanner</a> - 6 Copper Bar</p>
+<p>You will use this to craft Engineering recipes, so keep it.</p>
+</div>
+<h2 id="Journeyman" class="gtitle">Journeyman Engineering (56-150)</h2>
+<p>The trainer you started with teaches recipes up to 75, so you only need these trainers from 75. They teach Journeyman Engineering, which you need to train past 75. You can learn it from level 10, and it costs 5 silver.</p>
+<div class="column-2">
+<div>
+<p><b>Horde trainers:</b></p>
+<ul>
+	<li>Orgrimmar: <a href="/forever/npc/nogg"><img  src="/images/icons/horde.png" width="15" height="15">Nogg</a></li>
+	<li>Undercity: <a href="/forever/npc/franklin-lloyd"><img  src="/images/icons/horde.png" width="15" height="15">Franklin Lloyd</a></li>
+</ul>
+</div>
+<div>
+<p><b>Alliance trainers:</b></p>
+<ul>
+	<li>Stormwind City: <a href="/forever/npc/lilliam-sparkspindle"><img  src="/images/icons/alliance.png" width="15" height="15">Lilliam Sparkspindle</a></li>
+	<li>Ironforge: <a href="/forever/npc/trixie-quikswitch"><img  src="/images/icons/alliance.png" width="15" height="15">Trixie Quikswitch</a></li>
+	<li>Duskwood: <a href="/forever/npc/finbus-geargrind"><img  src="/images/icons/alliance.png" width="15" height="15">Finbus Geargrind</a></li>
+</ul>
+</div>
+</div>
+<div class="route-step">
+<div class="route-range">56-75</div>
+<p>28x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3923"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bomb_09.jpg">Rough Copper Bomb</a> - 28 Copper Bar, 28 Handful of Copper Bolts, 56 Rough Blasting Powder, 28 Linen Cloth</p>
+<p>If you haven't learned Journeyman Engineering yet, <b>don't afk craft these</b>, because you might reach 75 before you make all of them.</p>
+</div>
+<div class="route-step">
+<div class="route-range">75-95</div>
+<p>51x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3929"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_dust_02.jpg">Coarse Blasting Powder</a> - 51 Coarse Stone</p>
+<p>Keep them, you will need all 51 for the dynamite at 95.</p>
+<p>If you don't reach 95, start the <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3931"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bomb_06.jpg">Coarse Dynamite</a> from the next step.</p>
+</div>
+<div class="route-step">
+<div class="route-range">95-100</div>
+<p>17x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3931"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bomb_06.jpg">Coarse Dynamite</a> - 51 Coarse Blasting Powder, 17 Linen Cloth</p>
+<p>These are yellow and turn green at 97, so if you don't reach 100, start the <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3973"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_ingot_04.jpg">Silver Contact</a> from the next step.</p>
+</div>
+<div class="route-step">
+<div class="route-range">100-105</div>
+<p>5x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3973"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_ingot_04.jpg">Silver Contact</a> - 5 Silver Bar</p>
+<p>If Silver Bar is expensive, make this instead:</p>
+<p>5x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=3934"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_helmet_47.jpg">Flying Tiger Goggles</a> - 30 Light Leather, 10 Tigerseye.</p>
+</div>
+<div class="route-step">
+<div class="route-range">105-125</div>
+<p>25x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3938"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_gizmo_pipe_01.jpg">Bronze Tube</a> - 50 Bronze Bar, 25 Weak Flux</p>
+<p>Keep 10 of them, you will need them at 125.</p>
+<p><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2880"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_ammo_gunpowder_02.jpg">Weak Flux</a> is sold by Engineering Supply vendors near your trainer.</p>
+<p>If you end up a few points short of 125, don't make more tubes, just start the scopes.</p>
+</div>
+<div class="route-step">
+<div class="route-range">125-135</div>
+<p>10x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3978"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_spyglass_02.jpg">Standard Scope</a> - 10 Bronze Tube, 10 Moss Agate</p>
+<p>Start making <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3945"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_dust_06.jpg">Heavy Blasting Powder</a> instead if you don't have any Moss Agate, or it's really expensive.</p>
+</div>
+<div class="route-step">
+<div class="route-range">135-150</div>
+<p>Make both of these:</p>
+<ol>
+	<li>40x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3945"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_dust_06.jpg">Heavy Blasting Powder</a> - 40 Heavy Stone</li>
+	<li>15x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3942"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_gizmo_02.jpg">Whirring Bronze Gizmo</a> - 30 Bronze Bar, 15 Wool Cloth</li>
+</ol>
+<p><b>Make sure to make them in the same order.</b> You need both for the sheep at 160, so make them now and you should reach 150 with them.</p>
+<p>The sheep use 30 of the powder. Keep 3 of the other 10 for the grenades at 193.</p>
+</div>
+<h2 id="Expert" class="gtitle">Expert Engineering (150-200)</h2>
+<p>To train past 150, visit <a href="/forever/npc/roxxik"><img  src="/images/icons/horde.png" width="15" height="15">Roxxik</a> in Orgrimmar (Horde) or <a href="/forever/npc/springspindle-fizzlegear"><img  src="/images/icons/alliance.png" width="15" height="15">Springspindle Fizzlegear</a> in Ironforge (Alliance) and learn Expert Engineering. It requires level 20 and costs 50 silver.</p>
+<div class="route-step">
+<div class="route-range">150-160</div>
+<p>15x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3953"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_gizmo_bronzeframework_01.jpg">Bronze Framework</a> - 30 Bronze Bar, 15 Medium Leather, 15 Wool Cloth</p>
+<p>Keep these too, you will need all 15 for the sheep.</p>
+<p>The 15 will probably take you past 160, that's fine.</p>
+</div>
+<div class="route-step">
+<div class="route-range">160-175</div>
+<p>15x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3955"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_nature_polymorph.jpg">Explosive Sheep</a> - 30 Heavy Blasting Powder, 15 Whirring Bronze Gizmo, 15 Bronze Framework, 30 Wool Cloth</p>
+<p>Keep 5 of them, you might need them if you choose Goblin Engineering at 200.</p>
+</div>
+<div class="route-step">
+<div class="route-range">175-193</div>
+<p>61x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=12585"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_powder_black.jpg">Solid Blasting Powder</a> - 122 Solid Stone</p>
+<p><b>The Journeyman trainers don't teach this recipe</b>, you can learn it from the Expert trainers above. They also teach every recipe from here to 200.</p>
+<p>Keep these, you will need them for the triggers at 200 and the bombs at 238.</p>
+</div>
+<div class="route-step">
+<div class="route-range">193-195</div>
+<p>Make the Gyromatic Micro-Adjustor first, then the grenades until you reach 195. If you are already at 195, skip the grenades.</p>
+<ol>
+	<li>1x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=12590"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_screwdriver_02.jpg">Gyromatic Micro-Adjustor</a> - 4 Steel Bar</li>
+	<li>3x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3962"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bomb_08.jpg">Iron Grenade</a> - 3 Iron Bar, 3 Heavy Blasting Powder, 3 Silk Cloth</li>
+</ol>
+<p>Keep the Gyromatic Micro-Adjustor, you will need it to craft some of the Engineering recipes.</p>
+</div>
+<div class="route-step">
+<div class="route-range">195-200</div>
+<p>6x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=12589"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_musket_01.jpg">Mithril Tube</a> - 18 Mithril Bar</p>
+<p>Keep all 6, you might need them if you choose Gnomish Engineering at 200.</p>
+</div>
+<h2 class="gtitle" id="engineering-specializations">Engineering Specializations</h2>
+<p>At <b>Engineering 200</b> and <b>level 30</b>, you can specialize in Gnomish or Goblin Engineering. Some items require a specific specialization to use, while other items are crafted by one specialization but are usable by any engineer. Fortunately, most recipes that are crafted by one specialization can be used by both.</p>
+<p>For information on how to choose a specialization, please see my separate guide:</p>
+<p class="text-align-center"><a class="gblock" href="/forever/gnomish-vs-goblin-engineering"><img  src="/images/icons/professions/engineering-s.png" width="20" height="20"> Gnomish vs Goblin Engineering</a></p>
+<h2 id="Artisan" class="gtitle">Artisan Engineering (200-300)</h2>
+<h3 id="before-artisan-trainer" data-group="Artisan">Before You Go to the Artisan Trainer</h3>
+<p><b>Buy <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16042"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_03.jpg">Schematic: Thorium Widget</a></b> from <a href="/forever/npc/sovik"><img  src="/images/icons/horde.png" width="15" height="15">Sovik</a> in Orgrimmar or <a href="/forever/npc/gearcutter-cogspinner"><img  src="/images/icons/alliance.png" width="15" height="15">Gearcutter Cogspinner</a> in Ironforge, you will need it at 260.</p>
+<h3 id="artisan-trainers" data-group="Artisan">Artisan Trainers</h3>
+<p>To train past 225, visit <a href="/forever/npc/buzzek-bracketswing">Buzzek Bracketswing</a> in Tanaris at Gadgetzan and learn Artisan Engineering. It requires level 35 and costs 5 gold. He is right outside the inn, near the mailbox. He also teaches the recipes above 200, so go there as soon as you reach 200.</p>
+<p>You can also learn it from <a rel="nofollow noopener noreferrer" target="_blank" href="https://www.wowhead.com/forever/npc=249235">Kaylaena Springwhisper</a> in Mount Hyjal. She teaches the same recipes.</p>
+<div class="route-step">
+<div class="route-range">200-215</div>
+<p>21x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=12591"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_battery_01.jpg">Unstable Trigger</a> - 21 Mithril Bar, 21 Mageweave Cloth, 21 Solid Blasting Powder</p>
+<p>Keep them, you will need 20 of them for the bombs at 238.</p>
+</div>
+<div class="route-step">
+<div class="route-range">215-238</div>
+<p>40x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=12599"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_gizmo_mithrilcasing_01.jpg">Mithril Casing</a> - 120 Mithril Bar</p>
+<p><b>Learn Artisan Engineering from the trainers above before you make these.</b> They take you to 238, but you won't get any skill points above 225 until you learn it, so don't go AFK while crafting.</p>
+<p>Keep these too, you will need 40 for the bombs.</p>
+</div>
+<div class="route-step">
+<div class="route-range">238-250</div>
+<p>20x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=12619"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bomb_07.jpg">Hi-Explosive Bomb</a> - 40 Mithril Casing, 20 Unstable Trigger, 40 Solid Blasting Powder</p>
+<p><b>The Expert trainers don't teach this recipe</b>, you can learn it from the Artisan trainers above. They also teach every recipe from here to 260.</p>
+</div>
+<div class="route-step">
+<div class="route-range">250-260</div>
+<p>44x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=19788"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_ammo_gunpowder_01.jpg">Dense Blasting Powder</a> - 88 Dense Stone</p>
+<p>Keep them, you might need them in the next steps.</p>
+</div>
+<div class="route-step">
+<div class="route-range">260-280</div>
+<p>20x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=19791"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_gizmo_04.jpg">Thorium Widget</a> - 60 Thorium Bar, 20 Runecloth</p>
+<p><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16042"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_03.jpg">Schematic: Thorium Widget</a> is sold by <a href="/forever/npc/sovik"><img  src="/images/icons/horde.png" width="15" height="15">Sovik</a> in Orgrimmar and <a href="/forever/npc/gearcutter-cogspinner"><img  src="/images/icons/alliance.png" width="15" height="15">Gearcutter Cogspinner</a> in Ironforge.</p>
+<p>If you play on a PvP ruleset, you can make 10 widgets and 10 Thorium Grenades instead:</p>
+<p>10x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=19791"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_gizmo_04.jpg">Thorium Widget</a> - 30 Thorium Bar, 10 Runecloth<br>
+10x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=19790"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bomb_08.jpg">Thorium Grenade</a> - 10 Thorium Widget, 30 Thorium Bar, 30 Dense Blasting Powder, 30 Runecloth</p>
+<p><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16041"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_03.jpg">Schematic: Thorium Grenade</a> is sold by the same two vendors.</p>
+</div>
+<div class="route-step">
+<div class="route-range">280-286</div>
+<p>8x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=19791"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_gizmo_04.jpg">Thorium Widget</a> - 24 Thorium Bar, 8 Runecloth</p>
+<p>If you made the Thorium Grenades and they sell well on your ruleset, make around 8 more widgets and 8 more grenades until 290 instead. You will need 10 more Dense Blasting Powder for them. Then you only need 12 Thorium Tubes.</p>
+</div>
+<div class="route-step">
+<div class="route-range">286-300</div>
+<p>15x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=19795"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_gizmo_pipe_04.jpg">Thorium Tube</a> - 90 Thorium Bar</p>
+<p>These are yellow from 295, so if you don't reach 300, make a few more.</p>
+<p>You can buy the <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16047"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_03.jpg">Schematic: Thorium Tube</a> from <a href="/forever/npc/xizzer-fizzbolt">Xizzer Fizzbolt</a> in Winterspring or from <a href="/forever/npc/korgar">Kor'gar</a> in the Riverglades. It's bind on pickup in Forever, so buy it with the character that levels Engineering.</p>
+<h4>Alternative recipe</h4>
+<p><a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=16051"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_06.jpg">Schematic: Thorium Shells</a> is a world drop. If you have it, make these instead of the tubes:</p>
+<p>14x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=19800"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_ammo_bullet_03.jpg">Thorium Shells</a> - 28 Thorium Bar, 14 Dense Blasting Powder</p>
+<p>One craft makes 200 shells, so you can sell them or give them to a hunter.</p>
+</div>
+
+    <p class="tell-end" data-pagefind-ignore><span>Congratulations on reaching 300! Spotted a mistake or have an idea for this guide? Let me know!</span><button type="button" class="tell-btn" data-feedback="wrong" data-feedback-source="guide-end"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 8.2v3.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="14" r="1.05" fill="currentColor"/></svg><span>Send feedback</span></button></p>
+  </article>
+
+        </main>
+        <aside class="sidebar-right">
+            <aside class="sticky-ad ad-related">
+                <div class="ad-slot">
+                    <!-- Tag ID: wowprofessions_medrec_right -->
+
+                    <div align="center" data-freestar-ad="__300x250" id="wowprofessions_medrec_right">
+                        <script data-cfasync="false" type="text/javascript">
+                          freestar.config.enabled_slots.push({ placementName: "wowprofessions_medrec_right", slotId: "wowprofessions_medrec_right" });
+                        </script>
+                      </div>
+                </div>
+                <div class="ad-slot second-ad">
+                    <!-- Tag ID: wowprofessions_medrec_right_2 -->
+
+                    <div align="center" data-freestar-ad="__300x250" id="wowprofessions_medrec_right_2">
+                        <script data-cfasync="false" type="text/javascript">
+                          freestar.config.enabled_slots.push({ placementName: "wowprofessions_medrec_right_2", slotId: "wowprofessions_medrec_right_2" });
+                        </script>
+                      </div>                      
+                </div>
+            </aside>
+        </aside>
+    </div>
+    
+    <div class="leaderboard-ad ad-related">
+        <div class="leader-ad-slot">
+            <!-- Tag ID: wowprofessions_leaderboard_btf -->
+            <div align="center" data-freestar-ad="__320x100 __970x90" id="wowprofessions_leaderboard_btf">
+                <script data-cfasync="false" type="text/javascript">
+                  freestar.config.enabled_slots.push({ placementName: "wowprofessions_leaderboard_btf", slotId: "wowprofessions_leaderboard_btf" });
+                </script>
+              </div>
+        </div>
+    </div>
+    
+    <footer>
+  <div class="flex-container" style="justify-content: center; flex-direction: column;">
+    <div class="footer-links"><a href="/news">News</a><a href="/contact">Contact</a><a href="/privacy-policy">Privacy Policy</a><a href="/privacy-policy" class="privacy-settings">Privacy Settings</a><a href="/disclaimer">Disclaimer</a></div><span>&copy; 2026 WoW-Professions.com</span>
+  </div>
+</footer>
+
+<!-- Map Modal -->
+<div id="map-modal" class="map-modal" aria-hidden="true">
+  <div class="map-modal-overlay"></div>
+  <div class="map-modal-container">
+    <div class="map-modal-header">
+      <span id="map-modal-title" class="map-modal-title"></span>
+      <button class="map-modal-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="map-modal-actions">
+      <button id="map-modal-tomtom" class="btn-waypoint">TomTom</button>
+      <button id="map-modal-ingame" class="btn-waypoint">In-Game Pin</button>
+    </div>
+    <div class="map-modal-body">
+      <div class="map-viewport">
+        <div id="map-image-container" class="map-image">
+          <div id="map-pin" class="map-pin" data-pulse></div>
+        </div>
+      </div>
+      <div id="map-screenshot" class="map-screenshot">
+        <img id="map-screenshot-img" src="" alt="">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Image Lightbox -->
+<div id="lightbox" class="lightbox-modal" aria-hidden="true">
+  <div class="lightbox-overlay"></div>
+  <div class="lightbox-container">
+    <div class="lightbox-header">
+      <span id="lightbox-title" class="lightbox-title"></span>
+      <button class="lightbox-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="lightbox-body">
+      <img id="lightbox-image" src="" alt="">
+    </div>
+  </div>
+</div>    
+<!-- Cloudflare Pages Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "7b64878bef804239928fdc05ff3a5600"}'></script><!-- Cloudflare Pages Analytics --></body>
+</html>

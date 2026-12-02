@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en" class="has-rail">
+<head>
+  <!-- Ad-free gate -->
+
+<script data-cfasync="false">
+  (function () {
+    if (!/(^|;\s*)vip_pass=/.test(document.cookie)) return;
+    document.documentElement.classList.add("adfree");
+    window.freestar = { config: { disabledProducts: { stickyFooter: true, video: true, stickyRail: true, pushdown: true, dynamicAds: true, sideWall: true, pageGrabber: true, googleInterstitial: true, videoAdhesion: true, iai: true, kargoSpotlight: true } } };
+    var m = document.createElement("meta");
+    m.httpEquiv = "Content-Security-Policy";
+    m.content = "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' wow.zamimg.com nether.wowhead.com js.stripe.com static.cloudflareinsights.com";
+    document.head.appendChild(m);
+    try {
+      if (!sessionStorage.getItem("vip_refreshed")) {
+        sessionStorage.setItem("vip_refreshed", "1");
+        fetch("/api/refresh-cookie", { credentials: "same-origin" }).catch(function () {});
+      }
+    } catch (e) {}
+  })();
+</script>
+
+  <!-- InMobi Choice. Consent Manager Tag v3.0 (for TCF 2.2) -->
+<script id="inmobi-consent-script" class="ad-related">
+  (function() {
+    var host = window.location.hostname;
+    var element = document.createElement('script');
+    var firstScript = document.getElementsByTagName('script')[0];
+    var url = 'https://cmp.inmobi.com'
+      .concat('/choice/', 'R49-_XfAAzJmS', '/', host, '/choice.js?tag_version=V3');
+    var uspTries = 0;
+    var uspTriesLimit = 3;
+    element.async = true;
+    element.type = 'text/javascript';
+    element.src = url;
+  
+    firstScript.parentNode.insertBefore(element, firstScript);
+  
+    function makeStub() {
+      var TCF_LOCATOR_NAME = '__tcfapiLocator';
+      var queue = [];
+      var win = window;
+      var cmpFrame;
+  
+      function addFrame() {
+        var doc = win.document;
+        var otherCMP = !!(win.frames[TCF_LOCATOR_NAME]);
+  
+        if (!otherCMP) {
+          if (doc.body) {
+            var iframe = doc.createElement('iframe');
+  
+            iframe.style.cssText = 'display:none';
+            iframe.name = TCF_LOCATOR_NAME;
+            doc.body.appendChild(iframe);
+          } else {
+            setTimeout(addFrame, 5);
+          }
+        }
+        return !otherCMP;
+      }
+  
+      function tcfAPIHandler() {
+        var gdprApplies;
+        var args = arguments;
+  
+        if (!args.length) {
+          return queue;
+        } else if (args[0] === 'setGdprApplies') {
+          if (
+            args.length > 3 &&
+            args[2] === 2 &&
+            typeof args[3] === 'boolean'
+          ) {
+            gdprApplies = args[3];
+            if (typeof args[2] === 'function') {
+              args[2]('set', true);
+            }
+          }
+        } else if (args[0] === 'ping') {
+          var retr = {
+            gdprApplies: gdprApplies,
+            cmpLoaded: false,
+            cmpStatus: 'stub'
+          };
+  
+          if (typeof args[2] === 'function') {
+            args[2](retr);
+          }
+        } else {
+          if(args[0] === 'init' && typeof args[3] === 'object') {
+            args[3] = Object.assign(args[3], { tag_version: 'V3' });
+          }
+          queue.push(args);
+        }
+      }
+  
+      function postMessageEventHandler(event) {
+        var msgIsString = typeof event.data === 'string';
+        var json = {};
+  
+        try {
+          if (msgIsString) {
+            json = JSON.parse(event.data);
+          } else {
+            json = event.data;
+          }
+        } catch (ignore) {}
+  
+        var payload = json.__tcfapiCall;
+  
+        if (payload) {
+          window.__tcfapi(
+            payload.command,
+            payload.version,
+            function(retValue, success) {
+              var returnMsg = {
+                __tcfapiReturn: {
+                  returnValue: retValue,
+                  success: success,
+                  callId: payload.callId
+                }
+              };
+              if (msgIsString) {
+                returnMsg = JSON.stringify(returnMsg);
+              }
+              if (event && event.source && event.source.postMessage) {
+                event.source.postMessage(returnMsg, '*');
+              }
+            },
+            payload.parameter
+          );
+        }
+      }
+  
+      while (win) {
+        try {
+          if (win.frames[TCF_LOCATOR_NAME]) {
+            cmpFrame = win;
+            break;
+          }
+        } catch (ignore) {}
+  
+        if (win === window.top) {
+          break;
+        }
+        win = win.parent;
+      }
+      if (!cmpFrame) {
+        addFrame();
+        win.__tcfapi = tcfAPIHandler;
+        win.addEventListener('message', postMessageEventHandler, false);
+      }
+    };
+  
+    makeStub();
+  
+    function makeGppStub() {
+      const CMP_ID = 10;
+      const SUPPORTED_APIS = [
+        '2:tcfeuv2',
+        '6:uspv1',
+        '7:usnatv1',
+        '8:usca',
+        '9:usvav1',
+        '10:uscov1',
+        '11:usutv1',
+        '12:usctv1'
+      ];
+  
+      window.__gpp_addFrame = function (n) {
+        if (!window.frames[n]) {
+          if (document.body) {
+            var i = document.createElement("iframe");
+            i.style.cssText = "display:none";
+            i.name = n;
+            document.body.appendChild(i);
+          } else {
+            window.setTimeout(window.__gpp_addFrame, 10, n);
+          }
+        }
+      };
+      window.__gpp_stub = function () {
+        var b = arguments;
+        __gpp.queue = __gpp.queue || [];
+        __gpp.events = __gpp.events || [];
+  
+        if (!b.length || (b.length == 1 && b[0] == "queue")) {
+          return __gpp.queue;
+        }
+  
+        if (b.length == 1 && b[0] == "events") {
+          return __gpp.events;
+        }
+  
+        var cmd = b[0];
+        var clb = b.length > 1 ? b[1] : null;
+        var par = b.length > 2 ? b[2] : null;
+        if (cmd === "ping") {
+          clb(
+            {
+              gppVersion: "1.1", // must be “Version.Subversion”, current: “1.1”
+              cmpStatus: "stub", // possible values: stub, loading, loaded, error
+              cmpDisplayStatus: "hidden", // possible values: hidden, visible, disabled
+              signalStatus: "not ready", // possible values: not ready, ready
+              supportedAPIs: SUPPORTED_APIS, // list of supported APIs
+              cmpId: CMP_ID, // IAB assigned CMP ID, may be 0 during stub/loading
+              sectionList: [],
+              applicableSections: [-1],
+              gppString: "",
+              parsedSections: {},
+            },
+            true
+          );
+        } else if (cmd === "addEventListener") {
+          if (!("lastId" in __gpp)) {
+            __gpp.lastId = 0;
+          }
+          __gpp.lastId++;
+          var lnr = __gpp.lastId;
+          __gpp.events.push({
+            id: lnr,
+            callback: clb,
+            parameter: par,
+          });
+          clb(
+            {
+              eventName: "listenerRegistered",
+              listenerId: lnr, // Registered ID of the listener
+              data: true, // positive signal
+              pingData: {
+                gppVersion: "1.1", // must be “Version.Subversion”, current: “1.1”
+                cmpStatus: "stub", // possible values: stub, loading, loaded, error
+                cmpDisplayStatus: "hidden", // possible values: hidden, visible, disabled
+                signalStatus: "not ready", // possible values: not ready, ready
+                supportedAPIs: SUPPORTED_APIS, // list of supported APIs
+                cmpId: CMP_ID, // list of supported APIs
+                sectionList: [],
+                applicableSections: [-1],
+                gppString: "",
+                parsedSections: {},
+              },
+            },
+            true
+          );
+        } else if (cmd === "removeEventListener") {
+          var success = false;
+          for (var i = 0; i < __gpp.events.length; i++) {
+            if (__gpp.events[i].id == par) {
+              __gpp.events.splice(i, 1);
+              success = true;
+              break;
+            }
+          }
+          clb(
+            {
+              eventName: "listenerRemoved",
+              listenerId: par, // Registered ID of the listener
+              data: success, // status info
+              pingData: {
+                gppVersion: "1.1", // must be “Version.Subversion”, current: “1.1”
+                cmpStatus: "stub", // possible values: stub, loading, loaded, error
+                cmpDisplayStatus: "hidden", // possible values: hidden, visible, disabled
+                signalStatus: "not ready", // possible values: not ready, ready
+                supportedAPIs: SUPPORTED_APIS, // list of supported APIs
+                cmpId: CMP_ID, // CMP ID
+                sectionList: [],
+                applicableSections: [-1],
+                gppString: "",
+                parsedSections: {},
+              },
+            },
+            true
+          );
+        } else if (cmd === "hasSection") {
+          clb(false, true);
+        } else if (cmd === "getSection" || cmd === "getField") {
+          clb(null, true);
+        }
+        //queue all other commands
+        else {
+          __gpp.queue.push([].slice.apply(b));
+        }
+      };
+      window.__gpp_msghandler = function (event) {
+        var msgIsString = typeof event.data === "string";
+        try {
+          var json = msgIsString ? JSON.parse(event.data) : event.data;
+        } catch (e) {
+          var json = null;
+        }
+        if (typeof json === "object" && json !== null && "__gppCall" in json) {
+          var i = json.__gppCall;
+          window.__gpp(
+            i.command,
+            function (retValue, success) {
+              var returnMsg = {
+                __gppReturn: {
+                  returnValue: retValue,
+                  success: success,
+                  callId: i.callId,
+                },
+              };
+              event.source.postMessage(msgIsString ? JSON.stringify(returnMsg) : returnMsg, "*");
+            },
+            "parameter" in i ? i.parameter : null,
+            "version" in i ? i.version : "1.1"
+          );
+        }
+      };
+      if (!("__gpp" in window) || typeof window.__gpp !== "function") {
+        window.__gpp = window.__gpp_stub;
+        window.addEventListener("message", window.__gpp_msghandler, false);
+        window.__gpp_addFrame("__gppLocator");
+      }
+    };
+  
+    makeGppStub();
+  
+    var uspStubFunction = function() {
+      var arg = arguments;
+      if (typeof window.__uspapi !== uspStubFunction) {
+        setTimeout(function() {
+          if (typeof window.__uspapi !== 'undefined') {
+            window.__uspapi.apply(window.__uspapi, arg);
+          }
+        }, 500);
+      }
+    };
+  
+    var checkIfUspIsReady = function() {
+      uspTries++;
+      if (window.__uspapi === uspStubFunction && uspTries < uspTriesLimit) {
+        console.warn('USP is not accessible');
+      } else {
+        clearInterval(uspInterval);
+      }
+    };
+  
+    if (typeof window.__uspapi === 'undefined') {
+      window.__uspapi = uspStubFunction;
+      var uspInterval = setInterval(checkIfUspIsReady, 6000);
+    }
+  })();
+  </script>
+  <!-- End InMobi Choice. Consent Manager Tag v3.0 (for TCF 2.2) -->
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-WCX9MQDXGQ" class="ad-related"></script>
+<script class="ad-related">
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { dataLayer.push(arguments); }
+  gtag('js', new Date());
+  gtag('config', 'G-WCX9MQDXGQ');
+</script>
+<!-- Meta Tags -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="This WoW Forever Leatherworking leveling guide will show you the fastest and cheapest way to level your Leatherworking skill from 1 to 300. Includes every trainer location and where to train past 75, 150 and 225.">
+<meta property="og:title" content="WoW Forever Leatherworking Leveling Guide 1-300">
+<meta property="og:description" content="This WoW Forever Leatherworking leveling guide will show you the fastest and cheapest way to level your Leatherworking skill from 1 to 300. Includes every trainer location and where to train past 75, 150 and 225.">
+<meta property="og:image" content="https://www.wow-professions.com/assets/img/share-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.wow-professions.com/forever/leatherworking-leveling-guide">
+<!-- Favicons -->
+
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/img/favicon.png">
+<link rel="shortcut icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png"><!-- 180×180 -->
+<title>WoW Forever Leatherworking Leveling Guide 1-300</title>
+<script type="text/javascript" src="//wow.zamimg.com/widgets/power.js" async></script>
+<!-- Styles and JS -->
+
+<script>
+  (function() {
+    var savedTheme = localStorage.getItem("theme");
+    if (savedTheme && savedTheme !== "system") {
+      document.documentElement.setAttribute("data-theme", savedTheme);
+    }
+    // The guide rail (rail.njk) is icons only when the reader folded it, at any width from 768 px (rail.js keeps this
+    // in step on resize). Set before the first paint, so the page never jumps.
+    var root = document.documentElement;
+    if (root.classList.contains("has-rail") && !root.classList.contains("rl-norail")) {
+      var w = window.innerWidth, pref = false;
+      try { pref = localStorage.getItem("rail") === "collapsed"; } catch (e) {}
+      if (pref && w >= 768) root.classList.add("rl-collapsed");
+    }
+  })();
+</script>
+<link rel="stylesheet" href="/assets/styles-ed08c1c7.css">
+<script defer src="/assets/scripts-3ae9e9df.js"></script>
+<!-- Wowhead tooltips -->
+<script>var whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
+<!-- Freestar preconnect start -->
+<link rel="preconnect" href="https://a.pub.network/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://b.pub.network/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://c.pub.network/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://d.pub.network/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://c.amazon-adsystem.com" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://s.amazon-adsystem.com" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://btloader.com/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://api.btloader.com/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://cdn.confiant-integrations.net" crossorigin class="ad-related" />
+<!-- Freestar preconnect end -->
+<link rel="stylesheet" href="https://a.pub.network/wow-professions-com/cls.css" class="ad-related">
+<!-- Freestar -->
+<script data-cfasync="false" type="text/javascript" class="ad-related">
+  var freestar = freestar || {};
+  freestar.queue = freestar.queue || [];
+  freestar.config = freestar.config || {};
+  freestar.config.enabled_slots = [];
+  freestar.initCallback = function () { (freestar.config.enabled_slots.length === 0) ? freestar.initCallbackCalled = false : freestar.newAdSlots(freestar.config.enabled_slots) }
+</script>
+<script src="https://a.pub.network/wow-professions-com/pubfig.min.js" data-cfasync="false" async class="ad-related"></script>  
+</head>
+<body><a href="https://www.wow-professions.com/cdn-cgi/content?id=b7bQ8xNVySPofApd3Qf2LzAVN72MXDYC_Bs328C7qiE-1796165679.4721563-1.2.1.1-XFZg0MS6MarcRChiXY7Pq0Klbl.WFvXPSzujigNS_.IhsKCknUWMCLrqGXVScXrm" aria-hidden="true" rel="nofollow noopener" style="display: none !important; visibility: hidden !important"></a>
+    <!-- SVG Icon Sprite -->
+    <!-- Font Awesome Style SVG Icon Sprite -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  
+  <!-- Success/Check Circle (fa-check-circle) -->
+  <symbol id="icon-success" viewBox="0 0 512 512">
+    <path fill="currentColor" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM369 209L241 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L335 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z"/>
+  </symbol>
+
+  <!-- Simple Checkmark (fa-check) -->
+  <symbol id="icon-checkmark" viewBox="0 0 448 512">
+    <path fill="currentColor" d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"/>
+  </symbol>
+
+  <!-- Error/X Circle (fa-times-circle) -->
+  <symbol id="icon-error" viewBox="0 0 512 512">
+    <path fill="currentColor" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM175 175c9.4-9.4 24.6-9.4 33.9 0l47 47 47-47c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-47 47 47 47c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0l-47-47-47 47c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l47-47-47-47c-9.4-9.4-9.4-24.6 0-33.9z"/>
+  </symbol>
+
+  <!-- Simple X/Cross (fa-times) -->
+  <symbol id="icon-cross" viewBox="0 0 384 512">
+    <path fill="currentColor" d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/>
+  </symbol>
+
+  <!-- Warning Triangle (fa-exclamation-triangle) -->
+  <symbol id="icon-warning" viewBox="0 0 512 512">
+    <path fill="currentColor" d="M256 32c14.2 0 27.3 7.5 34.5 19.8l216 368c7.3 12.4 7.3 27.7 .2 40.1S486.3 480 472 480H40c-14.3 0-27.6-7.7-34.7-20.1s-7-27.8 .2-40.1l216-368C228.7 39.5 241.8 32 256 32zm0 128c-13.3 0-24 10.7-24 24V296c0 13.3 10.7 24 24 24s24-10.7 24-24V184c0-13.3-10.7-24-24-24zm32 224a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z"/>
+  </symbol>
+
+  <!-- Loading Spinner (fa-spinner) -->
+  <symbol id="icon-loading" viewBox="0 0 512 512">
+    <path fill="currentColor" d="M304 48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zm0 416a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM48 304a48 48 0 1 0 0-96 48 48 0 1 0 0 96zm464-48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM142.9 437A48 48 0 1 0 75 369.1 48 48 0 1 0 142.9 437zm0-294.2A48 48 0 1 0 75 75a48 48 0 1 0 67.9 67.9zM369.1 437A48 48 0 1 0 437 369.1 48 48 0 1 0 369.1 437z"/>
+  </symbol>
+
+  <!-- Star/Celebration (fa-star) -->
+  <symbol id="icon-celebration" viewBox="0 0 576 512">
+    <path fill="currentColor" d="M316.9 18C311.6 7 300.4 0 288.1 0s-23.4 7-28.8 18L195 150.3 51.4 171.5c-12 1.8-22 10.2-25.7 21.7s-.7 24.2 7.9 32.7L137.8 329 113.2 474.7c-2 12 3 24.2 12.9 31.3s23 8 33.8 2.3l128.3-68.5 128.3 68.5c10.8 5.7 23.9 4.9 33.8-2.3s14.9-19.3 12.9-31.3L438.5 329 542.7 225.9c8.6-8.5 11.7-21.2 7.9-32.7s-13.7-19.9-25.7-21.7L381.2 150.3 316.9 18z"/>
+  </symbol>
+
+</svg>
+    
+    <header class="navbar">
+  <div class="container">
+
+
+    <!-- Logo / Brand -->
+    <div class="navbar-header">
+      <a class="navbar-brand" href="/">
+        <img src="/assets/img/logo.svg" alt="" width="40" height="40">
+      </a>
+    </div>
+
+    <!-- Desktop Navigation -->
+    <nav class="desktop-nav">
+      <ul>
+        <li><a href="/midnight">Midnight</a></li>        
+        <li><a href="/forever">Forever</a></li>
+        <li><a href="/classic">Classic</a></li>
+        <li><a href="/tbc-classic">TBC</a></li>        
+        <li><a href="/mop">MoP</a></li>
+        <li><a href="/profession-leveling-guides">Profession Leveling</a></li>
+        <li><a href="/farming-guides">Farming</a></li>
+      </ul>
+    </nav>
+
+    <div class="navbar-widgets">
+      <!-- Supporter badge (desktop) -->
+      
+      <a href="/support" class="supporter-badge">✨ Supporter</a>
+
+      <!-- Feedback Desktop -->
+      <div class="feedback-container"><a href="/contact"><svg width="20px" height="20px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M3.75 5.25L3 6V18L3.75 18.75H20.25L21 18V6L20.25 5.25H3.75ZM4.5 7.6955V17.25H19.5V7.69525L11.9999 14.5136L4.5 7.6955ZM18.3099 6.75H5.68986L11.9999 12.4864L18.3099 6.75Z" fill="#fff"></path>
+          </svg><span class="feedback-label">Feedback</span></a></div>
+      <!-- Theme Switcher (Right) -->
+      <div class="theme-switcher" id="desktop-theme-switcher">
+        <button type="button" id="theme-toggle" class="theme-button" aria-haspopup="menu" aria-expanded="false">
+          <span class="theme-button-wrap">
+            <img id="theme-icon" src="/assets/img/theme-light.svg" alt="Theme Switcher" width="16" height="16">
+            <span class="theme-label">Theme</span>
+          </span>
+          <svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"></path>
+          </svg>
+        </button>
+        <ul id="theme-menu" class="theme-dropdown hidden" aria-labelledby="theme-toggle">
+          <li><button type="button" class="theme-option" data-theme-option="system">
+              <span class="theme-option-wrap">
+                <img src="/assets/img/theme-os-default.svg" alt="Auto" width="16" height="16"> Auto
+              </span>
+            </button></li>
+          <li><button type="button" class="theme-option" data-theme-option="light">
+              <span class="theme-option-wrap">
+                <img src="/assets/img/theme-light.svg" alt="Light Mode" width="16" height="16"> Light
+              </span>
+            </button></li>
+          <li><button type="button" class="theme-option" data-theme-option="dark">
+              <span class="theme-option-wrap">
+                <img src="/assets/img/theme-dark.svg" alt="Dark Mode" width="16" height="16"> Dark
+              </span>
+            </button></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Search box -->
+    <div id="search" data-pagefind-v="1.5.2" data-pagefind-filter="version:Forever">
+      <form class="sb" role="search" autocomplete="off" data-pagefind-filter="type:guide">
+        <svg class="sb-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <input class="sb-input" type="search" placeholder="Search" aria-label="Search the guides" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <button type="button" class="sb-clear" aria-label="Clear search" hidden>&times;</button>
+      </form>
+      <div class="sb-panel" hidden>
+        <div class="sb-scroll">
+          <ol class="sb-list"></ol>
+          <div class="sb-foot"></div>
+        </div>
+      </div>
+    </div>
+    <!-- Mobile Menu Button -->
+    <button id="mobile-menu-toggle" class="mobile-menu-button">
+      ☰
+    </button>
+
+    <!-- Mobile Navigation (Hidden by Default) -->
+    <nav id="mobile-nav" class="mobile-nav">
+      <ul>
+        <li><a href="/midnight">Midnight</a></li>        
+        <li><a href="/forever">Forever</a></li>
+        <li><a href="/classic">Classic</a></li>        
+        <li><a href="/tbc-classic">TBC</a></li>        
+        <li><a href="/mop">MoP</a></li>
+        <li><a href="/profession-leveling-guides">Profession Leveling</a></li>
+        <li><a href="/farming-guides">Farming</a></li>
+      </ul>
+      <!-- Mobile Theme Switcher -->
+      <div class="mobile-navbar-widgets">
+        <!-- Supporter badge (phone menu) -->
+        
+        <a href="/support" class="supporter-badge">✨ Supporter</a>
+
+        <!-- Mobile Feedback button  -->
+        <div class="feedback-container"><a href="/contact"><svg width="20px" height="20px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M3.75 5.25L3 6V18L3.75 18.75H20.25L21 18V6L20.25 5.25H3.75ZM4.5 7.6955V17.25H19.5V7.69525L11.9999 14.5136L4.5 7.6955ZM18.3099 6.75H5.68986L11.9999 12.4864L18.3099 6.75Z" fill="#fff"></path>
+            </svg>Feedback</a></div>
+        
+        <div class="theme-switcher" id="mobile-theme-switcher">
+          <button type="button" id="theme-toggle-mobile" class="theme-button" aria-haspopup="menu" aria-expanded="false">
+            <span class="theme-button-wrap">
+              <img id="theme-icon-mobile" src="/assets/img/theme-light.svg" alt="Theme Switcher" width="16" height="16">
+              Theme
+            </span>
+            <svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"></path>
+            </svg>
+          </button>
+          <ul id="theme-menu-mobile" class="theme-dropdown hidden" aria-labelledby="theme-toggle-mobile">
+            <li><button type="button" class="theme-option" data-theme-option="system">
+                <span class="theme-option-wrap">
+                  <img src="/assets/img/theme-os-default.svg" alt="Auto" width="16" height="16"> Auto
+                </span>
+              </button></li>
+            <li><button type="button" class="theme-option" data-theme-option="light">
+                <span class="theme-option-wrap">
+                  <img src="/assets/img/theme-light.svg" alt="Light Mode" width="16" height="16"> Light
+                </span>
+              </button></li>
+            <li><button type="button" class="theme-option" data-theme-option="dark">
+                <span class="theme-option-wrap">
+                  <img src="/assets/img/theme-dark.svg" alt="Dark Mode" width="16" height="16"> Dark
+                </span>
+              </button></li>
+          </ul>
+        </div>        
+      </div>
+    </nav>
+  </div>  
+</header>
+
+    
+
+<div class="rl-cbar">
+  <button type="button" class="rl-cbar-guides" data-rl-drawer aria-controls="rl-rail" aria-expanded="false"><svg class="rl-ico rl-ico-grid" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span>Guides</span></button>
+  <details class="rl-drop rl-cdrop " data-nav-area="contents">
+  <summary class="rl-cbtn">
+    <span class="rl-cbtn-ico"><svg class="rl-ico rl-ico-list" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></svg></span>
+    <span class="rl-cbtn-text"><span class="rl-cbtn-kicker">On this page</span>
+    <span class="rl-cbtn-current" data-rl-current>Jump to a section</span>
+    </span>
+    <svg class="rl-ico rl-ico-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </summary>
+  <div class="rl-panel">
+    <div class="rl-panel-head"><span>On this page</span><button type="button" class="rl-panel-close" aria-label="Close"><svg class="rl-ico rl-ico-close" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <ol class="rl-toc-list">
+  <li><a href="#shopping-list" data-rl-target="shopping-list"><span class="rl-toc-label">Shopping List</span></a></li>
+  <li><a href="#forever-leatherworking-trainers" data-rl-target="forever-leatherworking-trainers"><span class="rl-toc-label">Leatherworking Trainers</span></a></li>
+  <li><a href="#Apprentice" data-rl-target="Apprentice"><span class="rl-toc-label">Apprentice (1-⁠70)</span></a></li>
+  <li><a href="#Journeyman" data-rl-target="Journeyman"><span class="rl-toc-label">Journeyman (70-⁠150)</span></a></li>
+  <li><a href="#Expert" data-rl-target="Expert"><span class="rl-toc-label">Expert (150-⁠205)</span></a></li>
+  <li><a href="#leatherworking-specializations" data-rl-target="leatherworking-specializations"><span class="rl-toc-label">Specializations</span></a></li>
+  <li><a href="#Artisan" data-rl-target="Artisan"><span class="rl-toc-label">Artisan (205-⁠300)</span></a></li>
+</ol>
+  </div>
+</details>
+</div>
+
+
+<aside class="rl-rail" id="rl-rail" aria-label="Professions" data-nav-area="quick_links" data-pagefind-ignore="all">
+  <div class="rl-inner">
+  <div class="rl-head">
+    
+    <a class="rl-version" href="/forever" title="All Forever guides">
+      <img src="/images/general/forever-icon-128.webp" width="30" height="30" alt="">
+      <span class="rl-text"><b>Forever</b></span>
+    </a>
+    
+    <button type="button" class="rl-collapse" data-rl-collapse aria-label="Collapse or expand the sidebar" title="Collapse or expand the sidebar"><svg class="rl-ico rl-ico-fold" width="18" height="18" viewBox="0 0 320 512" fill="currentColor" aria-hidden="true"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l192 192c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256 246.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-192 192z"/></svg></button>
+    <button type="button" class="rl-close" data-rl-drawer-close aria-label="Close"><svg class="rl-ico rl-ico-close" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    
+    <button type="button" class="rl-open" data-rl-collapse aria-label="Open the sidebar" title="Open the sidebar"><svg class="rl-ico rl-ico-list" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></svg></button>
+  </div>
+  <div class="rl-scroll"><div class="rl-rail-toc"><nav class="rl-toc" aria-label="On this page" data-nav-area="contents">
+  <p class="rl-label">On this page</p>
+  <ol class="rl-toc-list">
+  <li><a href="#shopping-list" data-rl-target="shopping-list"><span class="rl-toc-label">Shopping List</span></a></li>
+  <li><a href="#forever-leatherworking-trainers" data-rl-target="forever-leatherworking-trainers"><span class="rl-toc-label">Leatherworking Trainers</span></a></li>
+  <li><a href="#Apprentice" data-rl-target="Apprentice"><span class="rl-toc-label">Apprentice (1-⁠70)</span></a></li>
+  <li><a href="#Journeyman" data-rl-target="Journeyman"><span class="rl-toc-label">Journeyman (70-⁠150)</span></a></li>
+  <li><a href="#Expert" data-rl-target="Expert"><span class="rl-toc-label">Expert (150-⁠205)</span></a></li>
+  <li><a href="#leatherworking-specializations" data-rl-target="leatherworking-specializations"><span class="rl-toc-label">Specializations</span></a></li>
+  <li><a href="#Artisan" data-rl-target="Artisan"><span class="rl-toc-label">Artisan (205-⁠300)</span></a></li>
+</ol>
+</nav></div>
+  <p class="rl-label rl-text">Professions</p>
+  <ul class="rl-list">
+    <li>
+  <a class="rl-row" href="/forever/alchemy-leveling-guide" title="Alchemy"><img src="/images/icons/professions/alchemy-m.png" width="20" height="20" alt=""><span class="rl-text">Alchemy</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/blacksmithing-leveling-guide" title="Blacksmithing"><img src="/images/icons/professions/blacksmithing-m.png" width="20" height="20" alt=""><span class="rl-text">Blacksmithing</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/enchanting-leveling-guide" title="Enchanting"><img src="/images/icons/professions/enchanting-m.png" width="20" height="20" alt=""><span class="rl-text">Enchanting</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/engineering-leveling-guide" title="Engineering"><img src="/images/icons/professions/engineering-m.png" width="20" height="20" alt=""><span class="rl-text">Engineering</span></a></li>
+    <li>
+  <a class="rl-row is-active" href="/forever/leatherworking-leveling-guide" title="Leatherworking" aria-current="page"><img src="/images/icons/professions/leatherworking-m.png" width="20" height="20" alt=""><span class="rl-text">Leatherworking</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/tailoring-leveling-guide" title="Tailoring"><img src="/images/icons/professions/tailoring-m.png" width="20" height="20" alt=""><span class="rl-text">Tailoring</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/mining-leveling-guide" title="Mining"><img src="/images/icons/professions/mining-m.png" width="20" height="20" alt=""><span class="rl-text">Mining</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/herbalism-leveling-guide" title="Herbalism"><img src="/images/icons/professions/herbalism-m.png" width="20" height="20" alt=""><span class="rl-text">Herbalism</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/skinning-leveling-guide" title="Skinning"><img src="/images/icons/professions/skinning-m.png" width="20" height="20" alt=""><span class="rl-text">Skinning</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/fishing-and-cooking-leveling-guide" title="Fishing+Cooking"><img src="/images/icons/professions/fishing_n_cooking-m.png" width="20" height="20" alt=""><span class="rl-text">Fishing+Cooking</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/cooking-leveling-guide" title="Cooking"><img src="/images/icons/professions/cooking-m.png" width="20" height="20" alt=""><span class="rl-text">Cooking</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/first-aid-leveling-guide" title="First Aid"><img src="/images/icons/professions/first-aid-m.png" width="20" height="20" alt=""><span class="rl-text">First Aid</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/fishing-leveling-guide" title="Fishing"><img src="/images/icons/professions/fishing-m.png" width="20" height="20" alt=""><span class="rl-text">Fishing</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/lockpicking-leveling-guide" title="Lockpicking"><img src="/images/icons/professions/lockpicking-m.png" width="20" height="20" alt=""><span class="rl-text">Lockpicking</span></a></li>
+  </ul>
+  <p class="rl-label rl-text">Guides</p>
+  <ul class="rl-list rl-list-extra">
+    <li>
+  <a class="rl-row" href="/forever/camping-guide" title="Camping"><img src="/images/icons/items/inv_camelot_camping_welcomingcampfire.webp" width="20" height="20" alt=""><span class="rl-text">Camping</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/merchants-favor-durotar-supply-azeroth-commerce" title="Merchant&#39;s Favor and Reputation"><img src="/images/icons/items/racial_dwarf_findtreasure.webp" width="20" height="20" alt=""><span class="rl-text">Merchant&#39;s Favor and Reputation</span></a></li>
+  </ul>
+  </div>
+</div>
+</aside>
+<div class="rl-scrim" data-rl-scrim></div>
+
+ 
+    <div class="wrapper">
+        
+
+<div class="grid-layout grid--rail">
+  <aside class="rl-tocol"><nav class="rl-toc" aria-label="On this page" data-nav-area="contents">
+  <p class="rl-label">On this page</p>
+  <ol class="rl-toc-list">
+  <li><a href="#shopping-list" data-rl-target="shopping-list"><span class="rl-toc-label">Shopping List</span></a></li>
+  <li><a href="#forever-leatherworking-trainers" data-rl-target="forever-leatherworking-trainers"><span class="rl-toc-label">Leatherworking Trainers</span></a></li>
+  <li><a href="#Apprentice" data-rl-target="Apprentice"><span class="rl-toc-label">Apprentice (1-⁠70)</span></a></li>
+  <li><a href="#Journeyman" data-rl-target="Journeyman"><span class="rl-toc-label">Journeyman (70-⁠150)</span></a></li>
+  <li><a href="#Expert" data-rl-target="Expert"><span class="rl-toc-label">Expert (150-⁠205)</span></a></li>
+  <li><a href="#leatherworking-specializations" data-rl-target="leatherworking-specializations"><span class="rl-toc-label">Specializations</span></a></li>
+  <li><a href="#Artisan" data-rl-target="Artisan"><span class="rl-toc-label">Artisan (205-⁠300)</span></a></li>
+</ol>
+</nav></aside>
+
+ 
+        <main class="content" data-pagefind-body>
+            
+  
+  <h1 data-pagefind-weight="10" data-pagefind-meta="guide_title">WoW Forever Leatherworking Leveling Guide 1-300</h1>
+  <article data-steps-version="13">
+    <p><a name="top"></a><img align="left" height="64" src="/images/icons/professions/leatherworking.png" style="margin-right: 8px;" width="64">This WoW Forever Leatherworking leveling guide will show you the fastest and cheapest way to level your Leatherworking skill from 1 to 300. You will also find every trainer location and where to train Leatherworking past 75, 150 and 225.</p>
+<p>Below you will find the full shopping list, the Leatherworking trainers by starting zone and capital city, and the cheapest recipes for every skill range from Apprentice to Artisan. Leatherworking is best combined with Skinning because leather is most of the cost, but you can also buy everything in the guide from the Auction House. Check out my <a href="/forever/skinning-leveling-guide">WoW Forever Skinning leveling guide</a> if you want to level Skinning too.</p>
+<h2 class="gtitle" id="shopping-list">Shopping List</h2>
+<p>These numbers are estimates. Once a recipe turns yellow you won't get a skill point from every craft, so you might need a few more or a few less.</p>
+<h3 id="working-overtime" data-group="shopping-list">Working Overtime Legacy Perk</h3>
+<p><b>If you have this perk, you can follow this guide as it is.</b> I checked what the perk changes, and the cheapest recipes stay the same. You will just need fewer crafts in the yellow and green steps, because you get skill points more often. Before 225 the difference is small. After 225 it adds up, so buy the materials for those steps in smaller batches and stop when you reach the next step.</p>
+<div class="shop-lists">
+<div>
+<h3 id="shopping-list-1-150" data-group="shopping-list">1-150</h3>
+<table class="shop-table">
+	<thead>
+		<tr>
+			<th></th>
+			<th>Material</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>105x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2934"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_pelt_bear_ruin_05.jpg">Ruined Leather Scraps</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>247x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2318"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_leatherscrap_03.jpg">Light Leather</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>10x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=783"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_pelt_wolf_ruin_02.jpg">Light Hide</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>152x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2319"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_leatherscrap_05.jpg">Medium Leather</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>20x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=4232"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_pelt_boar_ruin_02.jpg">Medium Hide</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>25x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=4235"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_pelt_wolf_ruin_03.jpg">Heavy Hide</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>105x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=4289"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_dust_02.jpg">Salt</a> (vendor)</td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>124x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2320"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_linen_03.jpg">Coarse Thread</a> (vendor)</td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>72x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2321"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_wool_02.jpg">Fine Thread</a> (vendor)</td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>20x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=4340"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_drink_10.jpg">Gray Dye</a> (vendor)</td>
+		</tr>
+	</tbody>
+</table>
+</div>
+<div>
+<h3 id="shopping-list-150-225" data-group="shopping-list">150-225</h3>
+<table class="shop-table">
+	<thead>
+		<tr>
+			<th></th>
+			<th>Material</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>292x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=4234"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_leatherscrap_07.jpg">Heavy Leather</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>10x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=7071"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_armorkit_12.jpg">Iron Buckle</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>390x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=4304"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_leatherscrap_08.jpg">Thick Leather</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>50x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2321"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_wool_02.jpg">Fine Thread</a> (vendor)</td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>134x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=4291"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_silk_02.jpg">Silken Thread</a> (vendor)</td>
+		</tr>
+	</tbody>
+</table>
+</div>
+</div>
+<div class="shop-lists">
+<div>
+<h3 id="shopping-list-225-265" data-group="shopping-list">225-265</h3>
+<table class="shop-table">
+	<thead>
+		<tr>
+			<th></th>
+			<th>Material</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>224x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=4304"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_leatherscrap_08.jpg">Thick Leather</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>64x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=4291"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_silk_02.jpg">Silken Thread</a> (vendor)</td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>288x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=8170"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_leatherscrap_02.jpg">Rugged Leather</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>36x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2325"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_63.jpg">Black Dye</a> (vendor)</td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>36x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=14341"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_shadow_antimagicshell.jpg">Rune Thread</a> (vendor)</td>
+		</tr>
+	</tbody>
+</table>
+</div>
+<div>
+<h3 id="shopping-list-265-300" data-group="shopping-list">265-300</h3>
+<p><b>This step has a few alternatives, so there is no list for it.</b> You will need 410 to 686 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=8170"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_leatherscrap_02.jpg">Rugged Leather</a> and 50 to 490 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=14047"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_purplefire_01.jpg">Runecloth</a> for it, depending on which recipe you pick. I recommend buying these when you get there.</p>
+</div>
+</div>
+<h3 id="patterns-to-buy" data-group="shopping-list">Patterns to Buy</h3>
+<p>You can buy each pattern when you get to its step. If you want to buy them all at once, these are the patterns in this guide:</p>
+<div class="table-container wrap">
+<table>
+	<thead>
+		<tr>
+			<th>Patterns</th>
+			<th>Cost</th>
+			<th>Sold by</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=5973"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_03.jpg">Pattern: Barbaric Leggings</a> (145) - (Binds when picked up)<br>Only if you don't have Heavy Hides</td>
+			<td><span class="silvermoney">6</span>&nbsp;<span class="coppermoney">50</span></td>
+			<td>Thousand Needles: <a href="/forever/npc/jandia"><img  src="/images/icons/horde.png" width="15" height="15">Jandia</a><br>Ashenvale: <a href="/forever/npc/lardan"><img  src="/images/icons/alliance.png" width="15" height="15">Lardan</a></td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=15725"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_03.jpg">Pattern: Wicked Leather Gauntlets</a> (235) - (Binds when picked up)</td>
+			<td><span class="goldmoney">1</span>&nbsp;<span class="silvermoney">20</span></td>
+			<td>Tirisfal Glades: <a href="/forever/npc/werg-thickblade"><img  src="/images/icons/horde.png" width="15" height="15">Werg Thickblade</a><br>Western Plaguelands: <a href="/forever/npc/leonard-porter"><img  src="/images/icons/alliance.png" width="15" height="15">Leonard Porter</a></td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=15756"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_03.jpg">Pattern: Runic Leather Headband</a> (265) - (Binds when picked up)</td>
+			<td><span class="goldmoney">2</span>&nbsp;<span class="silvermoney">20</span></td>
+			<td>Eastern Plaguelands: <a href="/forever/npc/jase-farlane">Jase Farlane</a></td>
+		</tr>
+	</tbody>
+</table>
+</div>
+<h2 id="forever-leatherworking-trainers" class="gtitle">Leatherworking Trainer Locations</h2>
+<p>Apprentice Leatherworking has no level requirement in Forever, so you can learn it on a fresh character.</p>
+<p>Every capital city has a trainer. You can also ask a guard, then it will be marked with a red flag on your map.</p>
+<p>Not every zone has a trainer, the table shows the closest one.</p>
+<div class="tab-container tabs-thin">
+	<div class="tabs">
+		<button class="tab-button is-horde active" data-tab="horde-tab"><img  src="/images/icons/horde-m.png" style="margin-right: 8px;" width="20" height="20">Horde</button>
+		<button class="tab-button is-alliance" data-tab="alliance-tab"><img  src="/images/icons/alliance-m.png" style="margin: 0px 8px;" width="20" height="20">Alliance</button>
+	</div>
+		<div class="tab-content is-horde active" id="horde-tab" role="tabpanel">
+	<div class="table-container wrap">
+	<table>
+		<thead>
+	        <tr>
+	            <th>Zone</th>
+	            <th>Trainer</th>
+	        </tr>
+	    </thead>
+		<tbody>
+		<tr>
+	            <td>Orgrimmar</td>
+	            <td><a href="/forever/npc/kamari"><img  src="/images/icons/horde.png" width="15" height="15">Kamari</a></td>
+	        </tr>
+		<tr>
+	            <td>Undercity</td>
+	            <td><a href="/forever/npc/dan-golthas"><img  src="/images/icons/horde.png" width="15" height="15">Dan Golthas</a></td>
+	        </tr>
+		<tr>
+	            <td>Thunder Bluff</td>
+	            <td><a href="/forever/npc/mak"><img  src="/images/icons/horde.png" width="15" height="15">Mak</a></td>
+	        </tr>
+		<tr>
+	            <td>Durotar</td>
+	            <td>There is no Leatherworking trainer in Durotar, go to <a href="/forever/npc/kamari"><img  src="/images/icons/horde.png" width="15" height="15">Kamari</a> in the Drag in Orgrimmar</td>
+	        </tr>
+		<tr>
+	            <td>Mulgore</td>
+	            <td><a href="/forever/npc/chaw-stronghide"><img  src="/images/icons/horde.png" width="15" height="15">Chaw Stronghide</a> in Bloodhoof Village</td>
+	        </tr>
+		<tr>
+	            <td>Tirisfal Glades</td>
+	            <td><a href="/forever/npc/shelene-rhobart"><img  src="/images/icons/horde.png" width="15" height="15">Shelene Rhobart</a> at the road junction southeast of Brill</td>
+	        </tr>
+		<tr>
+	            <td>Zephras Isle</td>
+	            <td><a href="/forever/npc/emerii-tallgust">Emerii Tallgust</a> in Valanaar, <a href="/forever/npc/indari-sunseam">Indari Sunseam</a> in Shen'dar Village</td>
+	        </tr>
+		</tbody>
+	</table>
+	</div>
+	</div>
+	<div class="tab-content is-alliance" id="alliance-tab" role="tabpanel">
+	<div class="table-container wrap">
+	<table>
+		<thead>
+	        <tr>
+	            <th>Zone</th>
+	            <th>Trainer</th>
+	        </tr>
+	    </thead>
+		<tbody>
+		<tr>
+	            <td>Stormwind City</td>
+	            <td><a href="/forever/npc/randal-worth"><img  src="/images/icons/alliance.png" width="15" height="15">Randal Worth</a></td>
+	        </tr>
+		<tr>
+	            <td>Ironforge</td>
+	            <td><a href="/forever/npc/gretta-finespindle"><img  src="/images/icons/alliance.png" width="15" height="15">Gretta Finespindle</a></td>
+	        </tr>
+		<tr>
+	            <td>Darnassus</td>
+	            <td><a href="/forever/npc/darianna"><img  src="/images/icons/alliance.png" width="15" height="15">Darianna</a></td>
+	        </tr>
+		<tr>
+	            <td>Elwynn Forest</td>
+	            <td><a href="/forever/npc/adele-fielder"><img  src="/images/icons/alliance.png" width="15" height="15">Adele Fielder</a> in the small house by Crystal Lake, northeast of Goldshire</td>
+	        </tr>
+		<tr>
+	            <td>Dun Morogh</td>
+	            <td>There is no Leatherworking trainer in Dun Morogh, go to <a href="/forever/npc/gretta-finespindle"><img  src="/images/icons/alliance.png" width="15" height="15">Gretta Finespindle</a> at the Great Forge in Ironforge</td>
+	        </tr>
+		<tr>
+	            <td>Teldrassil</td>
+	            <td><a href="/forever/npc/nadyia-maneweaver"><img  src="/images/icons/alliance.png" width="15" height="15">Nadyia Maneweaver</a> in the small house near the road to Darnassus</td>
+	        </tr>
+		<tr>
+	            <td>Zephras Isle</td>
+	            <td><a href="/forever/npc/emerii-tallgust">Emerii Tallgust</a> in Valanaar, <a href="/forever/npc/indari-sunseam">Indari Sunseam</a> in Shen'dar Village</td>
+	        </tr>
+		</tbody>
+	</table>
+	</div>
+	</div>
+</div>
+<p>You can find every Leatherworking trainer for Horde and Alliance on my <a href="/forever/leatherworking-trainers">WoW Forever Leatherworking Trainers</a> page.</p>
+<h2 id="Apprentice" class="gtitle">Apprentice Leatherworking (1-70)</h2>
+<h3 id="vendor-materials" data-group="Apprentice">Vendor Materials</h3>
+<p>You can buy the threads, dyes, and salt from the Leatherworking Supply vendor near your trainer. There is none next to the trainers in Elwynn Forest and Tirisfal Glades. You can buy the Salt and Coarse Thread a short walk away, in <b>Goldshire</b> from <a href="/forever/npc/tharynn-bouden"><img  src="/images/icons/alliance.png" width="15" height="15">Tharynn Bouden</a> or in <b>Brill</b> from <a href="/forever/npc/abigail-shiel"><img  src="/images/icons/horde.png" width="15" height="15">Abigail Shiel</a>.</p>
+<div class="route-step">
+<div class="route-range">1-30</div>
+<p>35x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=2881"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_leatherscrap_03.jpg">Light Leather</a> - 105 Ruined Leather Scraps</p>
+</div>
+<div class="route-step">
+<div class="route-range">30-40</div>
+<p>10x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3816"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_pelt_wolf_01.jpg">Cured Light Hide</a> - 10 Light Hide, 10 Salt</p>
+<p>Keep the hides, you will need all 10 for the Embossed Leather Pants at 70.</p>
+<p><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=4289"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_dust_02.jpg">Salt</a> is sold by vendors (see Vendor Materials above).</p>
+<p>There is not much difference in price between hides and leather here, so you can just use what you have. The hides usually end up a bit cheaper when you buy everything.</p>
+<h4>Alternative recipe</h4>
+<p>If you farm your own leather and don't have 10 Light Hides, make these instead:</p>
+<p>14x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=2152"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_armorkit_17.jpg">Light Armor Kit</a> - 14 Light Leather</p>
+</div>
+<div class="route-step">
+<div class="route-range">40-70</div>
+<p>30x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=3756"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_gauntlets_05.jpg">Embossed Leather Gloves</a> - 90 Light Leather, 60 Coarse Thread</p>
+</div>
+<h2 id="Journeyman" class="gtitle">Journeyman Leatherworking (70-150)</h2>
+<p>The trainer you started with only teaches recipes up to 50, so visit one of these trainers. They also teach Journeyman Leatherworking, which you need to train past 75. You can learn it from level 10, and it costs 5 silver.</p>
+<div class="column-2">
+<div>
+<p><b>Horde trainers:</b></p>
+<ul>
+	<li>Orgrimmar: <a href="/forever/npc/karolek"><img  src="/images/icons/horde.png" width="15" height="15">Karolek</a></li>
+	<li>Undercity: <a href="/forever/npc/arthur-moore"><img  src="/images/icons/horde.png" width="15" height="15">Arthur Moore</a></li>
+	<li>Thunder Bluff: <a href="/forever/npc/tarn"><img  src="/images/icons/horde.png" width="15" height="15">Tarn</a></li>
+	<li>Zephras Isle: <a href="/forever/npc/emerii-tallgust">Emerii Tallgust</a></li>
+</ul>
+</div>
+<div>
+<p><b>Alliance trainers:</b></p>
+<ul>
+	<li>Stormwind City: <a href="/forever/npc/simon-tanner"><img  src="/images/icons/alliance.png" width="15" height="15">Simon Tanner</a></li>
+	<li>Ironforge: <a href="/forever/npc/fimble-finespindle"><img  src="/images/icons/alliance.png" width="15" height="15">Fimble Finespindle</a></li>
+	<li>Darnassus: <a href="/forever/npc/faldron"><img  src="/images/icons/alliance.png" width="15" height="15">Faldron</a></li>
+	<li>Zephras Isle: <a href="/forever/npc/emerii-tallgust">Emerii Tallgust</a></li>
+</ul>
+</div>
+</div>
+<div class="route-step">
+<div class="route-range">70-80</div>
+<p>10x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=3759"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_pants_02.jpg">Embossed Leather Pants</a> - 10 Cured Light Hide, 60 Light Leather, 20 Coarse Thread</p>
+<p><b>Learn Journeyman Leatherworking from the trainers above before you make these.</b> They take you to 80, but you won't get any skill points above 75 until you learn it, so don't go AFK while crafting.</p>
+<p>I recommend these over the gloves because a vendor pays more for them, so they end up cheaper.</p>
+<h4>Alternative recipe</h4>
+<p>If you don't have the hides, make these instead:</p>
+<p>14x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=3756"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_gauntlets_05.jpg">Embossed Leather Gloves</a> - 42 Light Leather, 28 Coarse Thread</p>
+</div>
+<div class="route-step">
+<div class="route-range">80-95</div>
+<p>20x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3817"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_pelt_bear_02.jpg">Cured Medium Hide</a> - 20 Medium Hide, 20 Salt</p>
+<p>Keep all 20 Cured Medium Hides for the Dark Leather Belts at 105.</p>
+<p>The hides are really worth it here. Without them you will need around 260 Medium Leather and 110 Light Leather more until 125.</p>
+<h4>Alternative recipe</h4>
+<p>If you can't get Medium Hides or they are expensive, you can make these instead:</p>
+<p>19x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=3763"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_belt_04.jpg">Fine Leather Belt</a> - 114 Light Leather, 38 Coarse Thread</p>
+</div>
+<div class="route-step">
+<div class="route-range">95-105</div>
+<p>22x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=3763"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_belt_04.jpg">Fine Leather Belt</a> - 132 Light Leather, 44 Coarse Thread</p>
+<p>Keep 20 of the belts for the Dark Leather Belts at 105.</p>
+</div>
+<div class="route-step">
+<div class="route-range">105-125</div>
+<p>20x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=3766"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_belt_03.jpg">Dark Leather Belt</a> - 20 Fine Leather Belt, 20 Cured Medium Hide, 40 Fine Thread, 20 Gray Dye</p>
+<h4>Alternative recipes</h4>
+<p>If you don't have the hides, make Dark Leather Pants until 120 and Hillman's Leather Gloves until 125 instead:</p>
+<p>16x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=7135"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_pants_09.jpg">Dark Leather Pants</a> - 192 Medium Leather, 16 Gray Dye, 16 Fine Thread</p>
+<p>5x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=3764"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_gauntlets_05.jpg">Hillman's Leather Gloves</a> - 70 Medium Leather, 20 Fine Thread</p>
+</div>
+<div class="route-step">
+<div class="route-range">125-130</div>
+<p>8x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=20649"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_leatherscrap_07.jpg">Heavy Leather</a> - 40 Medium Leather</p>
+<p>Keep these, you will need them later.</p>
+</div>
+<div class="route-step">
+<div class="route-range">130-143</div>
+<p>25x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=3818"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_pelt_wolf_02.jpg">Cured Heavy Hide</a> - 25 Heavy Hide, 75 Salt</p>
+<p>Keep the Cured Heavy Hides, you will need 15 for the Barbaric Shoulders at 150 and 10 for the Guardian Gloves at 165.</p>
+<p>You can save a lot of leather with the hides, around 180 Medium Leather and 130 Heavy Leather until 175.</p>
+<h4>Alternative recipe</h4>
+<p>If Heavy Hides are hard to get or cost more than that leather, skip them and make Hillman's Leather Gloves from 130 to 150 instead:</p>
+<p>21x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=3764"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_gauntlets_05.jpg">Hillman's Leather Gloves</a> - 294 Medium Leather, 84 Fine Thread</p>
+</div>
+<div class="route-step">
+<div class="route-range">143-150</div>
+<p>8x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=3764"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_gauntlets_05.jpg">Hillman's Leather Gloves</a> - 112 Medium Leather, 32 Fine Thread</p>
+<p>You could also level with <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=1255096"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_armorkit_16.jpg">Mystic Heavy Armor Kits</a> or <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=1255095"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_armorkit_16.jpg">Forceful Heavy Armor Kits</a> from here to 155. They cost more to make than the gloves and you can't sell them to a vendor, so they are only worth it if they sell on the Auction House. Try making a few first, and if they sell, keep leveling with them.</p>
+<p><a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=252811"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_06.jpg">Pattern: Mystic Heavy Armor Kit</a> and <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=252812"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_06.jpg">Pattern: Forceful Heavy Armor Kit</a> are sold by <a href="/forever/npc/mahu"><img  src="/images/icons/horde.png" width="15" height="15">Mahu</a> in Thunder Bluff and <a href="/forever/npc/saenorion"><img  src="/images/icons/alliance.png" width="15" height="15">Saenorion</a> in Darnassus.</p>
+</div>
+<h2 id="Expert" class="gtitle">Expert Leatherworking (150-205)</h2>
+<h3 id="expert-trainers" data-group="Expert">Expert Trainers</h3>
+<p><b>The trainers you learned Journeyman Leatherworking from don't teach the recipes below</b>, so you need the Expert trainers. They also teach Expert Leatherworking, which you need to train past 150. You can learn it from level 20, and it costs 50 silver.</p>
+<ul>
+	<li><a href="/forever/npc/una"><img  src="/images/icons/horde.png" width="15" height="15">Una</a> in Thunder Bluff</li>
+	<li><a href="/forever/npc/telonis"><img  src="/images/icons/alliance.png" width="15" height="15">Telonis</a> in Darnassus</li>
+</ul>
+<div class="route-step">
+<div class="route-range">150-165</div>
+<p>15x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=7151"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_shoulder_08.jpg">Barbaric Shoulders</a> - 120 Heavy Leather, 15 Cured Heavy Hide, 30 Fine Thread</p>
+<h4>Alternative recipe</h4>
+<p>If you don't have the hides, buy the <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=5973"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_03.jpg">Pattern: Barbaric Leggings</a> from <a href="/forever/npc/jandia"><img  src="/images/icons/horde.png" width="15" height="15">Jandia</a> in Freewind Post or <a href="/forever/npc/lardan"><img  src="/images/icons/alliance.png" width="15" height="15">Lardan</a> in Astranaar and make these instead. Buy the Moss Agate on the Auction House.</p>
+<p>15x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=7149"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_pants_12.jpg">Barbaric Leggings</a> - 150 Heavy Leather, 15 Moss Agate, 30 Fine Thread</p>
+</div>
+<div class="route-step">
+<div class="route-range">165-175</div>
+<p>10x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=7156"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_gauntlets_05.jpg">Guardian Gloves</a> - 40 Heavy Leather, 10 Cured Heavy Hide, 10 Silken Thread</p>
+<p>They stay orange until 185, so if you have more Cured Heavy Hides, keep making them until 185 and skip the Barbaric Harness.</p>
+<h4>Alternative recipe</h4>
+<p>If you don't have the hides, start the Barbaric Harness at 165 instead:</p>
+<p>10x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=6661"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_chest_leather_04.jpg">Barbaric Harness</a> - 140 Heavy Leather, 20 Fine Thread, 10 Iron Buckle</p>
+</div>
+<div class="route-step">
+<div class="route-range">175-185</div>
+<p>10x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=6661"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_chest_leather_04.jpg">Barbaric Harness</a> - 140 Heavy Leather, 20 Fine Thread, 10 Iron Buckle</p>
+<p>Blacksmiths make the Iron Buckles, buy them on the Auction House.</p>
+<h4>Alternative recipe</h4>
+<p>If there are no Iron Buckles on your Auction House, make these instead:</p>
+<p>10x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=10487"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_armorkit_07.jpg">Thick Armor Kit</a> - 50 Thick Leather, 10 Silken Thread</p>
+<p>They stay orange until 195, but I recommend the Nightscape Headbands from 185, because a vendor pays more for them, so they end up cheaper.</p>
+</div>
+<div class="route-step">
+<div class="route-range">185-205</div>
+<p>22x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=10507"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_belt_24.jpg">Nightscape Headband</a> - 110 Thick Leather, 44 Silken Thread</p>
+</div>
+<h2 class="gtitle" id="leatherworking-specializations">Leatherworking Specializations</h2>
+<p>Once you reach <b>Leatherworking 225</b> and <b>level 40</b>, you can choose one of the three Leatherworking specializations: Dragonscale, Elemental, or Tribal. Each specialization gives access to a specific set of patterns.</p>
+<ul>
+	<li>Dragonscale - Mail-type gear</li>
+	<li>Elemental - elemental resistance and Leather-type agility gear</li>
+	<li>Tribal - Leather-type intellect &amp; agility gear and the Devilsaur Armor set</li>
+</ul>
+<p>For information on how to become a Dragonscale, Elemental, or Tribal Leatherworker, please see my separate guides:</p>
+<p class="text-align-center"><a class="gblock" href="/forever/dragonscale-leatherworking"><img  src="/images/icons/items/inv_misc_monsterscales_03.webp" width="56" height="56"> Dragonscale</a><a class="gblock" href="/forever/elemental-leatherworking"><img  src="/images/icons/items/spell_fire_volcano.webp" width="56" height="56"> Elemental</a><a class="gblock" href="/forever/tribal-leatherworking"><img  src="/images/icons/items/spell_nature_nullward.webp" width="56" height="56"> Tribal</a></p>
+<h2 id="Artisan" class="gtitle">Artisan Leatherworking (205-300)</h2>
+<h3 id="artisan-trainers" data-group="Artisan">Artisan Trainers</h3>
+<p>The trainers you learned Expert Leatherworking from don't teach the recipes below, so you need the Artisan trainers. They also teach Artisan Leatherworking, which you need to train past 225. You can learn it from level 35, and it costs 5 gold.</p>
+<ul>
+	<li><a href="/forever/npc/hahrana-ironhide"><img  src="/images/icons/horde.png" width="15" height="15">Hahrana Ironhide</a> in Camp Mojache, Feralas</li>
+	<li><a href="/forever/npc/drakk-stonehand"><img  src="/images/icons/alliance.png" width="15" height="15">Drakk Stonehand</a> in Aerie Peak, The Hinterlands</li>
+</ul>
+<p>You will also need two patterns for this part, <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=15725"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_03.jpg">Pattern: Wicked Leather Gauntlets</a> at 235 and <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=15756"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_03.jpg">Pattern: Runic Leather Headband</a> at 265. You can buy both before you reach those steps, the vendors are in the <a href="#patterns-to-buy">Patterns to Buy</a> table.</p>
+<div class="route-step">
+<div class="route-range">205-235</div>
+<p>36x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=10548"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_pants_11.jpg">Nightscape Pants</a> - 504 Thick Leather, 144 Silken Thread</p>
+<p><b>The Expert trainers in Thunder Bluff and Darnassus don't teach this recipe</b>, you can only learn it from the two trainers above.</p>
+<p><b>Learn Artisan Leatherworking before you make these.</b> They take you to 235, but you won't get any skill points above 225 until you learn it, so don't go AFK while crafting.</p>
+<p>I recommend these over the Nightscape Boots because they sell for more to a vendor, so they end up cheaper.</p>
+</div>
+<div class="route-step">
+<div class="route-range">235-265</div>
+<p>36x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=19049"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_gauntlets_31.jpg">Wicked Leather Gauntlets</a> - 288 Rugged Leather, 36 Black Dye, 36 Rune Thread</p>
+<p>The pattern is sold by <a href="/forever/npc/werg-thickblade"><img  src="/images/icons/horde.png" width="15" height="15">Werg Thickblade</a> in Tirisfal Glades and <a href="/forever/npc/leonard-porter"><img  src="/images/icons/alliance.png" width="15" height="15">Leonard Porter</a> in Western Plaguelands.</p>
+<h4>Other patterns</h4>
+<p>These patterns are cheaper to level with than the gauntlets. They use about the same leather, but a vendor pays more for them. If you have one, make its row instead. The ones at the top save the most, so if you have more than one, make the one nearest the top.</p>
+<div class="table-container wrap">
+<table>
+	<thead>
+		<tr>
+			<th>Pattern</th>
+			<th>Make</th>
+			<th>Total</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=252865"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_06.jpg">Pattern: Tooled Leather Boots</a></td>
+			<td>235-240: 5x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=19049"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_gauntlets_31.jpg">Wicked Leather Gauntlets</a><br>240-265: 27x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=1255042"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_boots_chain_06.jpg">Tooled Leather Boots</a></td>
+			<td><ul class="nostyle">
+				<li>256 Rugged Leather</li>
+				<li>27 Orange Dye</li>
+				<li>5 Black Dye</li>
+				<li>32 Rune Thread</li>
+			</ul>
+			</td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=252859"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_06.jpg">Pattern: Blue Suede Shoes</a></td>
+			<td>36x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=1255048"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_boots_leather_12.jpg">Blue Suede Shoes</a></td>
+			<td><ul class="nostyle">
+				<li>288 Rugged Leather</li>
+				<li>36 Blue Dye</li>
+				<li>36 Rune Thread</li>
+			</ul>
+			</td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=15744"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_06.jpg">Pattern: Wicked Leather Headband</a></td>
+			<td>235-255: 20x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=19049"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_gauntlets_31.jpg">Wicked Leather Gauntlets</a><br>255-265: 10x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=19071"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_13.jpg">Wicked Leather Headband</a></td>
+			<td><ul class="nostyle">
+				<li>280 Rugged Leather</li>
+				<li>30 Black Dye</li>
+				<li>30 Rune Thread</li>
+			</ul>
+			</td>
+		</tr>
+	</tbody>
+</table>
+</div>
+</div>
+<div class="route-step">
+<div class="route-range">265-300</div>
+<p>49x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=19082"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_11.jpg">Runic Leather Headband</a> - 686 Rugged Leather, 490 Runecloth, 49 Rune Thread</p>
+<p>These are yellow from 285 and green from 295, so if you don't reach 300, make a few more.</p>
+<p>The pattern is sold by <a href="/forever/npc/jase-farlane">Jase Farlane</a> at Light's Hope Chapel in Eastern Plaguelands.</p>
+<h4>Other patterns</h4>
+<p>These patterns are cheaper to level with than the Runic Leather Headbands. If you have one, make its row instead. The ones at the top save the most, so if you have more than one, make the one nearest the top. Some are rare on the Auction House, and on some rulesets you won't find them at all.</p>
+<div class="table-container wrap">
+<table>
+	<thead>
+		<tr>
+			<th>Pattern</th>
+			<th>Make</th>
+			<th>Total</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=252888"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_06.jpg">Pattern: Blue Suede Bracers</a></td>
+			<td>265-275: 10x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=19082"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_11.jpg">Runic Leather Headband</a><br>275-300: 27x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=1255019"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_bracer_22a.jpg">Blue Suede Bracers</a></td>
+			<td><ul class="nostyle">
+				<li>410 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=8170"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_leatherscrap_02.jpg">Rugged Leather</a></li>
+				<li>100 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=14047"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_purplefire_01.jpg">Runecloth</a></li>
+				<li>27 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=6260"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_15.jpg">Blue Dye</a></li>
+				<li>37 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=14341"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_shadow_antimagicshell.jpg">Rune Thread</a></li>
+			</ul>
+			</td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=252885"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_06.jpg">Pattern: Tooled Leather Bracers</a></td>
+			<td>265-270: 5x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=19082"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_11.jpg">Runic Leather Headband</a><br>270-300: 36x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=1255022"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_bracer_23b.jpg">Tooled Leather Bracers</a></td>
+			<td><ul class="nostyle">
+				<li>430 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=8170"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_leatherscrap_02.jpg">Rugged Leather</a></li>
+				<li>50 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=14047"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_purplefire_01.jpg">Runecloth</a></li>
+				<li>36 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=6261"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_35.jpg">Orange Dye</a></li>
+				<li>41 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=14341"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_shadow_antimagicshell.jpg">Rune Thread</a></li>
+			</ul>
+			</td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=252881"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_06.jpg">Pattern: Blue Suede Shoulders</a></td>
+			<td>265-290: 31x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=1255026"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_shoulder_25.jpg">Blue Suede Shoulders</a><br>290-300: 27x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=19082"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_11.jpg">Runic Leather Headband</a></td>
+			<td><ul class="nostyle">
+				<li>688 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=8170"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_leatherscrap_02.jpg">Rugged Leather</a></li>
+				<li>270 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=14047"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_purplefire_01.jpg">Runecloth</a></li>
+				<li>62 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=6260"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_15.jpg">Blue Dye</a></li>
+				<li>58 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=14341"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_shadow_antimagicshell.jpg">Rune Thread</a></li>
+			</ul>
+			</td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=15768"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_06.jpg">Pattern: Wicked Leather Belt</a></td>
+			<td>265-295: 36x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=19082"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_11.jpg">Runic Leather Headband</a><br>295-300: 7x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=19092"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_belt_03.jpg">Wicked Leather Belt</a></td>
+			<td><ul class="nostyle">
+				<li>602 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=8170"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_leatherscrap_02.jpg">Rugged Leather</a></li>
+				<li>360 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=14047"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_purplefire_01.jpg">Runecloth</a></li>
+				<li>14 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2325"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_63.jpg">Black Dye</a></li>
+				<li>50 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=14341"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_shadow_antimagicshell.jpg">Rune Thread</a></li>
+			</ul>
+			</td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=15744"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_06.jpg">Pattern: Wicked Leather Headband</a></td>
+			<td>265-275: 10x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=19071"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_13.jpg">Wicked Leather Headband</a><br>275-300: 39x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=19082"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_11.jpg">Runic Leather Headband</a></td>
+			<td><ul class="nostyle">
+				<li>666 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=8170"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_leatherscrap_02.jpg">Rugged Leather</a></li>
+				<li>390 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=14047"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_purplefire_01.jpg">Runecloth</a></li>
+				<li>10 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=2325"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_63.jpg">Black Dye</a></li>
+				<li>49 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=14341"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_shadow_antimagicshell.jpg">Rune Thread</a></li>
+			</ul>
+			</td>
+		</tr>
+	</tbody>
+</table>
+</div>
+<h4>Blue Suede Hat</h4>
+<p>The Blue Suede Hat needs a Sewing Machine, and <b>someone with Leatherworking 300</b> has to place it for you. You can't place a <a href="/forever/sewing-machine">Sewing Machine</a> yourself before 300, even if you buy one. I'm not sure if this is an oversight by Blizzard, so they might change it.</p>
+<p>If you can use one and have <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=252890"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_06.jpg">Pattern: Blue Suede Hat</a>, make these instead:</p>
+<div class="table-container wrap">
+<table>
+	<thead>
+		<tr>
+			<th>Pattern</th>
+			<th>Make</th>
+			<th>Total</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=252890"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_scroll_06.jpg">Pattern: Blue Suede Hat</a></td>
+			<td>265-280: 15x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=19082"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_bandage_11.jpg">Runic Leather Headband</a><br>280-300: 20x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=1255017"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_helm_armor_buckledhat_b_01_blue.jpg">Blue Suede Hat</a></td>
+			<td><ul class="nostyle">
+				<li>530 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=8170"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_leatherscrap_02.jpg">Rugged Leather</a></li>
+				<li>150 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=14047"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_fabric_purplefire_01.jpg">Runecloth</a></li>
+				<li>80 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=6260"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_15.jpg">Blue Dye</a></li>
+				<li>35 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=14341"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_shadow_antimagicshell.jpg">Rune Thread</a></li>
+			</ul>
+			</td>
+		</tr>
+	</tbody>
+</table>
+</div>
+</div>
+
+    <p class="tell-end" data-pagefind-ignore><span>Congratulations on reaching 300! Spotted a mistake or have an idea for this guide? Let me know!</span><button type="button" class="tell-btn" data-feedback="wrong" data-feedback-source="guide-end"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 8.2v3.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="14" r="1.05" fill="currentColor"/></svg><span>Send feedback</span></button></p>
+  </article>
+
+        </main>
+        <aside class="sidebar-right">
+            <aside class="sticky-ad ad-related">
+                <div class="ad-slot">
+                    <!-- Tag ID: wowprofessions_medrec_right -->
+
+                    <div align="center" data-freestar-ad="__300x250" id="wowprofessions_medrec_right">
+                        <script data-cfasync="false" type="text/javascript">
+                          freestar.config.enabled_slots.push({ placementName: "wowprofessions_medrec_right", slotId: "wowprofessions_medrec_right" });
+                        </script>
+                      </div>
+                </div>
+                <div class="ad-slot second-ad">
+                    <!-- Tag ID: wowprofessions_medrec_right_2 -->
+
+                    <div align="center" data-freestar-ad="__300x250" id="wowprofessions_medrec_right_2">
+                        <script data-cfasync="false" type="text/javascript">
+                          freestar.config.enabled_slots.push({ placementName: "wowprofessions_medrec_right_2", slotId: "wowprofessions_medrec_right_2" });
+                        </script>
+                      </div>                      
+                </div>
+            </aside>
+        </aside>
+    </div>
+    
+    <div class="leaderboard-ad ad-related">
+        <div class="leader-ad-slot">
+            <!-- Tag ID: wowprofessions_leaderboard_btf -->
+            <div align="center" data-freestar-ad="__320x100 __970x90" id="wowprofessions_leaderboard_btf">
+                <script data-cfasync="false" type="text/javascript">
+                  freestar.config.enabled_slots.push({ placementName: "wowprofessions_leaderboard_btf", slotId: "wowprofessions_leaderboard_btf" });
+                </script>
+              </div>
+        </div>
+    </div>
+    
+    <footer>
+  <div class="flex-container" style="justify-content: center; flex-direction: column;">
+    <div class="footer-links"><a href="/news">News</a><a href="/contact">Contact</a><a href="/privacy-policy">Privacy Policy</a><a href="/privacy-policy" class="privacy-settings">Privacy Settings</a><a href="/disclaimer">Disclaimer</a></div><span>&copy; 2026 WoW-Professions.com</span>
+  </div>
+</footer>
+
+<!-- Map Modal -->
+<div id="map-modal" class="map-modal" aria-hidden="true">
+  <div class="map-modal-overlay"></div>
+  <div class="map-modal-container">
+    <div class="map-modal-header">
+      <span id="map-modal-title" class="map-modal-title"></span>
+      <button class="map-modal-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="map-modal-actions">
+      <button id="map-modal-tomtom" class="btn-waypoint">TomTom</button>
+      <button id="map-modal-ingame" class="btn-waypoint">In-Game Pin</button>
+    </div>
+    <div class="map-modal-body">
+      <div class="map-viewport">
+        <div id="map-image-container" class="map-image">
+          <div id="map-pin" class="map-pin" data-pulse></div>
+        </div>
+      </div>
+      <div id="map-screenshot" class="map-screenshot">
+        <img id="map-screenshot-img" src="" alt="">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Image Lightbox -->
+<div id="lightbox" class="lightbox-modal" aria-hidden="true">
+  <div class="lightbox-overlay"></div>
+  <div class="lightbox-container">
+    <div class="lightbox-header">
+      <span id="lightbox-title" class="lightbox-title"></span>
+      <button class="lightbox-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="lightbox-body">
+      <img id="lightbox-image" src="" alt="">
+    </div>
+  </div>
+</div>    
+<!-- Cloudflare Pages Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "7b64878bef804239928fdc05ff3a5600"}'></script><!-- Cloudflare Pages Analytics --></body>
+</html>

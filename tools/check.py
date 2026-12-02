@@ -161,13 +161,17 @@ def check_data(ns):
         counts[table] = n
         expect(n > 0, f"Data {table} is empty")
     items = ns.Items
-    zero_count = 0
+    zero_count = no_out = 0
     for spell, r in ns.Recipes.items():
-        ids = [r.out[1]] + [rg[1] for rg in r.reagents.values()] + list(r["items"].values())
+        ids = ([] if r.noOut else [r.out[1]]) + [rg[1] for rg in r.reagents.values()] + list(r["items"].values())
         for i in ids:
             expect(items[i] is not None, f"Recipes[{spell}] uses item {i}, missing from Data/Items.lua")
         expect(ns.SkillLines[r.skill] is not None, f"Recipes[{spell}] skill line {r.skill} not in SkillLines")
-        if r.out[2] == 0 and r.out[3] == 0:
+        if r.noOut:
+            no_out += 1
+            expect(r.out is None and r.noOut is True and len(r.reagents) > 0,
+                   f"Recipes[{spell}] noOut recipe needs reagents and no out")
+        elif r.out[2] == 0 and r.out[3] == 0:
             zero_count += 1  # DB2 and Wowhead give no count; Planner counts 1 and marks the result "~"
         else:
             expect(r.out[2] >= 1 and r.out[3] >= r.out[2], f"Recipes[{spell}] output count {r.out[2]}-{r.out[3]}")
@@ -184,6 +188,13 @@ def check_data(ns):
     expect(zero_count <= 80, f"{zero_count} recipes have output count 0")
     expect(ns.Recipes[2963].out[2] == 1, "Bolt of Linen Cloth should make 1")
     counts["zero output count"] = zero_count
+    # The Enchant X spells the wow-professions guide levels with make no item (DB2 SpellEffect has no Create Item).
+    guide_enchants = (7418, 7420, 7426, 7428, 7457, 7771, 7793, 7863, 13501, 13637, 13661, 13746, 13815, 13939, 20017)
+    expect(all(ns.Recipes[s] is not None and ns.Recipes[s].noOut for s in guide_enchants),
+           "the guide's Enchant X recipes are missing or have an output")
+    counts["recipes without an item made"] = no_out
+    check_ranks_data(ns, keys, date)
+    check_tools_data(ns, keys, date)
     for i in ns.Vendor.keys():
         expect(items[i] is not None, f"Vendor[{i}] is not in Data/Items.lua")
     # Wowhead Forever pages, tooltips and list sourcemore (wh_item, wh_tt, wh_list).
@@ -235,6 +246,54 @@ def check_data(ns):
     return counts
 
 
+def check_ranks_data(ns, keys, date):
+    """Data/Ranks.lua: four ranks per crafting line, caps 75 x tier, trainer costs from wh_list; Working Overtime
+    +4 % per rank, 5 ranks (DB2 TraitDefinitionEffectPoints curve)."""
+    crafting = (164, 165, 171, 185, 197, 202, 333, 129)
+    for line in crafting:
+        t = ns.Ranks[line]
+        if not expect(t is not None, f"Ranks[{line}] missing"):
+            continue
+        for tier in (1, 2, 3, 4):
+            e = t[tier]
+            if not expect(e is not None and e.cap == 75 * tier and e.tier == tier, f"Ranks[{line}][{tier}]"):
+                continue
+            for part in e.src.split("+"):
+                expect(part in keys, f"Ranks[{line}][{tier}] src {part!r} is not a SOURCES.md key")
+            expect(date.match(e.verified or ""), f"Ranks[{line}][{tier}] has no verified date")
+            expect(e.how in ("trainer", "vendor", "quest", "unknown")
+                   and (e.how not in ("trainer", "vendor") or (e.cost is not None and e.cost >= 0)),
+                   f"Ranks[{line}][{tier}] how {e.how} cost {e.cost}")
+    expect(ns.Ranks[171][3].cost == 5000 and ns.Ranks[171][3].learn == 125 and ns.Ranks[171][4].cost == 50000,
+           "Alchemy Expert 5000c at 125, Artisan 50000c")
+    expect(ns.Ranks[185][3].how == "vendor" and ns.Ranks[185][3].item == 16072 and ns.Ranks[185][3].cost == 10000
+           and ns.Ranks[185][4].how == "quest", "Cooking Expert is the 1g Expert Cookbook, Artisan a quest")
+    wo = ns.WorkingOvertime
+    expect(wo is not None and wo.spell == 1225451 and wo.maxRank == 5 and wo.system == 45 and wo.node == 110290
+           and [wo.pct[i] for i in range(1, 6)] == [4, 8, 12, 16, 20] and wo.src in keys and date.match(wo.verified),
+           f"WorkingOvertime {wo and dict(wo.items())}")
+
+
+def check_tools_data(ns, keys, date):
+    """Data/Tools.lua (DB2 TotemCategory + ItemSparse.TotemCategoryID): every tool category a recipe names, with the
+    items that satisfy it; the enchanting rods nest; src + verified."""
+    for k, t in ns.Tools.items():
+        expect(t.src in keys and date.match(t.verified or ""), f"Tools[{k}] needs src + verified")
+        expect(t.providers is not None and len(t.providers) > 0, f"Tools[{k}] has no providers")
+    used, totems = set(), set()
+    for sp, r in ns.Recipes.items():
+        used.update((r.tools or {}).values())
+        totems.update((r.totems or {}).values())
+    expect(used and all(ns.Tools[k] is not None for k in used), f"recipe tool categories missing from Tools: {used}")
+    expect(all(ns.Items[i] is not None for i in totems), f"recipe tool items missing from Items: {totems}")
+    rods = [list(ns.Tools[c].providers.values()) for c in (373, 374, 375, 376, 377)]
+    expect(rods == [[6218, 6339, 11130, 11145, 16207], [6339, 11130, 11145, 16207], [11130, 11145, 16207],
+                    [11145, 16207], [16207]], f"the rods should nest: {rods}")
+    expect(list(ns.Recipes[7418].tools.values()) == [373] and ns.Recipes[7421].out[1] == 6218
+           and list(ns.Tools[373].madeBy[6218].values()) == [7421], "Enchant Bracer needs a Runed Copper Rod (7421)")
+    expect(4471 in totems and ns.Vendor[4471] is not None, "Flint and Tinder: a cooking tool sold by vendors")
+
+
 def check_rep_data(ns, keys, date):
     """Data/Reputation.lua: src + verified on every entry; the unverified amounts (src "user") say verified=false."""
     expect(ns.Rep.build in read(os.path.join(ROOT, "SOURCES.md")), "SOURCES.md does not name the reputation DB2 build")
@@ -276,7 +335,7 @@ def check_sales_data(ns, keys, date):
         return {}
     expect(d.src in keys and d.src == "tsm", f"SalesData src {d.src!r}")
     expect(isinstance(d.verified, str) and date.match(d.verified), "SalesData has no verified date")
-    outputs = {r.out[1] for r in ns.Recipes.values()}
+    outputs = {r.out[1] for r in ns.Recipes.values() if not r.noOut}
     sources = read(os.path.join(ROOT, "SOURCES.md"))
     counts = {}
     for reg in ("us", "eu"):
@@ -908,7 +967,7 @@ def check_cooldowns():
            and "Reagents (one craft)" in UI.DetailText(first) and "Felcloth" in UI.DetailText(first),
            f"first Cooldowns row {first.recipe} {first.state}")
     spans = []
-    for tab in (frame.cdTab, frame.snipeTab, frame.repTab):
+    for tab in (frame.cdTab, frame.snipeTab, frame.repTab, frame.levelTab):
         p = tab.__points
         expect(p[1] == "TOPRIGHT", "tabs are placed from the top right")
         spans.append((p[2] - tab.__w, p[2]))
@@ -1521,6 +1580,330 @@ def farm_summary():
     return out
 
 
+LEVEL_CLEAR = """
+  return function(ns, line)
+    for spell, r in pairs(ns.Recipes) do
+      if r.skill and ns.Util.ParentLine(r.skill) == line then ns.Recipes[spell] = nil end
+    end
+  end
+"""
+
+
+def level_fixture(lua, ns, stub, recipes, items, rank=1, cap=300):
+    """Tailoring with only made-up recipes: recipes = {spell: dict(out, reagents, learn, lo, hi, known, how, cost,
+    items, acquire)}. The character is at rank (cap = the trained maximum)."""
+    lua.execute(LEVEL_CLEAR)(ns, TAILORING)
+    for i in items:
+        ns.Items[i] = ltable(lua, {"name": f"Test {i}", "q": 1, "sell": 0, "buy": 0, "src": "db2",
+                                   "verified": "2026-11-12"})
+    for spell, d in recipes.items():
+        r = {"name": f"Level {spell}", "skill": TAILORING, "learn": d.get("learn", 1), "trivLo": d["lo"],
+             "trivHi": d["hi"], "reagents": d["reagents"], "how": d.get("how", [6]), "cost": d.get("cost", 0),
+             "items": d.get("items", []), "acquire": d.get("acquire", 0), "src": "db2", "verified": "2026-11-12"}
+        for k in ("tools", "totems"):
+            if d.get(k):
+                r[k] = d[k]
+        if d.get("out"):
+            r["out"] = [d["out"], 1, 1]
+        else:
+            r["noOut"] = True
+        ns.Recipes[spell] = ltable(lua, r)
+        stub.known[spell] = True if d.get("known", True) else None
+    stub.skills[TAILORING] = lua.table_from({"rank": rank, "max": cap})
+    ns.Professions.ReadSkills()
+
+
+def level_spells(res):
+    return [res.rows[i].rspell for i in range(1, len(res.rows) + 1) if not res.rows[i].train and not res.rows[i].bought]
+
+
+def check_level():
+    """The levelling planner: the skill-up model, the route DP, training, the ladder fixed point, strict resale, AH
+    recipes, the craft log, Send to Sniper, the slash command and the Level tab."""
+    lua, ns, stub = new_runtime()
+    g = lua.globals()
+    login(lua, stub, skills={TAILORING: 1})
+    L = ns.Level
+    s = ns.settings
+    expect(s.levelTo == 300 and s.levelMinSold == 50 and s.levelMinRate == 0.5, "Level settings defaults")
+
+    # The chance model: orange 1, yellow/green (hi - s) / (hi - lo), grey 0, plus 4% a Working Overtime rank.
+    r = ltable(lua, {"learn": 10, "trivLo": 20, "trivHi": 40})
+    expect(L.Chance(r, 5) == 0 and L.Chance(r, 10) == 1 and L.Chance(r, 19) == 1 and L.Chance(r, 30) == 0.5
+           and L.Chance(r, 40) == 0 and L.Chance(r, 5, 0, 1) == 1, "skill-up chance by colour")
+    expect(L.PerkBonus(0) == 0 and abs(L.PerkBonus(5) - 0.2) < 1e-9
+           and abs(L.Chance(r, 30, L.PerkBonus(2)) - 0.58) < 1e-9 and L.Chance(r, 21, L.PerkBonus(5)) == 1
+           and L.Chance(r, 40, L.PerkBonus(5)) == 0, "Working Overtime: +4% a rank, capped at 1, none when grey")
+    expect(L.PerkRank() == (0, "assumed"), f"no perk data in the stub: {L.PerkRank()}")
+    s.levelWO = 3
+    expect(L.PerkRank() == (3, "setting"), "the Overtime setting wins")
+    s.levelWO = None
+    expect(L.MinSkill(None, ltable(lua, {"learn": 40, "acquire": 1})) == 1
+           and L.MinSkill(None, ltable(lua, {"learn": 40, "acquire": 0})) == 40,
+           "recipes taught with the profession work from skill 1")
+
+    # The DP: A is cheap but turns green; C costs more a craft but stays orange. The best route switches to C where
+    # A's chance drops below 1/3 (s = 17), not when A goes grey at 20.
+    R1, R2, OA, OC = 993001, 993002, 993011, 993013
+    A, C = 993101, 993103
+    level_fixture(lua, ns, stub, {
+        A: {"out": OA, "reagents": [[R1, 1]], "lo": 10, "hi": 20},
+        C: {"out": OC, "reagents": [[R2, 1]], "learn": 10, "lo": 40, "hi": 60, "known": False, "cost": 500},
+    }, [R1, R2, OA, OC])
+    set_auctions(lua, stub, [(R1, 1000, 100 * 1000), (R2, 1000, 300 * 1000)])
+    scan(lua, stub)
+    res = L.Solve(lua.table_from({"line": TAILORING, "from": 1, "to": 40, "wo": 0}))
+    rows = [res.rows[i] for i in range(1, len(res.rows) + 1)]
+    expect(level_spells(res) == [A, C] and rows[0].to == 17 and rows[1].acqCost == 500 and res.totals.acq == 500
+           and len(res.training) == 0, f"route {level_spells(res)} switch at {rows[0].to if rows else None}")
+    naive = 100 * 10 + sum(100 * 10 / (20 - k) for k in range(11, 20)) + 500 + 300 * 20
+    expect(res.totals.net < naive, f"the DP route ({res.totals.net}) should beat A-until-grey ({naive:.0f})")
+    expect(abs(res.totals.mats - (100 * 10 + sum(100 * 10 / (20 - k) for k in range(11, 17)) + 300 * 23)) < 1,
+           f"route mats {res.totals.mats}")
+    # opts.fixed (tools/level_baseline.py): the naive route forced point by point; C cannot give 5 (learned at 10),
+    # so A fills it and the point is reported.
+    fixed = {s: lua.table_from({A: True} if s < 20 and s != 5 else {C: True}) for s in range(1, 40)}
+    res = L.Solve(lua.table_from({"line": TAILORING, "from": 1, "to": 40, "wo": 0, "fixed": lua.table_from(fixed)}))
+    miss = [res.fixedMiss[i] for i in range(1, len(res.fixedMiss) + 1)]
+    expect(level_spells(res) == [A, C] and res.rows[1].to == 20 and abs(res.totals.net - naive) < 1 and miss == [5],
+           f"fixed route {level_spells(res)} net {res.totals.net} vs {naive:.0f}, misses {miss}")
+
+    # Training: crossing 75 without Journeyman charges it (Data/Ranks.lua); no data for a rank stops the route.
+    level_fixture(lua, ns, stub, {A: {"out": OA, "reagents": [[R1, 1]], "lo": 100, "hi": 120}}, [R1, OA], rank=70,
+                  cap=75)
+    res = L.Solve(lua.table_from({"line": TAILORING, "from": 70, "to": 80, "wo": 0}))
+    jm = ns.Ranks[TAILORING][2].cost
+    trains = [res.rows[i] for i in range(1, len(res.rows) + 1) if res.rows[i].train]
+    expect(len(res.training) == 1 and res.training[1].cost == jm and res.totals.train == jm and len(trains) == 1
+           and trains[0].to == 75, f"Journeyman not charged: {res.totals and res.totals.train}")
+    res = L.Solve(lua.table_from({"line": TAILORING, "from": 70, "to": 75, "wo": 0}))
+    expect(len(res.training) == 0 and res.totals.train == 0, "no training below the cap")
+
+    # The fixed point: E (1-12) and F (11-21) share thin R3 (5 at 1c, then 10c). Alone each looks like 5.5c a
+    # craft, under G's 7c; together (20) they cost 7.75c a craft, so pass 2 moves the route to G; pass 3 finds
+    # E's 11 crafts alone (5.9c) still beat G: E then G, 6500 + 9 x 700.
+    R3, R4, OE, OF, OG = 993003, 993004, 993021, 993022, 993023
+    E, F, G = 993201, 993202, 993203
+    level_fixture(lua, ns, stub, {
+        E: {"out": OE, "reagents": [[R3, 1]], "lo": 11, "hi": 12},
+        F: {"out": OF, "reagents": [[R3, 1]], "learn": 11, "lo": 30, "hi": 40, "known": False},
+        G: {"out": OG, "reagents": [[R4, 1]], "lo": 30, "hi": 40},
+    }, [R3, R4, OE, OF, OG])
+    set_auctions(lua, stub, [(R3, 1, 100)] * 5 + [(R3, 100, 1000 * 100), (R4, 1000, 700 * 1000)])
+    scan(lua, stub)
+    res = L.Solve(lua.table_from({"line": TAILORING, "from": 1, "to": 21, "wo": 0}))
+    expect(level_spells(res) == [E, G] and res.passes >= 2 and res.totals.mats == 6500 + 700 * 9,
+           f"ladder fixed point: route {level_spells(res)}, {res.passes} passes, mats {res.totals and res.totals.mats}")
+    # Too little supply and no other recipe: priced anyway, flagged.
+    level_fixture(lua, ns, stub, {E: {"out": OE, "reagents": [[R3, 1]], "lo": 30, "hi": 40}}, [R3, OE])
+    set_auctions(lua, stub, [(R3, 1, 100)] * 5)
+    scan(lua, stub)
+    res = L.Solve(lua.table_from({"line": TAILORING, "from": 1, "to": 21, "wo": 0}))
+    expect(level_spells(res) == [E] and res.rows[1].short and any("Not enough supply" in res.notes[i]
+           for i in range(1, len(res.notes) + 1)), "short supply is flagged")
+
+    # Strict resale: the AH only for liquid items, one day of the realm's share; the rest at the vendor price.
+    OL, OT = 993031, 993032
+    level_fixture(lua, ns, stub, {}, [OL, OT])
+    ns.Items[OL].sell, ns.Items[OT].sell = 10, 10
+    set_auctions(lua, stub, [(OL, 1, 1000), (OL, 1, 1000), (OT, 1, 1000), (OT, 1, 1000)])
+    scan(lua, stub)
+    tsm_money(lua, ns, {OL: {"DBRegionSoldPerDay": 100, "DBRegionSaleRate": 0.6},
+                        OT: {"DBRegionSoldPerDay": 20, "DBRegionSaleRate": 0.9}})
+    vendor, ah, cap = L.ResaleUnit(OL)
+    want = int(100 * ns.Shelves.Share())
+    total, nAH, nV = L.Resale(OL, 20)
+    expect(vendor == 10 and ah and ah > 10 and cap == want and nAH == want and nV == 20 - want
+           and total == want * ah + (20 - want) * 10, f"resale split {total} {nAH} {nV} (cap {want})")
+    expect(L.Resale(OT, 20) == (200, 0, 20), "an item selling 20 a day counts at the vendor price only")
+    s.levelMinSold = 10
+    expect(L.Resale(OT, 20)[1] > 0, "Min sold/d is a setting")
+    s.levelMinSold = 50
+
+    # Recipes: an AH-listed drop recipe counts with its price; an unlisted one is left out; a known one is free.
+    RI, RJ, OH = 993041, 993042, 993043
+    H, J = 993301, 993302
+    level_fixture(lua, ns, stub, {
+        H: {"out": OH, "reagents": [[R1, 1]], "lo": 30, "hi": 40, "known": False, "how": [2], "items": [RI]},
+        J: {"out": OH, "reagents": [[R1, 1]], "lo": 30, "hi": 40, "known": False, "how": [2], "items": [RJ]},
+    }, [RI, RJ, OH, R1])
+    set_auctions(lua, stub, [(RI, 1, 5000), (R1, 1000, 100 * 1000)])
+    scan(lua, stub)
+    a, text, how, item = L.Acquire(H, ns.Recipes[H], TAILORING)
+    expect(a == 5000 and how == "ah" and item == RI and L.Acquire(J, ns.Recipes[J], TAILORING)[0] is None,
+           f"recipe from the AH: {a} {how}")
+    res = L.Solve(lua.table_from({"line": TAILORING, "from": 1, "to": 10, "wo": 0}))
+    expect(level_spells(res) == [H] and res.totals.acq == 5000 and "AH" in res.rows[1].acqText,
+           f"the AH recipe is not in the route: {level_spells(res)}")
+
+    # Intermediates are netted: B's output feeds C (own stock first, no second purchase); only what C leaves is sold.
+    OB, R5, OX = 993051, 993005, 993052
+    B, CB, X = 993401, 993402, 993403
+    level_fixture(lua, ns, stub, {
+        B: {"out": OB, "reagents": [[R1, 1]], "lo": 20, "hi": 40},
+        CB: {"out": OC, "reagents": [[OB, 1]], "learn": 10, "lo": 30, "hi": 40},
+    }, [R1, OB, OC])
+    ns.Items[OB].sell = 30
+    set_auctions(lua, stub, [(R1, 1000, 100 * 1000), (OB, 100, 5000 * 100)])
+    scan(lua, stub)
+    fixed = {s: lua.table_from({B: True} if s <= 15 else {CB: True}) for s in range(1, 22)}
+    res = L.Solve(lua.table_from({"line": TAILORING, "from": 1, "to": 22, "wo": 0, "fixed": lua.table_from(fixed)}))
+    rows = [res.rows[i] for i in range(1, len(res.rows) + 1)]
+    expect(level_spells(res) == [B, CB] and res.totals.mats == 1500 and res.totals.resale == 9 * 30
+           and rows[0].resale == 270 and abs(rows[0].left - 9) < 1e-9 and rows[1].reagents[1].src == "own"
+           and rows[1].mats == 0 and res.eval.Qbuy[OB] is None,
+           f"netting: {level_spells(res)} mats {res.totals.mats} resale {res.totals.resale}")
+    # ... and the DP sees it: B (100c) makes what C needs later, so it beats X (90c, output worth nothing) for 1-20:
+    # 19 x 100 + 1 more B for C's 20th = 2000, not 19 x 90 + 20 x 100 = 3710.
+    level_fixture(lua, ns, stub, {
+        B: {"out": OB, "reagents": [[R1, 1]], "lo": 20, "hi": 21},
+        X: {"out": OX, "reagents": [[R5, 1]], "lo": 20, "hi": 21},
+        CB: {"out": OC, "reagents": [[OB, 1]], "learn": 20, "lo": 60, "hi": 80},
+    }, [R1, R5, OB, OX, OC])
+    set_auctions(lua, stub, [(R1, 1000, 100 * 1000), (R5, 1000, 90 * 1000)])
+    scan(lua, stub)
+    res = L.Solve(lua.table_from({"line": TAILORING, "from": 1, "to": 40, "wo": 0}))
+    expect(X not in level_spells(res) and B in level_spells(res) and CB in level_spells(res)
+           and res.totals.net <= 2000 + 1, f"netting in the DP: {level_spells(res)} net {res.totals and res.totals.net}")
+
+    # Tools: EN needs a rod (category 373). It is made once (a tool row, no skill point) and kept, not sold; with
+    # no way to get one it is assumed in the bags (a note); a tool item on the AH is bought (and on the list).
+    ROD, EN = 993501, 993502
+    level_fixture(lua, ns, stub, {
+        ROD: {"out": 6218, "reagents": [[R1, 1]], "lo": 1, "hi": 1},
+        EN: {"reagents": [[R2, 1]], "lo": 30, "hi": 40, "tools": [373]},
+    }, [R1, R2])
+    set_auctions(lua, stub, [(R1, 1000, 100 * 1000), (R2, 1000, 50 * 1000)])
+    scan(lua, stub)
+    res = L.Solve(lua.table_from({"line": TAILORING, "from": 1, "to": 20, "wo": 0}))
+    rows = [res.rows[i] for i in range(1, len(res.rows) + 1)]
+    expect(level_spells(res) == [ROD, EN] and rows[0].tool and rows[0].crafts == 1 and rows[0].to == 1
+           and rows[0].resale == 0 and res.totals.mats == 100 + 19 * 50 and rows[1].tools[1].id == 6218
+           and L.CellText(rows[0], "lrange") == "@1",
+           f"rod made once: {level_spells(res)} mats {res.totals and res.totals.mats}")
+    detail = L.DetailText(rows[1])
+    expect("Tools:" in detail and "(made)" in detail and "kept as a tool" in L.DetailText(rows[0]),
+           f"tool details: {detail!r}")
+    level_fixture(lua, ns, stub, {EN: {"reagents": [[R2, 1]], "lo": 30, "hi": 40, "tools": [373]}}, [R2])
+    res = L.Solve(lua.table_from({"line": TAILORING, "from": 1, "to": 20, "wo": 0}))
+    notes = [res.notes[i] for i in range(1, len(res.notes) + 1)]
+    expect(level_spells(res) == [EN] and res.totals.mats == 19 * 50 and any("Tools assumed" in n for n in notes),
+           f"rod assumed: {level_spells(res)} {notes}")
+    RT = 993061
+    level_fixture(lua, ns, stub, {EN: {"reagents": [[R2, 1]], "lo": 30, "hi": 40, "totems": [RT]}}, [R2, RT])
+    set_auctions(lua, stub, [(R2, 1000, 50 * 1000), (RT, 1, 300)])
+    scan(lua, stub)
+    res = L.Solve(lua.table_from({"line": TAILORING, "from": 1, "to": 20, "wo": 0}))
+    rows = [res.rows[i] for i in range(1, len(res.rows) + 1)]
+    shop = {res.shop[i].id: res.shop[i] for i in range(1, len(res.shop) + 1)}
+    expect(rows[0].bought and rows[0].out == RT and rows[0].mats == 300 and res.totals.mats == 300 + 19 * 50
+           and shop[RT].tool and shop[RT].qty == 1 and any(res.ahShop[i].id == RT for i in range(1, len(res.ahShop) + 1)),
+           f"tool bought on the AH: mats {res.totals and res.totals.mats}")
+
+    # A quest rank (Cooking Artisan: no cost in the data) is passed at 0 and flagged; the route goes on to 300.
+    stub.skills[185] = lua.table_from({"rank": 225, "max": 225})
+    ns.Professions.ReadSkills()
+    tl, reach, tnotes = L.Training(185, 220, 300)
+    expect(reach == 300 and len(tl) == 1 and tl[1].tier == 4 and tl[1].cost == 0 and tl[1].unknown
+           and "Quest" in tl[1].text and len(tnotes) == 1, f"Cooking Artisan: reach {reach}")
+
+    # The undercut: the AH resale is the value after the cut less levelUndercut.
+    set_auctions(lua, stub, [(OL, 1, 1000), (OL, 1, 1000)])
+    scan(lua, stub)
+    tsm_money(lua, ns, {OL: {"DBRegionSoldPerDay": 100, "DBRegionSaleRate": 0.6}})
+    s.levelUndercut = 0
+    ah0 = L.ResaleUnit(OL)[1]
+    s.levelUndercut = 0.1
+    ah1 = L.ResaleUnit(OL)[1]
+    s.levelUndercut = 0.05
+    expect(ah0 and ah1 == int(ah0 * 0.9) and L.ResaleUnit(OL)[1] == int(ah0 * 0.95),
+           f"undercut: {ah0} {ah1} {L.ResaleUnit(OL)[1]}")
+
+    # The craft log: a yellow craft that gave a point.
+    level_fixture(lua, ns, stub, {A: {"out": OA, "reagents": [[R1, 1]], "lo": 10, "hi": 20}}, [R1, OA], rank=12)
+    stub.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", A)
+    stub.skills[TAILORING] = lua.table_from({"rank": 13, "max": 300})
+    stub.runTimers()
+    st = ns.db.levelLog and ns.db.levelLog.stats[0] and ns.db.levelLog.stats[0].yellow
+    expect(st and st.n == 1 and st.ups == 1 and abs(st.p - 0.8) < 1e-9, "craft log: yellow craft with a skill-up")
+    out = L.LogLines(lua.table_from([]))
+    expect("rank 0" in out[1] and "1 skill-ups (100%), model 80%" in out[2], f"craft log text: {out[1]} {out[2]}")
+    # An old log (colours without the rank) is kept apart from the ranked one.
+    ns.db.levelLog.stats.green = lua.table_from({"n": 2, "ups": 1, "p": 1})
+    out = L.LogLines(lua.table_from([]))
+    expect(ns.db.levelLog.stats.green is None and ns.db.levelLog.stats["?"].green.n == 2
+           and any("not logged" in out[i] for i in range(1, len(out) + 1)), "old craft log stats migrated")
+
+    # The tab: slash, the async run, Send to Sniper, columns and controls.
+    set_auctions(lua, stub, [(R1, 1000, 100 * 1000)])
+    scan(lua, stub)
+    slash(lua, "level tail 150")
+    expect(s.tab == "level" and s.levelLine == TAILORING and s.levelTo == 150, "/crafter level tail 150")
+    slash(lua, "level 225")
+    expect(s.levelTo == 225, "/crafter level 225")
+    n0 = len(stub.prints)
+    slash(lua, "level xyz9 q")
+    expect(any("usage" in p for p in prints(stub, n0)), "bad /crafter level arguments print the usage")
+    s.levelTo = 20
+    UI = ns.UI
+    L.Recalculate()
+    stub.runTimers()
+    UI.Recompute()
+    UI.Refresh()
+    expect(L.result and len(UI.view) >= 1 and UI.view[1].rspell == A and "Tailoring" in UI.StatusText(),
+           f"Level tab rows {len(UI.view)}: {UI.StatusText()!r}")
+    detail = UI.DetailText(UI.view[1])
+    expect("Reagents for this step" in detail, "Level row details")
+    frame = g.ForeverCrafterFrame
+    expect(frame.levelTab.GetText(frame.levelTab) == "Crafts" and frame.lv.recalc.IsShown(frame.lv.recalc)
+           and not frame.minProfit.IsShown(frame.minProfit), "Level tab controls")
+    frame.lv.sniper.Click(frame.lv.sniper)
+    row = ns.char.snipe.rows[-TAILORING]
+    expect(row and L.InSniper() and frame.lv.sniper.GetText(frame.lv.sniper) == "Sniper: remove",
+           "Send to Sniper adds the route's AH reagents")
+    frame.lv.sniper.Click(frame.lv.sniper)
+    expect(not L.InSniper() and ns.char.snipe.rows[-TAILORING] is None, "Send to Sniper again removes them")
+    w = sum(c.width for c in L.COLUMNS.values())
+    expect(w <= 796, f"Level columns are {w} px wide (796 max)")
+    expect(not list(ns.errors.values()), f"errors in the Level checks: {list(ns.errors.values())[:3]}")
+    frame.levelTab.Click(frame.levelTab)
+    expect(s.tab != "level", "the Level tab button goes back to the crafts")
+
+
+def level_summary():
+    """Every crafting profession routed 1-300 on the graded test snapshot (each trained to Apprentice)."""
+    lua, ns, stub = new_runtime()
+    strip = lambda t: re.sub(r"\|c\w{8}|\|r", "", t)
+    lines = [171, 164, 333, 202, 165, TAILORING, 185, 129]   # every crafting line ns.Level.Lines() routes
+    login(lua, stub, skills={x: 1 for x in lines})
+    for x in lines:
+        stub.skills[x] = lua.table_from({"rank": 1, "max": 75})
+    ns.Professions.ReadSkills()
+    set_auctions(lua, stub, deep_listings(ns, "graded"))
+    scan(lua, stub)
+    out = ["levelling 1-300 (graded test snapshot, Working Overtime 0):"]
+    for x in lines:
+        start = time.time()
+        res = L_solve(lua, ns, x)
+        took = time.time() - start
+        if not expect(res.totals is not None and len(res.rows) > 0, f"no route for {ns.Util.LineName(x)}"):
+            continue
+        steps = sum(1 for i in range(1, len(res.rows) + 1) if not res.rows[i].train)
+        expect(res.totals.train > 0, f"{ns.Util.LineName(x)}: training not charged")
+        out.append(f"  {ns.Util.LineName(x)} {res['from']}-{res.to}: {steps} steps, "
+                   f"{res.crafts:.0f} crafts, net {strip(ns.Util.Money(int(res.totals.net)))}, "
+                   f"{res.passes} passes, {took:.2f} s")
+    res, _ = results(ns)
+    expect(not any(ns.Recipes[sp] is not None and ns.Recipes[sp].noOut for sp in res),
+           "the scan evaluated a recipe with no item output")
+    expect(not list(ns.errors.values()), f"errors in the level summary: {list(ns.errors.values())[:3]}")
+    return out
+
+
+def L_solve(lua, ns, line):
+    return ns.Level.Solve(lua.table_from({"line": line, "from": 1, "to": 300, "wo": 0}))
+
+
 def check_filter_row():
     """The filter row: the Shelves and Farm tabs and Scan AH sit right of every crafting filter and panel control."""
     lua, ns, stub = new_runtime()
@@ -1539,7 +1922,7 @@ def check_filter_row():
         return e.label.__points[2] + 6 * chars + 8 + e.__w
     ends = [right(frame.minBatch, len("Min batch")), right(frame.sh.realms, len("Realm share 1 /")),
             frame.fm.view.__points[2] + frame.fm.view.__w, frame.fm.guide.__points[2] + frame.fm.guide.__w,
-            right(frame.fmRate, len("Nodes/h"))]
+            right(frame.fmRate, len("Nodes/h")), frame.lv.sniper.__points[2] + frame.lv.sniper.__w]
     expect(max(ends) < spans[0][0], f"filter controls end at {max(ends)}, the tabs start at {spans[0][0]}")
 
 
@@ -2002,6 +2385,8 @@ def check_random_output():
     lua, ns, stub = new_runtime()
     # 1. The generated ranges: these 9 vary, every other recipe makes a fixed count.
     for spell, r in ns.Recipes.items():
+        if r.noOut:
+            continue
         want = RANDOM_OUTPUT.get(spell)
         got = (r.out[2], r.out[3])
         if want:
@@ -3699,6 +4084,7 @@ def main():
         check_shelves()
         check_farm()
         check_farm_guide()
+        check_level()
         check_filter_row()
         check_missing_apis()
         check_dump()
@@ -3722,6 +4108,7 @@ def main():
         check_reputation()
         summary += rep_summary()
         summary += farm_summary()
+        summary += level_summary()
         check_zip()
     for p in problems:
         print("FAIL", p)

@@ -183,19 +183,24 @@ function S.TargetQty(spell, lim, g)
   return math.ceil(g.qty / lim.batch * t - 1e-9)
 end
 
+-- Unticks a row. A met reagent stays met for the rows still ticked: this row's share is taken off.
+local function remove(spell)
+  local rows = store().rows
+  local done, lim = store().done, rows[spell]
+  for id, g in pairs(lim.reagents or {}) do
+    if done[id] then
+      done[id] = done[id] - S.TargetQty(spell, lim, g)
+      if done[id] <= 0 then done[id] = nil end
+    end
+  end
+  rows[spell] = nil
+  store().targets[spell] = nil
+end
+
 function S.Toggle(r)
   local rows = store().rows
   if rows[r.spell] then
-    -- A met reagent stays met for the crafts still ticked: take this craft's share off.
-    local done, lim = store().done, rows[r.spell]
-    for id, g in pairs(lim.reagents or {}) do
-      if done[id] then
-        done[id] = done[id] - S.TargetQty(r.spell, lim, g)
-        if done[id] <= 0 then done[id] = nil end
-      end
-    end
-    rows[r.spell] = nil
-    store().targets[r.spell] = nil
+    remove(r.spell)
     ns.Print("no longer sniping for " .. r.name)
   else
     local lim = S.RowLimit(r, S.Kind(r))
@@ -216,6 +221,33 @@ function S.Toggle(r)
     end
   end
   ns.Fire("SNIPE_CHANGED")
+end
+
+-- Levelling routes (Modules/Level.lua): one row per profession, keyed -skill line (crafts have positive spell IDs).
+-- list = the route's AH reagents { { id, qty, cost, top }, ... }: each is bought up to the highest price step the
+-- route was priced at (top), so the route costs no more than planned. No sale, batch or g/h.
+function S.SetLevel(line, name, list)
+  local lim = { spell = -line, name = name, kind = "level", mode = "level", level = true, floor = S.Floor(),
+    reagents = {}, ahCost = 0 }
+  for _, e in ipairs(list) do
+    if e.qty > 0 then
+      local unit = e.cost / e.qty
+      lim.reagents[e.id] = { qty = math.ceil(e.qty - 1e-9), unit = unit, max = e.top or math.ceil(unit) }
+      lim.ahCost = lim.ahCost + e.cost
+    end
+  end
+  lim.noAH = lim.ahCost <= 0 or nil
+  if store().rows[-line] then remove(-line) end
+  store().rows[-line] = lim
+  ns.Fire("SNIPE_CHANGED")
+  return lim
+end
+
+function S.ClearLevel(line)
+  if not store().rows[-line] then return false end
+  remove(-line)
+  ns.Fire("SNIPE_CHANGED")
+  return true
 end
 
 function S.Clear()
@@ -1020,7 +1052,7 @@ function S.CraftCellText(lim, key)
     if lim.noRoom then mark = " |cffff8040no room|r" elseif lim.noAH then mark = " |cff808080no AH reagents|r" end
     return (lim.cd and "|cffffd100[cd]|r " or "") .. (lim.name or "?") .. mark
   end
-  if key == "sale" then return lim.kind == "vendor" and "Vendor" or "AH" end
+  if key == "sale" then return lim.level and "Level" or lim.kind == "vendor" and "Vendor" or "AH" end
   if key == "batch" then return lim.batch and tostring(lim.batch) or "—" end
   if key == "target" then
     local t = S.Target(lim.spell)
@@ -1115,6 +1147,19 @@ end
 -- The math of a ticked row, as detail lines.
 function S.LimitLines(lim, out)
   local f = math.floor(lim.floor * 100 + 0.5)
+  if lim.level then
+    table.insert(out, "  levelling route (Level tab): its AH reagents, each up to the highest price step the route "
+      .. "was priced at")
+    local ids = {}
+    for id in pairs(lim.reagents) do table.insert(ids, id) end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+      local g = lim.reagents[id]
+      table.insert(out, string.format("    %s x%d: avg %s -> max %s", Util.ItemText(id), g.qty,
+        Util.Money(math.floor(g.unit + 0.5)), Util.Money(g.max)))
+    end
+    return out
+  end
   if not lim.W then
     table.insert(out, "  no profitable " .. (lim.kind == "vendor" and "vendor" or "AH") .. " sale: nothing to snipe")
     return out
@@ -1196,8 +1241,9 @@ function S.DetailText(w)
   table.insert(out, "|cffffd100For:|r")
   for _, row in ipairs(w.rows) do
     local lim = store().rows[row.spell]
-    table.insert(out, string.format("%s (%s sale, %s): %d, max %s", row.name or "?",
-      row.kind == "vendor" and "vendor" or "AH", lim and S.TargetText(lim) or "?", row.qty, Util.Money(row.max)))
+    table.insert(out, string.format("%s (%s, %s): %d, max %s", row.name or "?",
+      row.kind == "level" and "levelling" or row.kind == "vendor" and "vendor sale" or "AH sale",
+      lim and (lim.level and "route" or S.TargetText(lim)) or "?", row.qty, Util.Money(row.max)))
     if lim then S.LimitLines(lim, out) end
   end
   local s = S.seen[w.id]

@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="en" class="has-rail">
+<head>
+  <!-- Ad-free gate -->
+
+<script data-cfasync="false">
+  (function () {
+    if (!/(^|;\s*)vip_pass=/.test(document.cookie)) return;
+    document.documentElement.classList.add("adfree");
+    window.freestar = { config: { disabledProducts: { stickyFooter: true, video: true, stickyRail: true, pushdown: true, dynamicAds: true, sideWall: true, pageGrabber: true, googleInterstitial: true, videoAdhesion: true, iai: true, kargoSpotlight: true } } };
+    var m = document.createElement("meta");
+    m.httpEquiv = "Content-Security-Policy";
+    m.content = "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' wow.zamimg.com nether.wowhead.com js.stripe.com static.cloudflareinsights.com";
+    document.head.appendChild(m);
+    try {
+      if (!sessionStorage.getItem("vip_refreshed")) {
+        sessionStorage.setItem("vip_refreshed", "1");
+        fetch("/api/refresh-cookie", { credentials: "same-origin" }).catch(function () {});
+      }
+    } catch (e) {}
+  })();
+</script>
+
+  <!-- InMobi Choice. Consent Manager Tag v3.0 (for TCF 2.2) -->
+<script id="inmobi-consent-script" class="ad-related">
+  (function() {
+    var host = window.location.hostname;
+    var element = document.createElement('script');
+    var firstScript = document.getElementsByTagName('script')[0];
+    var url = 'https://cmp.inmobi.com'
+      .concat('/choice/', 'R49-_XfAAzJmS', '/', host, '/choice.js?tag_version=V3');
+    var uspTries = 0;
+    var uspTriesLimit = 3;
+    element.async = true;
+    element.type = 'text/javascript';
+    element.src = url;
+  
+    firstScript.parentNode.insertBefore(element, firstScript);
+  
+    function makeStub() {
+      var TCF_LOCATOR_NAME = '__tcfapiLocator';
+      var queue = [];
+      var win = window;
+      var cmpFrame;
+  
+      function addFrame() {
+        var doc = win.document;
+        var otherCMP = !!(win.frames[TCF_LOCATOR_NAME]);
+  
+        if (!otherCMP) {
+          if (doc.body) {
+            var iframe = doc.createElement('iframe');
+  
+            iframe.style.cssText = 'display:none';
+            iframe.name = TCF_LOCATOR_NAME;
+            doc.body.appendChild(iframe);
+          } else {
+            setTimeout(addFrame, 5);
+          }
+        }
+        return !otherCMP;
+      }
+  
+      function tcfAPIHandler() {
+        var gdprApplies;
+        var args = arguments;
+  
+        if (!args.length) {
+          return queue;
+        } else if (args[0] === 'setGdprApplies') {
+          if (
+            args.length > 3 &&
+            args[2] === 2 &&
+            typeof args[3] === 'boolean'
+          ) {
+            gdprApplies = args[3];
+            if (typeof args[2] === 'function') {
+              args[2]('set', true);
+            }
+          }
+        } else if (args[0] === 'ping') {
+          var retr = {
+            gdprApplies: gdprApplies,
+            cmpLoaded: false,
+            cmpStatus: 'stub'
+          };
+  
+          if (typeof args[2] === 'function') {
+            args[2](retr);
+          }
+        } else {
+          if(args[0] === 'init' && typeof args[3] === 'object') {
+            args[3] = Object.assign(args[3], { tag_version: 'V3' });
+          }
+          queue.push(args);
+        }
+      }
+  
+      function postMessageEventHandler(event) {
+        var msgIsString = typeof event.data === 'string';
+        var json = {};
+  
+        try {
+          if (msgIsString) {
+            json = JSON.parse(event.data);
+          } else {
+            json = event.data;
+          }
+        } catch (ignore) {}
+  
+        var payload = json.__tcfapiCall;
+  
+        if (payload) {
+          window.__tcfapi(
+            payload.command,
+            payload.version,
+            function(retValue, success) {
+              var returnMsg = {
+                __tcfapiReturn: {
+                  returnValue: retValue,
+                  success: success,
+                  callId: payload.callId
+                }
+              };
+              if (msgIsString) {
+                returnMsg = JSON.stringify(returnMsg);
+              }
+              if (event && event.source && event.source.postMessage) {
+                event.source.postMessage(returnMsg, '*');
+              }
+            },
+            payload.parameter
+          );
+        }
+      }
+  
+      while (win) {
+        try {
+          if (win.frames[TCF_LOCATOR_NAME]) {
+            cmpFrame = win;
+            break;
+          }
+        } catch (ignore) {}
+  
+        if (win === window.top) {
+          break;
+        }
+        win = win.parent;
+      }
+      if (!cmpFrame) {
+        addFrame();
+        win.__tcfapi = tcfAPIHandler;
+        win.addEventListener('message', postMessageEventHandler, false);
+      }
+    };
+  
+    makeStub();
+  
+    function makeGppStub() {
+      const CMP_ID = 10;
+      const SUPPORTED_APIS = [
+        '2:tcfeuv2',
+        '6:uspv1',
+        '7:usnatv1',
+        '8:usca',
+        '9:usvav1',
+        '10:uscov1',
+        '11:usutv1',
+        '12:usctv1'
+      ];
+  
+      window.__gpp_addFrame = function (n) {
+        if (!window.frames[n]) {
+          if (document.body) {
+            var i = document.createElement("iframe");
+            i.style.cssText = "display:none";
+            i.name = n;
+            document.body.appendChild(i);
+          } else {
+            window.setTimeout(window.__gpp_addFrame, 10, n);
+          }
+        }
+      };
+      window.__gpp_stub = function () {
+        var b = arguments;
+        __gpp.queue = __gpp.queue || [];
+        __gpp.events = __gpp.events || [];
+  
+        if (!b.length || (b.length == 1 && b[0] == "queue")) {
+          return __gpp.queue;
+        }
+  
+        if (b.length == 1 && b[0] == "events") {
+          return __gpp.events;
+        }
+  
+        var cmd = b[0];
+        var clb = b.length > 1 ? b[1] : null;
+        var par = b.length > 2 ? b[2] : null;
+        if (cmd === "ping") {
+          clb(
+            {
+              gppVersion: "1.1", // must be “Version.Subversion”, current: “1.1”
+              cmpStatus: "stub", // possible values: stub, loading, loaded, error
+              cmpDisplayStatus: "hidden", // possible values: hidden, visible, disabled
+              signalStatus: "not ready", // possible values: not ready, ready
+              supportedAPIs: SUPPORTED_APIS, // list of supported APIs
+              cmpId: CMP_ID, // IAB assigned CMP ID, may be 0 during stub/loading
+              sectionList: [],
+              applicableSections: [-1],
+              gppString: "",
+              parsedSections: {},
+            },
+            true
+          );
+        } else if (cmd === "addEventListener") {
+          if (!("lastId" in __gpp)) {
+            __gpp.lastId = 0;
+          }
+          __gpp.lastId++;
+          var lnr = __gpp.lastId;
+          __gpp.events.push({
+            id: lnr,
+            callback: clb,
+            parameter: par,
+          });
+          clb(
+            {
+              eventName: "listenerRegistered",
+              listenerId: lnr, // Registered ID of the listener
+              data: true, // positive signal
+              pingData: {
+                gppVersion: "1.1", // must be “Version.Subversion”, current: “1.1”
+                cmpStatus: "stub", // possible values: stub, loading, loaded, error
+                cmpDisplayStatus: "hidden", // possible values: hidden, visible, disabled
+                signalStatus: "not ready", // possible values: not ready, ready
+                supportedAPIs: SUPPORTED_APIS, // list of supported APIs
+                cmpId: CMP_ID, // list of supported APIs
+                sectionList: [],
+                applicableSections: [-1],
+                gppString: "",
+                parsedSections: {},
+              },
+            },
+            true
+          );
+        } else if (cmd === "removeEventListener") {
+          var success = false;
+          for (var i = 0; i < __gpp.events.length; i++) {
+            if (__gpp.events[i].id == par) {
+              __gpp.events.splice(i, 1);
+              success = true;
+              break;
+            }
+          }
+          clb(
+            {
+              eventName: "listenerRemoved",
+              listenerId: par, // Registered ID of the listener
+              data: success, // status info
+              pingData: {
+                gppVersion: "1.1", // must be “Version.Subversion”, current: “1.1”
+                cmpStatus: "stub", // possible values: stub, loading, loaded, error
+                cmpDisplayStatus: "hidden", // possible values: hidden, visible, disabled
+                signalStatus: "not ready", // possible values: not ready, ready
+                supportedAPIs: SUPPORTED_APIS, // list of supported APIs
+                cmpId: CMP_ID, // CMP ID
+                sectionList: [],
+                applicableSections: [-1],
+                gppString: "",
+                parsedSections: {},
+              },
+            },
+            true
+          );
+        } else if (cmd === "hasSection") {
+          clb(false, true);
+        } else if (cmd === "getSection" || cmd === "getField") {
+          clb(null, true);
+        }
+        //queue all other commands
+        else {
+          __gpp.queue.push([].slice.apply(b));
+        }
+      };
+      window.__gpp_msghandler = function (event) {
+        var msgIsString = typeof event.data === "string";
+        try {
+          var json = msgIsString ? JSON.parse(event.data) : event.data;
+        } catch (e) {
+          var json = null;
+        }
+        if (typeof json === "object" && json !== null && "__gppCall" in json) {
+          var i = json.__gppCall;
+          window.__gpp(
+            i.command,
+            function (retValue, success) {
+              var returnMsg = {
+                __gppReturn: {
+                  returnValue: retValue,
+                  success: success,
+                  callId: i.callId,
+                },
+              };
+              event.source.postMessage(msgIsString ? JSON.stringify(returnMsg) : returnMsg, "*");
+            },
+            "parameter" in i ? i.parameter : null,
+            "version" in i ? i.version : "1.1"
+          );
+        }
+      };
+      if (!("__gpp" in window) || typeof window.__gpp !== "function") {
+        window.__gpp = window.__gpp_stub;
+        window.addEventListener("message", window.__gpp_msghandler, false);
+        window.__gpp_addFrame("__gppLocator");
+      }
+    };
+  
+    makeGppStub();
+  
+    var uspStubFunction = function() {
+      var arg = arguments;
+      if (typeof window.__uspapi !== uspStubFunction) {
+        setTimeout(function() {
+          if (typeof window.__uspapi !== 'undefined') {
+            window.__uspapi.apply(window.__uspapi, arg);
+          }
+        }, 500);
+      }
+    };
+  
+    var checkIfUspIsReady = function() {
+      uspTries++;
+      if (window.__uspapi === uspStubFunction && uspTries < uspTriesLimit) {
+        console.warn('USP is not accessible');
+      } else {
+        clearInterval(uspInterval);
+      }
+    };
+  
+    if (typeof window.__uspapi === 'undefined') {
+      window.__uspapi = uspStubFunction;
+      var uspInterval = setInterval(checkIfUspIsReady, 6000);
+    }
+  })();
+  </script>
+  <!-- End InMobi Choice. Consent Manager Tag v3.0 (for TCF 2.2) -->
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-WCX9MQDXGQ" class="ad-related"></script>
+<script class="ad-related">
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { dataLayer.push(arguments); }
+  gtag('js', new Date());
+  gtag('config', 'G-WCX9MQDXGQ');
+</script>
+<!-- Meta Tags -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="This WoW Forever Enchanting leveling guide will show you the fastest and cheapest way to level your Enchanting skill from 1 to 300, with the new Mote of Magic recipes, every trainer location and where to train past 75, 150 and 225.">
+<meta property="og:title" content="WoW Forever Enchanting Leveling Guide 1-300">
+<meta property="og:description" content="This WoW Forever Enchanting leveling guide will show you the fastest and cheapest way to level your Enchanting skill from 1 to 300, with the new Mote of Magic recipes, every trainer location and where to train past 75, 150 and 225.">
+<meta property="og:image" content="https://www.wow-professions.com/assets/img/share-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.wow-professions.com/forever/enchanting-leveling-guide">
+<!-- Favicons -->
+
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/img/favicon.png">
+<link rel="shortcut icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png"><!-- 180×180 -->
+<title>WoW Forever Enchanting Leveling Guide 1-300</title>
+<script type="text/javascript" src="//wow.zamimg.com/widgets/power.js" async></script>
+<!-- Styles and JS -->
+
+<script>
+  (function() {
+    var savedTheme = localStorage.getItem("theme");
+    if (savedTheme && savedTheme !== "system") {
+      document.documentElement.setAttribute("data-theme", savedTheme);
+    }
+    // The guide rail (rail.njk) is icons only when the reader folded it, at any width from 768 px (rail.js keeps this
+    // in step on resize). Set before the first paint, so the page never jumps.
+    var root = document.documentElement;
+    if (root.classList.contains("has-rail") && !root.classList.contains("rl-norail")) {
+      var w = window.innerWidth, pref = false;
+      try { pref = localStorage.getItem("rail") === "collapsed"; } catch (e) {}
+      if (pref && w >= 768) root.classList.add("rl-collapsed");
+    }
+  })();
+</script>
+<link rel="stylesheet" href="/assets/styles-ed08c1c7.css">
+<script defer src="/assets/scripts-3ae9e9df.js"></script>
+<!-- Wowhead tooltips -->
+<script>var whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
+<!-- Freestar preconnect start -->
+<link rel="preconnect" href="https://a.pub.network/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://b.pub.network/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://c.pub.network/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://d.pub.network/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://c.amazon-adsystem.com" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://s.amazon-adsystem.com" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://btloader.com/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://api.btloader.com/" crossorigin class="ad-related" />
+<link rel="preconnect" href="https://cdn.confiant-integrations.net" crossorigin class="ad-related" />
+<!-- Freestar preconnect end -->
+<link rel="stylesheet" href="https://a.pub.network/wow-professions-com/cls.css" class="ad-related">
+<!-- Freestar -->
+<script data-cfasync="false" type="text/javascript" class="ad-related">
+  var freestar = freestar || {};
+  freestar.queue = freestar.queue || [];
+  freestar.config = freestar.config || {};
+  freestar.config.enabled_slots = [];
+  freestar.initCallback = function () { (freestar.config.enabled_slots.length === 0) ? freestar.initCallbackCalled = false : freestar.newAdSlots(freestar.config.enabled_slots) }
+</script>
+<script src="https://a.pub.network/wow-professions-com/pubfig.min.js" data-cfasync="false" async class="ad-related"></script>  
+</head>
+<body><a href="https://www.wow-professions.com/cdn-cgi/content?id=oc52WYoHaKYILYWI_5D22aZfhJafeW_xvDAW9Z5kVbo-1796165678.95451-1.2.1.1-SJU26kvN8ti6N4C3jvJLnSl7PeCagURyjAZZeVwqZMYEEYY6Aai.ji2NxfbAYbFM" aria-hidden="true" rel="nofollow noopener" style="display: none !important; visibility: hidden !important"></a>
+    <!-- SVG Icon Sprite -->
+    <!-- Font Awesome Style SVG Icon Sprite -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  
+  <!-- Success/Check Circle (fa-check-circle) -->
+  <symbol id="icon-success" viewBox="0 0 512 512">
+    <path fill="currentColor" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM369 209L241 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L335 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z"/>
+  </symbol>
+
+  <!-- Simple Checkmark (fa-check) -->
+  <symbol id="icon-checkmark" viewBox="0 0 448 512">
+    <path fill="currentColor" d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"/>
+  </symbol>
+
+  <!-- Error/X Circle (fa-times-circle) -->
+  <symbol id="icon-error" viewBox="0 0 512 512">
+    <path fill="currentColor" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM175 175c9.4-9.4 24.6-9.4 33.9 0l47 47 47-47c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-47 47 47 47c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0l-47-47-47 47c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l47-47-47-47c-9.4-9.4-9.4-24.6 0-33.9z"/>
+  </symbol>
+
+  <!-- Simple X/Cross (fa-times) -->
+  <symbol id="icon-cross" viewBox="0 0 384 512">
+    <path fill="currentColor" d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/>
+  </symbol>
+
+  <!-- Warning Triangle (fa-exclamation-triangle) -->
+  <symbol id="icon-warning" viewBox="0 0 512 512">
+    <path fill="currentColor" d="M256 32c14.2 0 27.3 7.5 34.5 19.8l216 368c7.3 12.4 7.3 27.7 .2 40.1S486.3 480 472 480H40c-14.3 0-27.6-7.7-34.7-20.1s-7-27.8 .2-40.1l216-368C228.7 39.5 241.8 32 256 32zm0 128c-13.3 0-24 10.7-24 24V296c0 13.3 10.7 24 24 24s24-10.7 24-24V184c0-13.3-10.7-24-24-24zm32 224a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z"/>
+  </symbol>
+
+  <!-- Loading Spinner (fa-spinner) -->
+  <symbol id="icon-loading" viewBox="0 0 512 512">
+    <path fill="currentColor" d="M304 48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zm0 416a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM48 304a48 48 0 1 0 0-96 48 48 0 1 0 0 96zm464-48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM142.9 437A48 48 0 1 0 75 369.1 48 48 0 1 0 142.9 437zm0-294.2A48 48 0 1 0 75 75a48 48 0 1 0 67.9 67.9zM369.1 437A48 48 0 1 0 437 369.1 48 48 0 1 0 369.1 437z"/>
+  </symbol>
+
+  <!-- Star/Celebration (fa-star) -->
+  <symbol id="icon-celebration" viewBox="0 0 576 512">
+    <path fill="currentColor" d="M316.9 18C311.6 7 300.4 0 288.1 0s-23.4 7-28.8 18L195 150.3 51.4 171.5c-12 1.8-22 10.2-25.7 21.7s-.7 24.2 7.9 32.7L137.8 329 113.2 474.7c-2 12 3 24.2 12.9 31.3s23 8 33.8 2.3l128.3-68.5 128.3 68.5c10.8 5.7 23.9 4.9 33.8-2.3s14.9-19.3 12.9-31.3L438.5 329 542.7 225.9c8.6-8.5 11.7-21.2 7.9-32.7s-13.7-19.9-25.7-21.7L381.2 150.3 316.9 18z"/>
+  </symbol>
+
+</svg>
+    
+    <header class="navbar">
+  <div class="container">
+
+
+    <!-- Logo / Brand -->
+    <div class="navbar-header">
+      <a class="navbar-brand" href="/">
+        <img src="/assets/img/logo.svg" alt="" width="40" height="40">
+      </a>
+    </div>
+
+    <!-- Desktop Navigation -->
+    <nav class="desktop-nav">
+      <ul>
+        <li><a href="/midnight">Midnight</a></li>        
+        <li><a href="/forever">Forever</a></li>
+        <li><a href="/classic">Classic</a></li>
+        <li><a href="/tbc-classic">TBC</a></li>        
+        <li><a href="/mop">MoP</a></li>
+        <li><a href="/profession-leveling-guides">Profession Leveling</a></li>
+        <li><a href="/farming-guides">Farming</a></li>
+      </ul>
+    </nav>
+
+    <div class="navbar-widgets">
+      <!-- Supporter badge (desktop) -->
+      
+      <a href="/support" class="supporter-badge">✨ Supporter</a>
+
+      <!-- Feedback Desktop -->
+      <div class="feedback-container"><a href="/contact"><svg width="20px" height="20px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M3.75 5.25L3 6V18L3.75 18.75H20.25L21 18V6L20.25 5.25H3.75ZM4.5 7.6955V17.25H19.5V7.69525L11.9999 14.5136L4.5 7.6955ZM18.3099 6.75H5.68986L11.9999 12.4864L18.3099 6.75Z" fill="#fff"></path>
+          </svg><span class="feedback-label">Feedback</span></a></div>
+      <!-- Theme Switcher (Right) -->
+      <div class="theme-switcher" id="desktop-theme-switcher">
+        <button type="button" id="theme-toggle" class="theme-button" aria-haspopup="menu" aria-expanded="false">
+          <span class="theme-button-wrap">
+            <img id="theme-icon" src="/assets/img/theme-light.svg" alt="Theme Switcher" width="16" height="16">
+            <span class="theme-label">Theme</span>
+          </span>
+          <svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"></path>
+          </svg>
+        </button>
+        <ul id="theme-menu" class="theme-dropdown hidden" aria-labelledby="theme-toggle">
+          <li><button type="button" class="theme-option" data-theme-option="system">
+              <span class="theme-option-wrap">
+                <img src="/assets/img/theme-os-default.svg" alt="Auto" width="16" height="16"> Auto
+              </span>
+            </button></li>
+          <li><button type="button" class="theme-option" data-theme-option="light">
+              <span class="theme-option-wrap">
+                <img src="/assets/img/theme-light.svg" alt="Light Mode" width="16" height="16"> Light
+              </span>
+            </button></li>
+          <li><button type="button" class="theme-option" data-theme-option="dark">
+              <span class="theme-option-wrap">
+                <img src="/assets/img/theme-dark.svg" alt="Dark Mode" width="16" height="16"> Dark
+              </span>
+            </button></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Search box -->
+    <div id="search" data-pagefind-v="1.5.2" data-pagefind-filter="version:Forever">
+      <form class="sb" role="search" autocomplete="off" data-pagefind-filter="type:guide">
+        <svg class="sb-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <input class="sb-input" type="search" placeholder="Search" aria-label="Search the guides" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <button type="button" class="sb-clear" aria-label="Clear search" hidden>&times;</button>
+      </form>
+      <div class="sb-panel" hidden>
+        <div class="sb-scroll">
+          <ol class="sb-list"></ol>
+          <div class="sb-foot"></div>
+        </div>
+      </div>
+    </div>
+    <!-- Mobile Menu Button -->
+    <button id="mobile-menu-toggle" class="mobile-menu-button">
+      ☰
+    </button>
+
+    <!-- Mobile Navigation (Hidden by Default) -->
+    <nav id="mobile-nav" class="mobile-nav">
+      <ul>
+        <li><a href="/midnight">Midnight</a></li>        
+        <li><a href="/forever">Forever</a></li>
+        <li><a href="/classic">Classic</a></li>        
+        <li><a href="/tbc-classic">TBC</a></li>        
+        <li><a href="/mop">MoP</a></li>
+        <li><a href="/profession-leveling-guides">Profession Leveling</a></li>
+        <li><a href="/farming-guides">Farming</a></li>
+      </ul>
+      <!-- Mobile Theme Switcher -->
+      <div class="mobile-navbar-widgets">
+        <!-- Supporter badge (phone menu) -->
+        
+        <a href="/support" class="supporter-badge">✨ Supporter</a>
+
+        <!-- Mobile Feedback button  -->
+        <div class="feedback-container"><a href="/contact"><svg width="20px" height="20px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M3.75 5.25L3 6V18L3.75 18.75H20.25L21 18V6L20.25 5.25H3.75ZM4.5 7.6955V17.25H19.5V7.69525L11.9999 14.5136L4.5 7.6955ZM18.3099 6.75H5.68986L11.9999 12.4864L18.3099 6.75Z" fill="#fff"></path>
+            </svg>Feedback</a></div>
+        
+        <div class="theme-switcher" id="mobile-theme-switcher">
+          <button type="button" id="theme-toggle-mobile" class="theme-button" aria-haspopup="menu" aria-expanded="false">
+            <span class="theme-button-wrap">
+              <img id="theme-icon-mobile" src="/assets/img/theme-light.svg" alt="Theme Switcher" width="16" height="16">
+              Theme
+            </span>
+            <svg aria-hidden="true" class="" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"></path>
+            </svg>
+          </button>
+          <ul id="theme-menu-mobile" class="theme-dropdown hidden" aria-labelledby="theme-toggle-mobile">
+            <li><button type="button" class="theme-option" data-theme-option="system">
+                <span class="theme-option-wrap">
+                  <img src="/assets/img/theme-os-default.svg" alt="Auto" width="16" height="16"> Auto
+                </span>
+              </button></li>
+            <li><button type="button" class="theme-option" data-theme-option="light">
+                <span class="theme-option-wrap">
+                  <img src="/assets/img/theme-light.svg" alt="Light Mode" width="16" height="16"> Light
+                </span>
+              </button></li>
+            <li><button type="button" class="theme-option" data-theme-option="dark">
+                <span class="theme-option-wrap">
+                  <img src="/assets/img/theme-dark.svg" alt="Dark Mode" width="16" height="16"> Dark
+                </span>
+              </button></li>
+          </ul>
+        </div>        
+      </div>
+    </nav>
+  </div>  
+</header>
+
+    
+
+<div class="rl-cbar">
+  <button type="button" class="rl-cbar-guides" data-rl-drawer aria-controls="rl-rail" aria-expanded="false"><svg class="rl-ico rl-ico-grid" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg><span>Guides</span></button>
+  <details class="rl-drop rl-cdrop " data-nav-area="contents">
+  <summary class="rl-cbtn">
+    <span class="rl-cbtn-ico"><svg class="rl-ico rl-ico-list" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></svg></span>
+    <span class="rl-cbtn-text"><span class="rl-cbtn-kicker">On this page</span>
+    <span class="rl-cbtn-current" data-rl-current>Jump to a section</span>
+    </span>
+    <svg class="rl-ico rl-ico-down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </summary>
+  <div class="rl-panel">
+    <div class="rl-panel-head"><span>On this page</span><button type="button" class="rl-panel-close" aria-label="Close"><svg class="rl-ico rl-ico-close" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <ol class="rl-toc-list">
+  <li><a href="#shopping-list" data-rl-target="shopping-list"><span class="rl-toc-label">Shopping List</span></a></li>
+  <li><a href="#forever-enchanting-trainers" data-rl-target="forever-enchanting-trainers"><span class="rl-toc-label">Enchanting Trainers</span></a></li>
+  <li><a href="#enchanting-macro" data-rl-target="enchanting-macro"><span class="rl-toc-label">Enchanting Macro</span></a></li>
+  <li><a href="#disenchanting" data-rl-target="disenchanting"><span class="rl-toc-label">Disenchanting</span></a></li>
+  <li><a href="#Apprentice" data-rl-target="Apprentice"><span class="rl-toc-label">Apprentice (1-⁠70)</span></a></li>
+  <li><a href="#Journeyman" data-rl-target="Journeyman"><span class="rl-toc-label">Journeyman (70-⁠150)</span></a></li>
+  <li><a href="#Expert" data-rl-target="Expert"><span class="rl-toc-label">Expert (150-⁠225)</span></a></li>
+  <li><a href="#Artisan" data-rl-target="Artisan"><span class="rl-toc-label">Artisan (225-⁠300)</span></a></li>
+</ol>
+  </div>
+</details>
+</div>
+
+
+<aside class="rl-rail" id="rl-rail" aria-label="Professions" data-nav-area="quick_links" data-pagefind-ignore="all">
+  <div class="rl-inner">
+  <div class="rl-head">
+    
+    <a class="rl-version" href="/forever" title="All Forever guides">
+      <img src="/images/general/forever-icon-128.webp" width="30" height="30" alt="">
+      <span class="rl-text"><b>Forever</b></span>
+    </a>
+    
+    <button type="button" class="rl-collapse" data-rl-collapse aria-label="Collapse or expand the sidebar" title="Collapse or expand the sidebar"><svg class="rl-ico rl-ico-fold" width="18" height="18" viewBox="0 0 320 512" fill="currentColor" aria-hidden="true"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l192 192c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256 246.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-192 192z"/></svg></button>
+    <button type="button" class="rl-close" data-rl-drawer-close aria-label="Close"><svg class="rl-ico rl-ico-close" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    
+    <button type="button" class="rl-open" data-rl-collapse aria-label="Open the sidebar" title="Open the sidebar"><svg class="rl-ico rl-ico-list" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></svg></button>
+  </div>
+  <div class="rl-scroll"><div class="rl-rail-toc"><nav class="rl-toc" aria-label="On this page" data-nav-area="contents">
+  <p class="rl-label">On this page</p>
+  <ol class="rl-toc-list">
+  <li><a href="#shopping-list" data-rl-target="shopping-list"><span class="rl-toc-label">Shopping List</span></a></li>
+  <li><a href="#forever-enchanting-trainers" data-rl-target="forever-enchanting-trainers"><span class="rl-toc-label">Enchanting Trainers</span></a></li>
+  <li><a href="#enchanting-macro" data-rl-target="enchanting-macro"><span class="rl-toc-label">Enchanting Macro</span></a></li>
+  <li><a href="#disenchanting" data-rl-target="disenchanting"><span class="rl-toc-label">Disenchanting</span></a></li>
+  <li><a href="#Apprentice" data-rl-target="Apprentice"><span class="rl-toc-label">Apprentice (1-⁠70)</span></a></li>
+  <li><a href="#Journeyman" data-rl-target="Journeyman"><span class="rl-toc-label">Journeyman (70-⁠150)</span></a></li>
+  <li><a href="#Expert" data-rl-target="Expert"><span class="rl-toc-label">Expert (150-⁠225)</span></a></li>
+  <li><a href="#Artisan" data-rl-target="Artisan"><span class="rl-toc-label">Artisan (225-⁠300)</span></a></li>
+</ol>
+</nav></div>
+  <p class="rl-label rl-text">Professions</p>
+  <ul class="rl-list">
+    <li>
+  <a class="rl-row" href="/forever/alchemy-leveling-guide" title="Alchemy"><img src="/images/icons/professions/alchemy-m.png" width="20" height="20" alt=""><span class="rl-text">Alchemy</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/blacksmithing-leveling-guide" title="Blacksmithing"><img src="/images/icons/professions/blacksmithing-m.png" width="20" height="20" alt=""><span class="rl-text">Blacksmithing</span></a></li>
+    <li>
+  <a class="rl-row is-active" href="/forever/enchanting-leveling-guide" title="Enchanting" aria-current="page"><img src="/images/icons/professions/enchanting-m.png" width="20" height="20" alt=""><span class="rl-text">Enchanting</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/engineering-leveling-guide" title="Engineering"><img src="/images/icons/professions/engineering-m.png" width="20" height="20" alt=""><span class="rl-text">Engineering</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/leatherworking-leveling-guide" title="Leatherworking"><img src="/images/icons/professions/leatherworking-m.png" width="20" height="20" alt=""><span class="rl-text">Leatherworking</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/tailoring-leveling-guide" title="Tailoring"><img src="/images/icons/professions/tailoring-m.png" width="20" height="20" alt=""><span class="rl-text">Tailoring</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/mining-leveling-guide" title="Mining"><img src="/images/icons/professions/mining-m.png" width="20" height="20" alt=""><span class="rl-text">Mining</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/herbalism-leveling-guide" title="Herbalism"><img src="/images/icons/professions/herbalism-m.png" width="20" height="20" alt=""><span class="rl-text">Herbalism</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/skinning-leveling-guide" title="Skinning"><img src="/images/icons/professions/skinning-m.png" width="20" height="20" alt=""><span class="rl-text">Skinning</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/fishing-and-cooking-leveling-guide" title="Fishing+Cooking"><img src="/images/icons/professions/fishing_n_cooking-m.png" width="20" height="20" alt=""><span class="rl-text">Fishing+Cooking</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/cooking-leveling-guide" title="Cooking"><img src="/images/icons/professions/cooking-m.png" width="20" height="20" alt=""><span class="rl-text">Cooking</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/first-aid-leveling-guide" title="First Aid"><img src="/images/icons/professions/first-aid-m.png" width="20" height="20" alt=""><span class="rl-text">First Aid</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/fishing-leveling-guide" title="Fishing"><img src="/images/icons/professions/fishing-m.png" width="20" height="20" alt=""><span class="rl-text">Fishing</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/lockpicking-leveling-guide" title="Lockpicking"><img src="/images/icons/professions/lockpicking-m.png" width="20" height="20" alt=""><span class="rl-text">Lockpicking</span></a></li>
+  </ul>
+  <p class="rl-label rl-text">Guides</p>
+  <ul class="rl-list rl-list-extra">
+    <li>
+  <a class="rl-row" href="/forever/camping-guide" title="Camping"><img src="/images/icons/items/inv_camelot_camping_welcomingcampfire.webp" width="20" height="20" alt=""><span class="rl-text">Camping</span></a></li>
+    <li>
+  <a class="rl-row" href="/forever/merchants-favor-durotar-supply-azeroth-commerce" title="Merchant&#39;s Favor and Reputation"><img src="/images/icons/items/racial_dwarf_findtreasure.webp" width="20" height="20" alt=""><span class="rl-text">Merchant&#39;s Favor and Reputation</span></a></li>
+  </ul>
+  </div>
+</div>
+</aside>
+<div class="rl-scrim" data-rl-scrim></div>
+
+ 
+    <div class="wrapper">
+        
+
+<div class="grid-layout grid--rail">
+  <aside class="rl-tocol"><nav class="rl-toc" aria-label="On this page" data-nav-area="contents">
+  <p class="rl-label">On this page</p>
+  <ol class="rl-toc-list">
+  <li><a href="#shopping-list" data-rl-target="shopping-list"><span class="rl-toc-label">Shopping List</span></a></li>
+  <li><a href="#forever-enchanting-trainers" data-rl-target="forever-enchanting-trainers"><span class="rl-toc-label">Enchanting Trainers</span></a></li>
+  <li><a href="#enchanting-macro" data-rl-target="enchanting-macro"><span class="rl-toc-label">Enchanting Macro</span></a></li>
+  <li><a href="#disenchanting" data-rl-target="disenchanting"><span class="rl-toc-label">Disenchanting</span></a></li>
+  <li><a href="#Apprentice" data-rl-target="Apprentice"><span class="rl-toc-label">Apprentice (1-⁠70)</span></a></li>
+  <li><a href="#Journeyman" data-rl-target="Journeyman"><span class="rl-toc-label">Journeyman (70-⁠150)</span></a></li>
+  <li><a href="#Expert" data-rl-target="Expert"><span class="rl-toc-label">Expert (150-⁠225)</span></a></li>
+  <li><a href="#Artisan" data-rl-target="Artisan"><span class="rl-toc-label">Artisan (225-⁠300)</span></a></li>
+</ol>
+</nav></aside>
+
+ 
+        <main class="content" data-pagefind-body>
+            
+  
+  <h1 data-pagefind-weight="10" data-pagefind-meta="guide_title">WoW Forever Enchanting Leveling Guide 1-300</h1>
+  <article data-steps-version="9">
+    <p><a name="top"></a><img align="left" height="64" src="/images/icons/professions/enchanting.png" style="margin-right: 8px;" width="64">This WoW Forever Enchanting leveling guide will show you the fastest and cheapest way to level your Enchanting skill from 1 to 300. You will also find every trainer location and where to train Enchanting past 75, 150 and 225.</p>
+<p>Enchanting goes well with Tailoring because you don't need a gathering profession for either of them, and you can disenchant the items you made with Tailoring. Below you will find the shopping list, the Enchanting trainers by starting zone and capital city, and the cheapest enchants for every skill range. Forever added a few new low level recipes, so the first 70 points are cheaper than in Classic.</p>
+<h2 class="gtitle" id="shopping-list">Shopping List</h2>
+<p>These numbers are estimates. Once a recipe turns yellow you won't get a skill point from every craft, so you might need a few more or a few less.</p>
+<p>An alternative replaces the whole row, so buy the one that is cheaper.</p>
+<h3 id="working-overtime" data-group="shopping-list">Working Overtime Legacy Perk</h3>
+<p><b>If you have this perk, you can follow this guide as it is.</b> I checked what the perk changes, and the cheapest recipes stay the same. You will just need fewer crafts in the yellow and green steps, because you get skill points more often. Before 225 the difference is small. After 225 it adds up, so buy the materials for those steps in smaller batches and stop when you reach the next step.</p>
+<h3 id="shopping-list-1-150" data-group="shopping-list">1-150</h3>
+<table class="shop-table">
+	<thead>
+		<tr>
+			<th></th>
+			<th>Material</th>
+			<th>Alternative (if cheaper)</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>20x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=247786"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_elemental_mote_mana.jpg">Mote of Magic</a> (vendor)</td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>1x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=6217"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_flute_01.jpg">Copper Rod</a> (vendor)</td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>256x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=10940"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_duststrange.jpg">Strange Dust</a></td>
+			<td>292x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=10938"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_essencemagicsmall.jpg">Lesser Magic Essence</a> and 23x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=4470"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_tradeskillitem_01.jpg">Simple Wood</a> (vendor)</td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>1x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=6338"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_staff_01.jpg">Silver Rod</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>1x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=1210"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_gem_amethyst_01.jpg">Shadowgem</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>4x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=10938"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_essencemagicsmall.jpg">Lesser Magic Essence</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>3x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=10940"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_duststrange.jpg">Strange Dust</a></td>
+			<td></td>
+		</tr>
+	</tbody>
+</table>
+<h3 id="shopping-list-150-225" data-group="shopping-list">150-225</h3>
+<table class="shop-table">
+	<thead>
+		<tr>
+			<th></th>
+			<th>Material</th>
+			<th>Alternative (if cheaper)</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>61x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=11083"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_dustsoul.jpg">Soul Dust</a></td>
+			<td>39x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=11083"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_dustsoul.jpg">Soul Dust</a> and 15x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=11137"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_dustvision.jpg">Vision Dust</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>1x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=11128"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_staff_10.jpg">Golden Rod</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>1x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=5500"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_gem_pearl_02.jpg">Iridescent Pearl</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>1x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=11082"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_essenceastrallarge.jpg">Greater Astral Essence</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>32x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=17034"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_food_02.jpg">Maple Seed</a> (vendor)</td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>45x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=3372"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_85.jpg">Leaded Vial</a> (vendor)</td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>31x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=11137"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_dustvision.jpg">Vision Dust</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>1x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=11144"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_staff_11.jpg">Truesilver Rod</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>1x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=7971"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_gem_pearl_01.jpg">Black Pearl</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>1x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=11135"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_essencemysticallarge.jpg">Greater Mystic Essence</a></td>
+			<td></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>50x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=17035"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_food_02.jpg">Stranglethorn Seed</a> (vendor)</td>
+			<td></td>
+		</tr>
+	</tbody>
+</table>
+<h3 id="shopping-list-225-300" data-group="shopping-list">225-300</h3>
+<table class="shop-table">
+	<thead>
+		<tr>
+			<th></th>
+			<th>Material</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>37x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=11137"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_dustvision.jpg">Vision Dust</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>104x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=11176"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_dustdream.jpg">Dream Dust</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>26x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=8831"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_herb_17.jpg">Purple Lotus</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>55x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=8925"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_86.jpg">Crystal Vial</a> (vendor)</td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>52x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=4625"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_herb_19.jpg">Firebloom</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>88x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16204"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_dustillusion.jpg">Illusion Dust</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>4x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=16203"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_essenceeternallarge.jpg">Greater Eternal Essence</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>4x <a rel="nofollow noopener noreferrer" class="rare" target="_blank" href="https://www.wowhead.com/forever/item=14343"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_shardbrilliantsmall.jpg">Small Brilliant Shard</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>2x <a rel="nofollow noopener noreferrer" class="rare" target="_blank" href="https://www.wowhead.com/forever/item=14344"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_shardbrilliantlarge.jpg">Large Brilliant Shard</a></td>
+		</tr>
+			<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>1x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16206"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_staff_19.jpg">Arcanite Rod</a></td>
+		</tr>
+		<tr>
+			<td><input type="checkbox" aria-label="Done"></td>
+			<td>1x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=13926"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_gem_pearl_04.jpg">Golden Pearl</a></td>
+		</tr>
+</tbody>
+</table>
+<h3 id="formulas-to-buy" data-group="shopping-list">Formulas to Buy</h3>
+<p>You can buy each formula when you get to its step. If you want to buy them all at once, these are the formulas in this guide:</p>
+<div class="table-container wrap">
+<table>
+	<thead>
+		<tr>
+			<th>Formulas</th>
+			<th>Cost</th>
+			<th>Sold by</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=6349"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Enchant 2H Weapon - Lesser Intellect</a> (100)<br>Only if you level 70-150 with Lesser Magic Essence</td>
+			<td><span class="silvermoney">5</span></td>
+			<td>Orgrimmar: <a href="/forever/npc/kithas"><img  src="/images/icons/horde.png" width="15" height="15">Kithas</a><br>Thunder Bluff: <a href="/forever/npc/nata-dawnstrider"><img  src="/images/icons/horde.png" width="15" height="15">Nata Dawnstrider</a><br>Silverpine Forest: <a href="/forever/npc/leo-sarn"><img  src="/images/icons/horde.png" width="15" height="15">Leo Sarn</a><br>Ironforge: <a href="/forever/npc/tilli-thistlefuzz"><img  src="/images/icons/alliance.png" width="15" height="15">Tilli Thistlefuzz</a></td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=20752"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Minor Mana Oil</a> (150)</td>
+			<td><span class="silvermoney">30</span></td>
+			<td rowspan="2">The Enchanting Supplies vendor in every capital city (right next to the Enchanting trainer)</td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=20753"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Lesser Wizard Oil</a> (200)</td>
+			<td><span class="silvermoney">40</span></td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=20754"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Lesser Mana Oil</a> (250)</td>
+			<td><span class="goldmoney">1</span></td>
+			<td rowspan="2">Silithus: <a href="/forever/npc/kania">Kania</a></td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=20755"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Wizard Oil</a> (275)</td>
+			<td><span class="goldmoney">2</span></td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16217"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Enchant Shield - Greater Stamina</a> (265) - (Binds when picked up)</td>
+			<td><span class="goldmoney">1</span>&nbsp;<span class="silvermoney">20</span></td>
+			<td>Undercity: <a href="/forever/npc/daniel-bartlett"><img  src="/images/icons/horde.png" width="15" height="15">Daniel Bartlett</a><br>Darnassus: <a href="/forever/npc/mythrindir"><img  src="/images/icons/alliance.png" width="15" height="15">Mythrin'dir</a></td>
+		</tr>
+		<tr>
+			<td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16243"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Runed Arcanite Rod</a> (290) - (Binds when picked up)</td>
+			<td><span class="goldmoney">2</span>&nbsp;<span class="silvermoney">20</span></td>
+			<td>Moonglade: <a href="/forever/npc/lorelae-wintersong">Lorelae Wintersong</a></td>
+		</tr>
+	</tbody>
+</table>
+</div>
+<h2 id="forever-enchanting-trainers" class="gtitle">Enchanting Trainer Locations</h2>
+<p>Apprentice Enchanting has no level requirement in Forever, so you can learn it on a fresh character.</p>
+<p>Every capital city has a trainer. You can also ask a guard, then it will be marked with a red flag on your map.</p>
+<p>Not every zone has a trainer, the table shows the closest one.</p>
+<div class="tab-container tabs-thin">
+	<div class="tabs">
+		<button class="tab-button is-horde active" data-tab="horde-tab"><img  src="/images/icons/horde-m.png" style="margin-right: 8px;" width="20" height="20">Horde</button>
+		<button class="tab-button is-alliance" data-tab="alliance-tab"><img  src="/images/icons/alliance-m.png" style="margin: 0px 8px;" width="20" height="20">Alliance</button>
+	</div>
+		<div class="tab-content is-horde active" id="horde-tab" role="tabpanel">
+	<div class="table-container wrap">
+	<table>
+		<thead>
+	        <tr>
+	            <th>Zone</th>
+	            <th>Trainer</th>
+	        </tr>
+	    </thead>
+		<tbody>
+		<tr>
+	            <td>Orgrimmar</td>
+	            <td><a href="/forever/npc/jhag"><img  src="/images/icons/horde.png" width="15" height="15">Jhag</a></td>
+	        </tr>
+		<tr>
+	            <td>Undercity</td>
+	            <td><a href="/forever/npc/malcomb-wynn"><img  src="/images/icons/horde.png" width="15" height="15">Malcomb Wynn</a></td>
+	        </tr>
+		<tr>
+	            <td>Thunder Bluff</td>
+	            <td><a href="/forever/npc/mot-dawnstrider"><img  src="/images/icons/horde.png" width="15" height="15">Mot Dawnstrider</a></td>
+	        </tr>
+		<tr>
+	            <td>Durotar</td>
+	            <td><a href="/forever/npc/pazula"><img  src="/images/icons/horde.png" width="15" height="15">Pa'zula</a> in Sen'jin Village</td>
+	        </tr>
+		<tr>
+	            <td>Mulgore</td>
+	            <td>There is no Enchanting trainer in Mulgore, go to <a href="/forever/npc/mot-dawnstrider"><img  src="/images/icons/horde.png" width="15" height="15">Mot Dawnstrider</a> on the middle rise in Thunder Bluff</td>
+	        </tr>
+		<tr>
+	            <td>Tirisfal Glades</td>
+	            <td><a href="/forever/npc/vance-undergloom"><img  src="/images/icons/horde.png" width="15" height="15">Vance Undergloom</a> upstairs in the inn in Brill</td>
+	        </tr>
+		<tr>
+	            <td>Zephras Isle</td>
+	            <td><a href="/forever/npc/eaysaa-brightgust">Eaysaa Brightgust</a> in Valanaar, <a href="/forever/npc/nasalanna-windsinger">Nasalanna Windsinger</a> in Shen'dar Village</td>
+	        </tr>
+		</tbody>
+	</table>
+	</div>
+	</div>
+	<div class="tab-content is-alliance" id="alliance-tab" role="tabpanel">
+	<div class="table-container wrap">
+	<table>
+		<thead>
+	        <tr>
+	            <th>Zone</th>
+	            <th>Trainer</th>
+	        </tr>
+	    </thead>
+		<tbody>
+		<tr>
+	            <td>Stormwind City</td>
+	            <td><a href="/forever/npc/betty-quin"><img  src="/images/icons/alliance.png" width="15" height="15">Betty Quin</a></td>
+	        </tr>
+		<tr>
+	            <td>Ironforge</td>
+	            <td><a href="/forever/npc/thonys-pillarstone"><img  src="/images/icons/alliance.png" width="15" height="15">Thonys Pillarstone</a></td>
+	        </tr>
+		<tr>
+	            <td>Darnassus</td>
+	            <td><a href="/forever/npc/lalina-summermoon"><img  src="/images/icons/alliance.png" width="15" height="15">Lalina Summermoon</a></td>
+	        </tr>
+		<tr>
+	            <td>Elwynn Forest</td>
+	            <td>There is no Enchanting trainer in Elwynn Forest, go to <a href="/forever/npc/betty-quin"><img  src="/images/icons/alliance.png" width="15" height="15">Betty Quin</a> in the Mage Quarter in Stormwind City</td>
+	        </tr>
+		<tr>
+	            <td>Dun Morogh</td>
+	            <td>There is no Enchanting trainer in Dun Morogh, go to <a href="/forever/npc/thonys-pillarstone"><img  src="/images/icons/alliance.png" width="15" height="15">Thonys Pillarstone</a> at the Great Forge in Ironforge</td>
+	        </tr>
+		<tr>
+	            <td>Teldrassil</td>
+	            <td><a href="/forever/npc/alanna-raveneye"><img  src="/images/icons/alliance.png" width="15" height="15">Alanna Raveneye</a> at the Oracle Glade, in the north-west of Teldrassil</td>
+	        </tr>
+		<tr>
+	            <td>Zephras Isle</td>
+	            <td><a href="/forever/npc/eaysaa-brightgust">Eaysaa Brightgust</a> in Valanaar, <a href="/forever/npc/nasalanna-windsinger">Nasalanna Windsinger</a> in Shen'dar Village</td>
+	        </tr>
+		</tbody>
+	</table>
+	</div>
+	</div>
+</div>
+<p>You can find every Enchanting trainer for Horde and Alliance on my <a href="/forever/enchanting-trainers">WoW Forever Enchanting Trainers</a> page.</p>
+<h2 class="gtitle" id="enchanting-macro">Enchanting Macro for Faster Leveling</h2>
+<div class="alert-box notice">
+  I highly recommend using this macro to speed up the leveling process.
+</div>
+<p>This macro presses the Create button for you and also clicks Yes when the game asks if you want to replace the enchant on the item.</p>
+<h3>Macro</h3>
+<p>If you have never made a macro, type /m in the chat and press Enter, click New, give it a name and paste these two lines into it.</p>
+<pre><code>/run ProfessionsFrame.CraftingPage.CreateButton:Click()
+/run StaticPopup1Button1:Click()
+</code></pre>
+<h3>How to Use</h3>
+<ol>
+  <li>Place the macro on your action bar</li>
+  <li>Open your Enchanting profession window</li>
+  <li>Select the enchant you want to craft (make sure it's the right one)</li>
+  <li>Put the item you want to enchant into the optional target slot</li>
+  <li>Press the macro repeatedly</li>
+</ol>
+<h2 id="disenchanting" class="gtitle">Disenchanting</h2>
+<p>You get <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=13262"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_disenchant.jpg">Disenchant</a> together with Apprentice Enchanting. In WoW Forever <b>Disenchant is not in your spellbook</b>, it's in the Enchanting box of the Professions window.</p>
+<p>My disenchanting guide has the disenchanting table, and it shows with pictures where the Disenchant button is:</p>
+<p class="text-align-center"><a class="gblock" href="/forever/disenchanting-guide"><img class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_disenchant.jpg">WoW Forever Disenchanting Guide</a></p>
+<h2 id="Apprentice" class="gtitle">Apprentice Enchanting (1-70)</h2>
+<div class="route-step">
+<div class="route-range">1-2</div>
+<p>1x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7421"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_staff_goldfeathered_01.jpg">Runed Copper Rod</a> - 1 Copper Rod, 1 Mote of Magic</p>
+<p>The <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=6217"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_flute_01.jpg">Copper Rod</a> and the <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=247786"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_elemental_mote_mana.jpg">Mote of Magic</a> are sold by the Enchanting Supply vendor near your trainer, don't buy them from the Auction House.</p>
+<p><b>If you are leveling in a starting zone with a low level character</b>, you can buy the Copper Rod from a trade vendor there, but the Mote of Magic is only sold by Enchanting vendors. In the starting zones only the trainers on <b>Zephras Isle</b> and in <b>Tirisfal Glades</b> sell it, so everyone else has to buy it from the Enchanting Supply vendor next to the trainer in a capital city.</p>
+</div>
+<div class="route-step">
+<div class="route-range">2-21</div>
+<p>19x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7418"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Bracer - Inferior Stamina</a> - 19 Mote of Magic</p>
+<p><b>Disenchanting gives skill points too.</b> You get one every time until 20, then less and less often until 60. If you have items to disenchant, do it before you make these, because then you need fewer of them.</p>
+</div>
+<div class="route-step">
+<div class="route-range">21-70</div>
+<p>Make one of these:</p>
+<ul>
+	<li>49x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7420"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Chest - Inferior Stamina</a> - 49 Strange Dust</li>
+	<li>49x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7428"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Bracer - Minor Deflect</a> - 49 Lesser Magic Essence</li>
+</ul>
+<p>A <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/item=10939"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_essencemagiclarge.jpg">Greater Magic Essence</a> turns into 3 Lesser Magic Essence when you right-click it in your bags, so you can buy those too.</p>
+</div>
+<h2 id="Journeyman" class="gtitle">Journeyman Enchanting (70-150)</h2>
+<h3 id="journeyman-trainers" data-group="Journeyman">Journeyman Trainers</h3>
+<p>The trainer you started with only teaches recipes up to 70, so visit one of these trainers. They also teach Journeyman Enchanting, which you need to train past 75. You can learn it from level 10, and it costs 5 silver.</p>
+<div class="table-container wrap">
+<table class="tbl-full">
+	<thead>
+		<tr>
+			<th>Horde</th>
+			<th>Alliance</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td>Orgrimmar: <a href="/forever/npc/godan"><img  src="/images/icons/horde.png" width="15" height="15">Godan</a></td>
+			<td>Stormwind City: <a href="/forever/npc/lucan-cordell"><img  src="/images/icons/alliance.png" width="15" height="15">Lucan Cordell</a></td>
+		</tr>
+		<tr>
+			<td>Undercity: <a href="/forever/npc/lavinia-crowe"><img  src="/images/icons/horde.png" width="15" height="15">Lavinia Crowe</a></td>
+			<td>Ironforge: <a href="/forever/npc/gimble-thistlefuzz"><img  src="/images/icons/alliance.png" width="15" height="15">Gimble Thistlefuzz</a></td>
+		</tr>
+		<tr>
+			<td>Thunder Bluff: <a href="/forever/npc/teg-dawnstrider"><img  src="/images/icons/horde.png" width="15" height="15">Teg Dawnstrider</a></td>
+			<td>Darnassus: <a href="/forever/npc/taladan"><img  src="/images/icons/alliance.png" width="15" height="15">Taladan</a></td>
+		</tr>
+	</tbody>
+</table>
+</div>
+<p>If you bought Strange Dust pick the <b>Strange Dust</b> tab, if you bought Lesser Magic Essence pick the <b>Lesser Magic Essence</b> tab.</p>
+<div class="tab-container">
+	<div class="tabs">
+	  <button class="tab-button active" data-tab="tab2-70-150">Strange Dust</button>
+	  <button class="tab-button" data-tab="tab1-70-150">Lesser Magic Essence</button>
+	</div>
+	<div class="tab-content" id="tab1-70-150">
+	<div class="route-step">
+	<div class="route-range">70-109</div>
+	<p>49x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7426"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Chest - Minor Absorption</a> - 49 Lesser Magic Essence</p>
+<p><b>Learn Journeyman Enchanting from the trainers above before you make these.</b> They take you to 109, but you won't get any skill points above 75 until you learn it, so don't go AFK while crafting.</p>
+</div><div class="route-step">
+<div class="route-range">109-110</div>
+<p>1x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7795"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_staff_01.jpg">Runed Silver Rod</a> - 1 Silver Rod, 3 Strange Dust, 4 Lesser Magic Essence, 1 Shadowgem</p><p><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=6338"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_staff_01.jpg">Silver Rod</a> and every other rod in this guide (Golden, Truesilver, Arcanite) is made by Blacksmiths, you can buy them from the Auction House.</p>
+</div><div class="route-step">
+<div class="route-range">110-125</div>
+<p>23x <a rel="nofollow noopener noreferrer" class="zold" target="_blank" href="https://www.wowhead.com/forever/spell=14807"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_staff_07.jpg">Greater Magic Wand</a> - 23 Simple Wood, 46 Lesser Magic Essence</p>
+</div><div class="route-step">
+<div class="route-range">125-150</div>
+<p>37x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7793"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant 2H Weapon - Lesser Intellect</a> - 148 Lesser Magic Essence</p><p><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=6349"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Enchant 2H Weapon - Lesser Intellect</a> is sold by these vendors:</p><ul>
+<li><a href="/forever/npc/kithas"><img  src="/images/icons/horde.png" width="15" height="15">Kithas</a> in Orgrimmar</li>
+<li><a href="/forever/npc/nata-dawnstrider"><img  src="/images/icons/horde.png" width="15" height="15">Nata Dawnstrider</a> in Thunder Bluff</li>
+<li><a href="/forever/npc/leo-sarn"><img  src="/images/icons/horde.png" width="15" height="15">Leo Sarn</a> in Silverpine Forest</li>
+<li><a href="/forever/npc/tilli-thistlefuzz"><img  src="/images/icons/alliance.png" width="15" height="15">Tilli Thistlefuzz</a> in Ironforge</li>
+</ul><p>Buy <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=20752"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Minor Mana Oil</a> and <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=20753"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Lesser Wizard Oil</a> from them too, you will need them at 150 and 200.</p><h4>Alternative recipe</h4><p>If you don't want to get the formula, make this:</p><p>25x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7863"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Boots - Minor Stamina</a> - 100 Strange Dust</p>
+</div>
+</div>
+<div class="tab-content active" id="tab2-70-150">
+<div class="route-step">
+<div class="route-range">70-85</div>
+<p>21x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7420"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Chest - Inferior Stamina</a> - 21 Strange Dust</p><p><b>Learn Journeyman Enchanting from the trainers above before you make these.</b> They take you to 85, but you won't get any skill points above 75 until you learn it, so don't go AFK while crafting.</p>
+</div><div class="route-step">
+<div class="route-range">85-100</div>
+<p>15x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7457"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Bracer - Minor Stamina</a> - 30 Strange Dust</p>
+</div><div class="route-step">
+<div class="route-range">100-109</div>
+<p>9x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7771"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Cloak - Minor Protection</a> - 18 Strange Dust</p>
+</div><div class="route-step">
+<div class="route-range">109-110</div>
+<p>1x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7795"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_staff_01.jpg">Runed Silver Rod</a> - 1 Silver Rod, 3 Strange Dust, 4 Lesser Magic Essence, 1 Shadowgem</p><p><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=6338"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_staff_01.jpg">Silver Rod</a> and every other rod in this guide (Golden, Truesilver, Arcanite) is made by Blacksmiths, you can buy them from the Auction House.</p>
+</div><div class="route-step">
+<div class="route-range">110-130</div>
+<p>29x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7771"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Cloak - Minor Protection</a> - 58 Strange Dust</p><p>These are yellow the whole way, so if you don't reach 130, start the <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7863"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Boots - Minor Stamina</a> from the next step.</p>
+	</div>
+<div class="route-step">
+<div class="route-range">130-150</div>
+<p>20x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=7863"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Boots - Minor Stamina</a> - 80 Strange Dust</p><h4>Alternative recipe</h4><p>If 20 Soul Dust cost less than 80 Strange Dust, make this:</p><p>20x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=13501"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Bracer - Lesser Stamina</a> - 20 Soul Dust.</p>
+</div>
+</div></div>
+<h2 id="Expert" class="gtitle">Expert Enchanting (150-225)</h2>
+<h3 id="before-expert-trainer" data-group="Expert">Before You Go to the Expert Trainer</h3>
+<p><b>Buy <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=20752"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Minor Mana Oil</a> and <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=20753"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Lesser Wizard Oil</a></b> from the Enchanting Supplies vendor next to your trainer, you need them at 151 and 200.</p>
+<p>Make sure you are <b>at 150</b> before you leave. If you are not, make a few more of the last recipe first.</p>
+<h3 id="expert-trainers" data-group="Expert">Expert Trainers</h3>
+<p>To train past 150, you need to learn Expert Enchanting from one of these trainers. It requires level 20 and costs 50 silver.</p>
+<div class="table-container wrap">
+<table class="tbl-full">
+	<thead>
+		<tr>
+			<th>Horde</th>
+			<th>Alliance</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td>Stonetalon Mountains: <a href="/forever/npc/hgarth"><img  src="/images/icons/horde.png" width="15" height="15">Hgarth</a></td>
+			<td>Elwynn Forest: <a href="/forever/npc/kitta-firewind"><img  src="/images/icons/alliance.png" width="15" height="15">Kitta Firewind</a></td>
+		</tr>
+		<tr>
+			<td></td>
+			<td>Dalaran: <a href="/forever/npc/vanessa-sellers"><img  src="/images/icons/alliance.png" width="15" height="15">Vanessa Sellers</a></td>
+		</tr>
+		<tr>
+			<td></td>
+			<td>Riverglades: <a href="/forever/npc/melanie-sable"><img  src="/images/icons/alliance.png" width="15" height="15">Melanie Sable</a></td>
+		</tr>
+	</tbody>
+</table>
+</div>
+<div class="route-step">
+<div class="route-range">150-151</div>
+<p>1x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=13628"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_staff_10.jpg">Runed Golden Rod</a> - 1 Golden Rod, 1 Iridescent Pearl, 1 Greater Astral Essence, 1 Soul Dust</p>
+</div>
+<div class="route-step">
+<div class="route-range">151-165</div>
+<p>16x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=25125"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_98.jpg">Minor Mana Oil</a> - 16 Soul Dust, 32 Maple Seed, 16 Leaded Vial</p>
+<p><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=20752"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Minor Mana Oil</a> is sold by these vendors:</p>
+<ul>
+	<li><a href="/forever/npc/kithas"><img  src="/images/icons/horde.png" width="15" height="15">Kithas</a> in Orgrimmar</li>
+	<li><a href="/forever/npc/nata-dawnstrider"><img  src="/images/icons/horde.png" width="15" height="15">Nata Dawnstrider</a> in Thunder Bluff</li>
+	<li><a href="/forever/npc/thaddeus-webb"><img  src="/images/icons/horde.png" width="15" height="15">Thaddeus Webb</a> in Undercity</li>
+	<li><a href="/forever/npc/vaean"><img  src="/images/icons/alliance.png" width="15" height="15">Vaean</a> in Darnassus</li>
+	<li><a href="/forever/npc/tilli-thistlefuzz"><img  src="/images/icons/alliance.png" width="15" height="15">Tilli Thistlefuzz</a> in Ironforge</li>
+	<li><a href="/forever/npc/jessara-cordell"><img  src="/images/icons/alliance.png" width="15" height="15">Jessara Cordell</a> in Stormwind City</li>
+</ul>
+<p>Buy <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=20753"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Lesser Wizard Oil</a> from them too, you will need it at 200.</p>
+<p>If you forgot to buy them before you left, one of your alts can buy them and mail them to you, mail between your own characters arrives instantly.</p>
+<p>If you didn't buy the <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=17034"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_food_02.jpg">Maple Seed</a> and the <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=3372"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_85.jpg">Leaded Vial</a> from the shopping list, you can get them near the Expert trainers:</p>
+<ul>
+	<li>Stonetalon Mountains (Sun Rock Retreat): Maple Seed from <a href="/forever/npc/jeeda"><img  src="/images/icons/horde.png" width="15" height="15">Jeeda</a>, Leaded Vial from <a href="/forever/npc/kulwia"><img  src="/images/icons/horde.png" width="15" height="15">Kulwia</a></li>
+	<li>Elwynn Forest (Tower of Azora): both from <a href="https://www.wowhead.com/forever/npc=958" rel="nofollow noopener noreferrer" target="_blank"><img  src="/images/icons/alliance.png" width="15" height="15">Dawn Brightstar</a></li>
+	<li>Dalaran: Maple Seed from <a href="/forever/npc/hagatha-moorehead"><img  src="/images/icons/alliance.png" width="15" height="15">Hagatha Moorehead</a>, Leaded Vial from <a href="/forever/npc/jack-findle"><img  src="/images/icons/alliance.png" width="15" height="15">Jack Findle</a></li>
+</ul>
+</div>
+<div class="route-step">
+<div class="route-range">165-200</div>
+<p>44x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=13637"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Boots - Lesser Agility</a> - 44 Soul Dust</p>
+<p><b>The Journeyman trainers don't teach this recipe</b>, you can learn it from the <a href="#expert-trainers">Expert trainers</a>.</p>
+<p>These are yellow from 180, so if you don't reach 200, make a few more.</p>
+<h4>Alternative recipe</h4>
+<p>If 2 Vision Dust cost less than 3 Soul Dust, stop the boots at 185 and make this until 200:</p>
+<p>15x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=13661"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Bracer - Strength</a> - 15 Vision Dust.</p>
+</div>
+<div class="route-step">
+<div class="route-range">200-201</div>
+<p>1x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=13702"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_staff_11.jpg">Runed Truesilver Rod</a> - 1 Truesilver Rod, 1 Black Pearl, 1 Greater Mystic Essence, 1 Vision Dust</p>
+</div>
+<div class="route-step">
+<div class="route-range">201-220</div>
+<p>25x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=25126"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_103.jpg">Lesser Wizard Oil</a> - 25 Vision Dust, 50 Stranglethorn Seed, 25 Leaded Vial</p>
+<p>If you didn't buy <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=20753"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Lesser Wizard Oil</a> yet, the vendors are listed at the 151-165 step above.</p>
+<p>The <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=17035"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_food_02.jpg">Stranglethorn Seed</a> and the <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=3372"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_85.jpg">Leaded Vial</a> are sold by the same vendors as in the 151-165 step.</p>
+</div>
+<div class="route-step">
+<div class="route-range">220-225</div>
+<p>5x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=13746"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Cloak - Greater Defense</a> - 5 Vision Dust</p>
+</div>
+<h2 id="Artisan" class="gtitle">Artisan Enchanting (225-300)</h2>
+<p>The Expert Enchanting trainers only teach you up to 225. To train Enchanting past 225 you need <b>level 35</b>, then learn Artisan Enchanting from Annora in Uldaman (I explain below how to find her). <b>She is the only trainer who teaches Artisan Enchanting.</b></p>
+<p>There are a few recipes only Annora teaches, <b>so bring enough gold to learn every recipe and enough materials to reach Enchanting 250</b>, otherwise you have to go back to Uldaman for the higher recipes.</p>
+<p>In total, you will need around 12 gold to learn everything from Annora, and around 50 <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=11137"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_enchant_dustvision.jpg">Vision Dust</a> gets you to 250.</p>
+<h3>How to enter Uldaman</h3>
+<p>Uldaman is in the Badlands and it has two entrances, use the back entrance. You can't solo it at level 35, so go with a party or ask a level 60 to help.</p>
+<p><img  class="maps" src="/images/classic/uldaman-backdoor-t.jpg" width="630" height="412"></p>
+<h3>How to find Annora</h3>
+<p>Annora only spawns once you <b>kill every mob in the area she is in!</b></p>
+<p><img  class="maps" src="/images/classic/artisan-enchanter-trainer-t.jpg" width="630" height="412"></p>
+<p><b>Don't forget to learn everything from Annora before you leave Uldaman!</b> The recipes from 230 up are taught nowhere else.</p>
+<div class="table-container wrap">
+<table class="tbl-full">
+<thead><tr><th>Recipe</th><th>Skill</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td><b>Artisan Enchanting</b></td><td>200</td><td><span class="goldmoney">5</span></td></tr>
+<tr><td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=13917"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Chest - Superior Intellect</a></td><td>230</td><td><span class="silvermoney">54</span></td></tr>
+<tr><td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=13905"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Shield - Greater Spirit</a></td><td>230</td><td><span class="silvermoney">54</span></td></tr>
+<tr><td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=13935"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Boots - Agility</a></td><td>235</td><td><span class="silvermoney">58</span></td></tr>
+<tr><td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=13937"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant 2H Weapon - Greater Impact</a></td><td>240</td><td><span class="silvermoney">62</span></td></tr>
+<tr><td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=13939"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Bracer - Greater Strength</a></td><td>240</td><td><span class="silvermoney">62</span></td></tr>
+<tr><td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=13941"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Chest - Stats</a></td><td>245</td><td><span class="silvermoney">62</span></td></tr>
+<tr><td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=13943"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Weapon - Greater Striking</a></td><td>245</td><td><span class="silvermoney">62</span></td></tr>
+<tr><td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=13948"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Gloves - Minor Haste</a></td><td>250</td><td><span class="silvermoney">65</span></td></tr>
+<tr><td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=17181"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_rune_05.jpg">Enchanted Leather</a></td><td>250</td><td><span class="goldmoney">1</span></td></tr>
+<tr><td><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=17180"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_ingot_eternium.jpg">Enchanted Thorium</a></td><td>250</td><td><span class="goldmoney">1</span></td></tr>
+</tbody>
+</table>
+</div>
+<div class="route-step">
+<div class="route-range">225-250</div>
+<p>37x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=13815"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Gloves - Agility</a> - 37 Vision Dust</p>
+<p>These are yellow from 230, so if you don't reach 250, make a few more.</p>
+</div>
+<div class="route-step">
+<div class="route-range">250-270</div>
+<p>26x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=25127"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_99.jpg">Lesser Mana Oil</a> - 26 Dream Dust, 26 Purple Lotus, 26 Crystal Vial</p>
+<p><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=20754"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Lesser Mana Oil</a> is sold by <a href="/forever/npc/kania">Kania</a> in Silithus, she is upstairs in the inn. <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=8925"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_86.jpg">Crystal Vial</a> is sold by <a href="/forever/npc/mishta">Mishta</a> in Silithus or any Alchemy Supply vendor.</p>
+<p>While you are at Kania, buy the <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=20755"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Wizard Oil</a> too, you will need it at 275.</p>
+<h4>Alternative recipe</h4>
+<p>If you don't have Purple Lotus, make this:</p>
+<p>23x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=13939"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Bracer - Greater Strength</a> - 23 Dream Dust, 46 Lesser Nether Essence</p>
+</div>
+<div class="route-step">
+<div class="route-range">270-275</div>
+<p>5x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=20017"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Shield - Greater Stamina</a> - 30 Dream Dust</p>
+<p><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16217"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Enchant Shield - Greater Stamina</a> is sold by <a href="/forever/npc/daniel-bartlett"><img  src="/images/icons/horde.png" width="15" height="15">Daniel Bartlett</a> in Undercity and <a href="/forever/npc/mythrindir"><img  src="/images/icons/alliance.png" width="15" height="15">Mythrin'dir</a> in Darnassus. It's bind on pickup, so don't buy it on an alt.</p>
+<p>You will make these again at 295.</p>
+</div>
+<div class="route-step">
+<div class="route-range">275-295</div>
+<p>26x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=25128"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_potion_104.jpg">Wizard Oil</a> - 78 Illusion Dust, 52 Firebloom, 26 Crystal Vial</p>
+<p><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=20755"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Wizard Oil</a> is sold by <a href="/forever/npc/kania">Kania</a> in Silithus.</p>
+<p>If Illusion Dust is expensive on your ruleset, make 23 Shields instead (138 Dream Dust).</p>
+<p>From 290 you can make the Runed Arcanite Rod, see the last step.</p>
+</div>
+<div class="route-step">
+<div class="route-range">295-299</div>
+<p>8x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=20017"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/spell_holy_greaterheal.jpg">Enchant Shield - Greater Stamina</a> - 48 Dream Dust</p>
+<p>If Wizard Oil sells well on your ruleset, you can keep making the oils instead (around 15).</p>
+</div>
+<div class="route-step">
+<div class="route-range">299-300</div>
+<p>1x <a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/spell=20051"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_wand_09.jpg">Runed Arcanite Rod</a> - 1 Arcanite Rod, 1 Golden Pearl, 10 Illusion Dust, 4 Greater Eternal Essence, 4 Small Brilliant Shard, 2 Large Brilliant Shard</p>
+<p><a rel="nofollow noopener noreferrer" class="white" target="_blank" href="https://www.wowhead.com/forever/item=16243"><img align="absmiddle" class="icon" src="https://wow.zamimg.com/images/wow/icons/small/inv_misc_note_01.jpg">Formula: Runed Arcanite Rod</a> is sold by <a href="/forever/npc/lorelae-wintersong">Lorelae Wintersong</a> in Moonglade at Nighthaven.</p>
+<p><b>You need this rod for some recipes from 290 and for most recipes at 300</b>, Crusader for example. If you don't need it yet, make one more Shield for the last point and make the rod later.</p>
+</div>
+
+    <p class="tell-end" data-pagefind-ignore><span>Congratulations on reaching 300! Spotted a mistake or have an idea for this guide? Let me know!</span><button type="button" class="tell-btn" data-feedback="wrong" data-feedback-source="guide-end"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 8.2v3.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="14" r="1.05" fill="currentColor"/></svg><span>Send feedback</span></button></p>
+  </article>
+
+        </main>
+        <aside class="sidebar-right">
+            <aside class="sticky-ad ad-related">
+                <div class="ad-slot">
+                    <!-- Tag ID: wowprofessions_medrec_right -->
+
+                    <div align="center" data-freestar-ad="__300x250" id="wowprofessions_medrec_right">
+                        <script data-cfasync="false" type="text/javascript">
+                          freestar.config.enabled_slots.push({ placementName: "wowprofessions_medrec_right", slotId: "wowprofessions_medrec_right" });
+                        </script>
+                      </div>
+                </div>
+                <div class="ad-slot second-ad">
+                    <!-- Tag ID: wowprofessions_medrec_right_2 -->
+
+                    <div align="center" data-freestar-ad="__300x250" id="wowprofessions_medrec_right_2">
+                        <script data-cfasync="false" type="text/javascript">
+                          freestar.config.enabled_slots.push({ placementName: "wowprofessions_medrec_right_2", slotId: "wowprofessions_medrec_right_2" });
+                        </script>
+                      </div>                      
+                </div>
+            </aside>
+        </aside>
+    </div>
+    
+    <div class="leaderboard-ad ad-related">
+        <div class="leader-ad-slot">
+            <!-- Tag ID: wowprofessions_leaderboard_btf -->
+            <div align="center" data-freestar-ad="__320x100 __970x90" id="wowprofessions_leaderboard_btf">
+                <script data-cfasync="false" type="text/javascript">
+                  freestar.config.enabled_slots.push({ placementName: "wowprofessions_leaderboard_btf", slotId: "wowprofessions_leaderboard_btf" });
+                </script>
+              </div>
+        </div>
+    </div>
+    
+    <footer>
+  <div class="flex-container" style="justify-content: center; flex-direction: column;">
+    <div class="footer-links"><a href="/news">News</a><a href="/contact">Contact</a><a href="/privacy-policy">Privacy Policy</a><a href="/privacy-policy" class="privacy-settings">Privacy Settings</a><a href="/disclaimer">Disclaimer</a></div><span>&copy; 2026 WoW-Professions.com</span>
+  </div>
+</footer>
+
+<!-- Map Modal -->
+<div id="map-modal" class="map-modal" aria-hidden="true">
+  <div class="map-modal-overlay"></div>
+  <div class="map-modal-container">
+    <div class="map-modal-header">
+      <span id="map-modal-title" class="map-modal-title"></span>
+      <button class="map-modal-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="map-modal-actions">
+      <button id="map-modal-tomtom" class="btn-waypoint">TomTom</button>
+      <button id="map-modal-ingame" class="btn-waypoint">In-Game Pin</button>
+    </div>
+    <div class="map-modal-body">
+      <div class="map-viewport">
+        <div id="map-image-container" class="map-image">
+          <div id="map-pin" class="map-pin" data-pulse></div>
+        </div>
+      </div>
+      <div id="map-screenshot" class="map-screenshot">
+        <img id="map-screenshot-img" src="" alt="">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Image Lightbox -->
+<div id="lightbox" class="lightbox-modal" aria-hidden="true">
+  <div class="lightbox-overlay"></div>
+  <div class="lightbox-container">
+    <div class="lightbox-header">
+      <span id="lightbox-title" class="lightbox-title"></span>
+      <button class="lightbox-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="lightbox-body">
+      <img id="lightbox-image" src="" alt="">
+    </div>
+  </div>
+</div>    
+<!-- Cloudflare Pages Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "7b64878bef804239928fdc05ff3a5600"}'></script><!-- Cloudflare Pages Analytics --></body>
+</html>

@@ -91,6 +91,7 @@ ns.Vendor = {
   [4400]={price=2000,vstack=1,limited=false,recipe=false,npcs={{"Gunder Thornbush","Duskwood","Alliance"},{"Banalash","Swamp of Sorrows","Horde"},{"Nerrist","Stranglethorn Vale","Horde"}},nNpc=70,src="db2+wh_item",verified="2026-11-12"}, -- Heavy Stock
   [4404]={price=100,vstack=1,limited=true,recipe=false,npcs={{"Neal Allen","Wetlands","Alliance"},{"Loslor Rudge","Dun Morogh","Alliance"},{"Fradd Swiftgear","Wetlands","Alliance"}},nNpc=25,src="db2+wh_item",verified="2026-11-12"}, -- Silver Contact
   [4470]={price=38,vstack=1,limited=false,recipe=false,npcs={{"Brog Hamfist","Elwynn Forest","Alliance"},{"Mabel Solaj","Duskwood","Alliance"},{"Quartermaster Lewis","Westfall","Alliance"}},nNpc=102,src="db2+wh_item",verified="2026-11-12"}, -- Simple Wood
+  [4471]={price=135,vstack=1,limited=true,recipe=false,src="db2+wh_list",verified="2026-11-12"}, -- Flint and Tinder
   [4536]={price=25,vstack=5,limited=false,recipe=false,npcs={{"Tharynn Bouden","Elwynn Forest","Alliance"},{"Corporal Bluth","Stranglethorn Vale","Alliance"},{"Homer Stonefield","Elwynn Forest","Alliance"}},nNpc=70,src="db2+wh_item",verified="2026-11-12"}, -- Shiny Red Apple
   [4603]={price=80,vstack=1,limited=true,recipe=false,npcs={{"Vernon Hale","Redridge Mountains","Alliance"},{"Khara Deepwater","Loch Modan","Alliance"},{"Wigcik","Stranglethorn Vale","both"}},nNpc=26,src="db2+wh_item",verified="2026-11-12"}, -- Raw Spotted Yellowtail
   [4605]={price=125,vstack=5,limited=false,recipe=false,npcs={{"Scott Carevin","Duskwood","Alliance"},{"Kor'jus","Orgrimmar","Horde"},{"Jason Lemieux","Hillsbrad Foothills","Horde"}},nNpc=21,src="db2+wh_item",verified="2026-11-12"}, -- Red-speckled Mushroom
@@ -111,6 +112,7 @@ ns.Vendor = {
   [5787]={price=600,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Murloc Scale Breastplate
   [5788]={price=650,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Thick Murloc Armor
   [5789]={price=2800,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Murloc Scale Bracers
+  [5956]={price=18,vstack=1,limited=false,recipe=false,src="db2+wh_list",verified="2026-11-12"}, -- Blacksmith Hammer
   [5973]={price=650,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Barbaric Leggings
   [6039]={price=5000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Recipe: Giant Clam Scorcho
   [6047]={price=4400,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Plans: Golden Scale Coif
@@ -135,9 +137,13 @@ ns.Vendor = {
   [6328]={price=400,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Recipe: Longjaw Mud Snapper
   [6329]={price=400,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Recipe: Loch Frenzy Delight
   [6330]={price=1200,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Recipe: Bristle Whisker Catfish
+  [6342]={price=300,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Chest - Minor Intellect
+  [6346]={price=400,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Chest - Lesser Intellect
+  [6349]={price=500,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant 2H Weapon - Lesser Intellect
   [6362]={price=80,vstack=1,limited=true,recipe=false,npcs={{"Vernon Hale","Redridge Mountains","Alliance"},{"Khara Deepwater","Loch Modan","Alliance"},{"Wigcik","Stranglethorn Vale","both"}},nNpc=26,src="db2+wh_item",verified="2026-11-12"}, -- Raw Rockscale Cod
   [6368]={price=400,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Recipe: Rainbow Fin Albacore
   [6369]={price=2200,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Recipe: Rockscale Cod
+  [6377]={price=1000,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Boots - Minor Agility
   [6401]={price=1100,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Dark Silk Shirt
   [6474]={price=550,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Deviate Scale Cloak
   [6475]={price=1500,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Deviate Scale Gloves
@@ -197,6 +203,10 @@ ns.Vendor = {
   [10858]={price=3000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Plans: Solid Iron Maul
   [10938]={price=800,vstack=1,limited=true,recipe=false,npcs={{"Jessara Cordell","Stormwind City","Alliance"},{"Nata Dawnstrider","Thunder Bluff","Horde"},{"Kithas","Orgrimmar","Horde"}},nNpc=12,src="db2+wh_item",verified="2026-11-12"}, -- Lesser Magic Essence
   [10940]={price=800,vstack=1,limited=true,recipe=false,npcs={{"Jessara Cordell","Stormwind City","Alliance"},{"Nata Dawnstrider","Thunder Bluff","Horde"},{"Kithas","Orgrimmar","Horde"}},nNpc=12,src="db2+wh_item",verified="2026-11-12"}, -- Strange Dust
+  [11039]={price=800,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Cloak - Minor Agility
+  [11101]={price=2500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Bracer - Lesser Strength
+  [11163]={price=3000,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Bracer - Lesser Deflection
+  [11223]={price=5800,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Bracer - Deflection
   [11291]={price=4500,vstack=1,limited=false,recipe=false,npcs={{"Mabel Solaj","Duskwood","Alliance"},{"Corporal Bluth","Stranglethorn Vale","Alliance"},{"Lindsay Ashlock","Redridge Mountains","Alliance"}},nNpc=76,src="db2+wh_item",verified="2026-11-12"}, -- Star Wood
   [11382]={price=0,vstack=1,limited=false,recipe=false,alt={{227801,30}},npcs={{"Lokhtos Darkbargainer","Blackrock Depths","both"}},nNpc=1,src="wh_item",verified="2026-11-12"}, -- Blood of the Mountain; costs 30x item 227801, not gold (DB2 BuyPrice 3000)
   [12162]={price=3000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Plans: Hardened Iron Shortsword
@@ -288,6 +298,9 @@ ns.Vendor = {
   [16111]={price=12000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Recipe: Spiced Chili Crab
   [16112]={price=2200,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Manual: Heavy Silk Bandage
   [16113]={price=5000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Manual: Mageweave Bandage
+  [16217]={price=12000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Shield - Greater Stamina
+  [16221]={price=16000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Chest - Major Stamina
+  [16224]={price=20000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Cloak - Superior Defense
   [16243]={price=22000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Runed Arcanite Rod
   [16767]={price=3000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Recipe: Undermine Clam Chowder
   [17010]={price=0,vstack=1,limited=false,recipe=false,currency={{3469,15}},npcs={{"Pix Xizzix","Stranglethorn Vale","both"}},nNpc=1,src="wh_item",verified="2026-11-12"}, -- Fiery Core; costs 15x currency 3469, not gold (DB2 BuyPrice 8000)
@@ -354,6 +367,12 @@ ns.Vendor = {
   [19332]={price=90000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Corehound Belt
   [19333]={price=90000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Molten Belt
   [19442]={price=100000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Powerful Anti-Venom
+  [19444]={price=30000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Weapon - Strength
+  [19445]={price=30000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Weapon - Agility
+  [19446]={price=30000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Bracer - Mana Regeneration
+  [19447]={price=60000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Bracer - Healing
+  [19448]={price=80000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Weapon - Mighty Spirit
+  [19449]={price=100000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Weapon - Mighty Intellect
   [19764]={price=50000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Bloodvine Vest
   [19765]={price=50000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Bloodvine Leggings
   [19766]={price=50000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Bloodvine Boots
@@ -379,6 +398,8 @@ ns.Vendor = {
   [20253]={price=16000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Warbear Harness
   [20254]={price=20000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Warbear Woolies
   [20576]={price=1400,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Black Whelp Tunic
+  [20732]={price=100000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Cloak - Greater Fire Resistance
+  [20733]={price=100000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Cloak - Greater Nature Resistance
   [20752]={price=3000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Minor Mana Oil
   [20753]={price=4000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Lesser Wizard Oil
   [20754]={price=10000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Lesser Mana Oil
@@ -396,6 +417,7 @@ ns.Vendor = {
   [22308]={price=20000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Enchanted Runecloth Bag
   [22310]={price=20000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Cenarion Herb Bag
   [22312]={price=50000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Satchel of Cenarius
+  [22392]={price=25000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant 2H Weapon - Agility
   [22683]={price=90000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Gaea's Embrace
   [22729]={price=8000,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Schematic: Steam Tonk Controller
   [22772]={price=50000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Sylvan Shoulders
@@ -413,6 +435,8 @@ ns.Vendor = {
   [215431]={price=50000,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Schematic: High-Yield Radiation Bomb
   [215432]={price=50000,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Schematic: Ez-Thro Radiation Bomb
   [215433]={price=25000,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Recipe: Insulating Gniodine
+  [229008]={price=100000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Cloak - Greater Fire Resistance
+  [229009]={price=100000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Cloak - Greater Nature Resistance
   [238737]={price=10526,vstack=1,limited=false,recipe=false,npcs={{"Fizzlefuse","","both"}},nNpc=1,src="wh_item",verified="2026-11-12"}, -- Tinkerbox
   [247786]={price=10,vstack=1,limited=false,recipe=false,npcs={{"Jessara Cordell","Stormwind City","Alliance"},{"Nata Dawnstrider","Thunder Bluff","Horde"},{"Kithas","Orgrimmar","Horde"}},nNpc=12,src="db2+wh_item",verified="2026-11-12"}, -- Mote of Magic
   [248819]={price=526315,vstack=1,limited=false,recipe=false,npcs={{"Mister Graphed","Riverglades","both"}},nNpc=1,src="wh_item",verified="2026-11-12"}, -- Fel Crystal; Wowhead 526315, DB2 BuyPrice 12000
@@ -430,21 +454,39 @@ ns.Vendor = {
   [249476]={price=3250,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Mystic Mushroom
   [249477]={price=3250,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Tenets of the Silver Hand
   [249478]={price=3250,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Polished Driftwood Icon
+  [249479]={price=3500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Weapon - Insight
+  [249480]={price=3500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Weapon - Recovery
+  [249481]={price=3500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Weapon - Revelation
   [249482]={price=3500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Glimmering Staff
   [249483]={price=3500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Soulstaff
   [249484]={price=3500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Orb of Mystic Insight
   [249485]={price=3500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Orb of Souls
+  [249486]={price=10000,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Bracer - Lesser Agility
+  [249489]={price=10000,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Bracer - Lesser Healing Power
   [249493]={price=5250,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Talons of Wrath
   [249494]={price=5250,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Libram of Invocation
   [249495]={price=5250,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Totem of Ancestral Protection
+  [249496]={price=5250,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Necklace - Strength
+  [249502]={price=5250,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Necklace - Spell Power
+  [249503]={price=5250,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Necklace - Healing Power
+  [249504]={price=5250,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Necklace - Agility
+  [249505]={price=5250,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Necklace - Deflection
   [249506]={price=5500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Radiant Staff
   [249507]={price=5500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Dreamstaff
   [249508]={price=5500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Truesilver Conduit
   [249509]={price=5500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Twisting Essence Jar
+  [249510]={price=5500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Chest - Absorption
+  [249525]={price=7500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant 2H Weapon - Mighty Spell Power
+  [249526]={price=7500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant 2H Weapon - Mighty Healing Power
   [249529]={price=7500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Idol of the Dream
   [249530]={price=7500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Libram of Holy Alacrity
   [249532]={price=7500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Totem of Thunder
+  [249534]={price=7500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Gloves - Arcane Power
+  [249535]={price=7500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Gloves - Natural Power
+  [249536]={price=7500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Gloves - Holy Power
   [249537]={price=6875,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Brilliant Wand
+  [249538]={price=7500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Bracer - Superior Intellect
+  [249539]={price=7500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Bracer - Superior Deflection
   [249885]={price=625,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Recipe: Venomous Smoothie
   [249886]={price=2500,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Recipe: Slimy Smoothie
   [249887]={price=3125,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Recipe: Mrrggl Smrrthle
@@ -738,7 +780,13 @@ ns.Vendor = {
   [269901]={price=3000,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Schematic: Centaur Banner Deployment Device
   [269903]={price=3000,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Schematic: Hoof-Shaped Foot Pedal
   [272941]={price=200000,vstack=1,limited=false,recipe=false,npcs={{"Terry Palin","Elwynn Forest","Alliance"},{"Micha Yance","Hillsbrad Foothills","Alliance"},{"Derak Nightfall","Hillsbrad Foothills","Horde"}},nNpc=25,src="db2+wh_item",verified="2026-11-12"}, -- Thick Logs
+  [274393]={price=7500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Off Hand - Wisdom
+  [274394]={price=7500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant 2H Weapon - Spellblasting
+  [274398]={price=7500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Gloves - Superior Strength
+  [274399]={price=7500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Cloak - Agility
+  [274401]={price=7500,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Bracer - Greater Spellpower
   [274415]={price=5000,vstack=1,limited=false,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Recipe: Sweetpaw Jam
+  [274424]={price=5000,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Gloves - Lotus Claw
   [274972]={price=2000,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Recipe: Briny Seafood Stew
   [274977]={price=2000,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Recipe: Plain Ol' Paletusk
   [275580]={price=75000,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Pattern: Venomspew Gloves
@@ -832,4 +880,5 @@ ns.Vendor = {
   [285289]={price=5000,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Plans: Cracked Blacksmith Hammer
   [285290]={price=5000,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Plans: Mithril Blacksmith Hammer
   [285291]={price=5000,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Plans: Arcanite Blacksmith Hammer
+  [289560]={price=6200,vstack=1,limited=true,recipe=true,src="db2+wh_list",verified="2026-11-12"}, -- Formula: Enchant Boots - Speed
 }
