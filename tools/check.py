@@ -1681,7 +1681,8 @@ def check_level():
 
     # The fixed point: E (1-12) and F (11-21) share thin R3 (5 at 1c, then 10c). Alone each looks like 5.5c a
     # craft, under G's 7c; together (20) they cost 7.75c a craft, so pass 2 moves the route to G; pass 3 finds
-    # E's 11 crafts alone (5.9c) still beat G: E then G, 6500 + 9 x 700.
+    # E's 11 crafts alone (5.9c) still beat G; the local search ends E where the 1c step runs out (an AH step edge):
+    # E for 5 points, then G, 500 + 15 x 700 (the optimum).
     R3, R4, OE, OF, OG = 993003, 993004, 993021, 993022, 993023
     E, F, G = 993201, 993202, 993203
     level_fixture(lua, ns, stub, {
@@ -1692,7 +1693,7 @@ def check_level():
     set_auctions(lua, stub, [(R3, 1, 100)] * 5 + [(R3, 100, 1000 * 100), (R4, 1000, 700 * 1000)])
     scan(lua, stub)
     res = L.Solve(lua.table_from({"line": TAILORING, "from": 1, "to": 21, "wo": 0}))
-    expect(level_spells(res) == [E, G] and res.passes >= 2 and res.totals.mats == 6500 + 700 * 9,
+    expect(level_spells(res) == [E, G] and res.passes >= 2 and res.totals.mats == 500 + 700 * 15,
            f"ladder fixed point: route {level_spells(res)}, {res.passes} passes, mats {res.totals and res.totals.mats}")
     # Too little supply and no other recipe: priced anyway, flagged.
     level_fixture(lua, ns, stub, {E: {"out": OE, "reagents": [[R3, 1]], "lo": 30, "hi": 40}}, [R3, OE])
@@ -1701,6 +1702,9 @@ def check_level():
     res = L.Solve(lua.table_from({"line": TAILORING, "from": 1, "to": 21, "wo": 0}))
     expect(level_spells(res) == [E] and res.rows[1].short and any("Not enough supply" in res.notes[i]
            for i in range(1, len(res.notes) + 1)), "short supply is flagged")
+    # Graded: only the 15 units past the 5 listed are short (priced at one unit's cost), not the whole 20.
+    expect(res.eval.short[R3] == 15 and res.totals.mats == 20 * 100,
+           f"short units {res.eval.short[R3]}, mats {res.totals.mats}")
 
     # Strict resale: the AH only for liquid items, one day of the realm's share; the rest at the vendor price.
     OL, OT = 993031, 993032
@@ -1754,7 +1758,8 @@ def check_level():
            and rows[1].mats == 0 and res.eval.Qbuy[OB] is None,
            f"netting: {level_spells(res)} mats {res.totals.mats} resale {res.totals.resale}")
     # ... and the DP sees it: B (100c) makes what C needs later, so it beats X (90c, output worth nothing) for 1-20:
-    # 19 x 100 + 1 more B for C's 20th = 2000, not 19 x 90 + 20 x 100 = 3710.
+    # 19 x 100 + 1 X (90) at 20, where one more B would only be needed for C's 20th point = 1990; not 19 x 90 +
+    # 20 x 100 = 3710.
     level_fixture(lua, ns, stub, {
         B: {"out": OB, "reagents": [[R1, 1]], "lo": 20, "hi": 21},
         X: {"out": OX, "reagents": [[R5, 1]], "lo": 20, "hi": 21},
@@ -1763,8 +1768,7 @@ def check_level():
     set_auctions(lua, stub, [(R1, 1000, 100 * 1000), (R5, 1000, 90 * 1000)])
     scan(lua, stub)
     res = L.Solve(lua.table_from({"line": TAILORING, "from": 1, "to": 40, "wo": 0}))
-    expect(X not in level_spells(res) and B in level_spells(res) and CB in level_spells(res)
-           and res.totals.net <= 2000 + 1, f"netting in the DP: {level_spells(res)} net {res.totals and res.totals.net}")
+    expect(level_spells(res) == [B, X, CB] and res.rows[1].crafts == 19 and abs(res.totals.net - 1990) < 1, f"netting in the DP: {level_spells(res)} net {res.totals and res.totals.net}")
 
     # Tools: EN needs a rod (category 373). It is made once (a tool row, no skill point) and kept, not sold; with
     # no way to get one it is assumed in the bags (a note); a tool item on the AH is bought (and on the list).
@@ -1868,6 +1872,57 @@ def check_level():
     expect(not list(ns.errors.values()), f"errors in the Level checks: {list(ns.errors.values())[:3]}")
     frame.levelTab.Click(frame.levelTab)
     expect(s.tab != "level", "the Level tab button goes back to the crafts")
+
+
+def check_level_optimal():
+    """tools/level_optimal.py (HiGHS): on a hand-built case with a known optimum the MILP and the planner both find
+    it; on a real-data range the MILP's optimum is no worse than the planner's route priced by the same programme
+    (it is a relaxation of the planner's model). Skipped without highspy (a tools-only dependency). → summary line"""
+    try:
+        import level_optimal as lo
+    except ImportError as err:
+        return f"level optimum: skipped ({err})"
+    if lo.highspy is None:
+        return "level optimum: skipped (highspy is not installed: pip install -r tools/requirements.txt)"
+    lua, ns, stub = new_runtime()
+    login(lua, stub, skills={TAILORING: 1})
+    # A is cheap but turns green; C stays orange (300c) and costs 500 to learn: A until its 1/chance cost passes
+    # 300c (17), then C.
+    R1, R2, OA, OC = 993001, 993002, 993011, 993013
+    A, C = 993101, 993103
+    level_fixture(lua, ns, stub, {
+        A: {"out": OA, "reagents": [[R1, 1]], "lo": 10, "hi": 20},
+        C: {"out": OC, "reagents": [[R2, 1]], "learn": 10, "lo": 40, "hi": 60, "known": False, "cost": 500},
+    }, [R1, R2, OA, OC])
+    set_auctions(lua, stub, [(R1, 1000, 100 * 1000), (R2, 1000, 300 * 1000)])
+    scan(lua, stub)
+    known = 100 * 10 + sum(100 * 10 / (20 - k) for k in range(11, 17)) + 300 * 23 + 500
+    m, route, res = lo.export(lua, ns, TAILORING, 1, 40, 0)
+    best, ours = lo.run(m, None, 30), lo.run(m, route, 30)
+    expect(best["proven"] and abs(best["real"] - known) < 1 and abs(ours["real"] - known) < 1
+           and abs(res.totals.net - known) < 1,
+           f"known optimum {known:.1f}: MILP {best['real']}, ours in the MILP {ours['real']}, planner "
+           f"{res.totals.net}")
+    # Real data (the graded test snapshot): the optimum is a lower bound on our route, and the programme prices our
+    # route as the planner does.
+    lua, ns, label = lo.lb.runtime()
+    out = []
+    for prof, to in (("first-aid", 150), ("alchemy", 125)):
+        m, route, res = lo.export(lua, ns, lo.lb.LINES[prof], 1, to, 0)
+        if m is None:
+            expect(False, f"level optimum: no route for {prof}")
+            continue
+        best, ours = lo.run(m, None, 60), lo.run(m, route, 60)
+        expect(best["x"] is not None and ours["x"] is not None and best["obj"] <= ours["obj"] + 1,
+               f"{prof}: the MILP optimum {best.get('obj')} should not exceed our route {ours.get('obj')}")
+        if best["x"] is None or ours["x"] is None:
+            continue
+        net = res.totals.net
+        expect(abs(ours["real"] - net) <= max(100, 0.02 * abs(net)),
+               f"{prof}: the MILP prices our route at {ours['real']:.0f}, the planner at {net:.0f}")
+        gap = 100 * (ours["real"] - best["real"]) / abs(ours["real"]) if ours["real"] else 0
+        out.append(f"{prof} 1-{to} ours {ours['real'] / 1e4:.2f}g opt {best['real'] / 1e4:.2f}g ({gap:.1f}%)")
+    return "level optimum (graded snapshot): " + ", ".join(out)
 
 
 def level_summary():
@@ -4109,6 +4164,7 @@ def main():
         summary += rep_summary()
         summary += farm_summary()
         summary += level_summary()
+        summary.append(check_level_optimal())
         check_zip()
     for p in problems:
         print("FAIL", p)
