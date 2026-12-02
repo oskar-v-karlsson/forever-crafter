@@ -740,7 +740,8 @@ def check_sniper():
     # The Sniper tab and the search loop.
     slash(lua, "snipe")
     expect(ns.settings.tab == "snipe" and [h.col.key for h in frame.headers.values() if h.col][0] == "name"
-           and frame.sn.start.__shown and not frame.minProfit.__shown, "Sniper tab not shown")
+           and frame.sn.start.__shown and not frame.filters.__shown and frame.tabs.snipe.__locked,
+           "Sniper tab not shown")
     expect(len(UI.view) == 3 and "3 reagents for 3 crafts" in frame.status.__text
            and "1 with no room" in frame.status.__text, f"sniper status {frame.status.__text!r}")
     n0 = len(stub.searches)
@@ -960,21 +961,15 @@ def check_cooldowns():
     frame = g.ForeverCrafterFrame
     slash(lua, "cd")
     UI = ns.UI
-    expect(ns.settings.tab == "cd" and len(UI.view) == len(r) and frame.cdTab.GetText(frame.cdTab) == "Crafts"
+    expect(ns.settings.tab == "cd" and len(UI.view) == len(r) and frame.tabs.cd.__locked
            and "Cooldowns: 1 ready" in UI.StatusText(), f"Cooldowns tab: {ns.settings.tab} {len(UI.view)} rows")
     first = UI.view[1]
     expect(first.state == "ready" and first.recipe == MOONCLOTH and "Ready" in UI.CellText(first, "cready")
            and "Reagents (one craft)" in UI.DetailText(first) and "Felcloth" in UI.DetailText(first),
            f"first Cooldowns row {first.recipe} {first.state}")
-    spans = []
-    for tab in (frame.cdTab, frame.snipeTab, frame.repTab, frame.levelTab):
-        p = tab.__points
-        expect(p[1] == "TOPRIGHT", "tabs are placed from the top right")
-        spans.append((p[2] - tab.__w, p[2]))
-    spans.sort()
-    expect(all(a[1] <= b[0] for a, b in zip(spans, spans[1:])), f"tab buttons overlap: {spans}")
-    frame.cdTab.Click(frame.cdTab)
-    expect(ns.settings.tab != "cd" and frame.cdTab.GetText(frame.cdTab) == "Cooldowns", "Cooldowns tab back to crafts")
+    frame.tabs.craft.Click(frame.tabs.craft)
+    expect(ns.settings.tab == "craft" and frame.tabs.cd.GetText(frame.tabs.cd) == "Cooldowns"
+           and not frame.tabs.cd.__locked, "Crafts tab back from Cooldowns")
 
     # Kept across a relog; the login line names the best one ready.
     saved = stub.savedVariables("ForeverCrafterDB")
@@ -1123,15 +1118,15 @@ def check_shelves():
     widths = sum(c.width for c in S.COLUMNS.values())
     expect(widths <= 796, f"Empty shelves columns are {widths} px wide (796 max)")
     frame = g.ForeverCrafterFrame
-    expect(frame.shelfTab.GetText(frame.shelfTab) == "Crafts" and frame.sh.max.IsShown(frame.sh.max)
-           and not frame.minProfit.IsShown(frame.minProfit), "Shelves tab controls")
+    expect(frame.tabs.shelves.__locked and frame.sh.max.IsShown(frame.sh.max)
+           and not frame.filters.IsShown(frame.filters), "Shelves tab controls")
     frame.sh.max.SetText(frame.sh.max, "0")
     frame.sh.max.__scripts.OnEnterPressed(frame.sh.max)
     expect(ns.settings.shelfMaxListed == 0 and {r.id for r in UI.view.values()} == {E0, VEND, LOAD},
            f"Max listed 0: {[r.id for r in UI.view.values()]}")
     ns.settings.shelfMaxListed = 5
-    frame.shelfTab.Click(frame.shelfTab)
-    expect(ns.settings.tab == "craft" and frame.shelfTab.GetText(frame.shelfTab) == "Shelves", "Shelves tab back")
+    frame.tabs.craft.Click(frame.tabs.craft)
+    expect(ns.settings.tab == "craft" and not frame.tabs.shelves.__locked, "Shelves tab back")
     expect(not list(ns.errors.values()), f"errors in the shelves checks: {list(ns.errors.values())[:3]}")
 
 
@@ -1232,7 +1227,7 @@ def check_farm():
     slash(lua, "farm")
     frame = g.ForeverCrafterFrame
     expect(ns.settings.tab == "farm" and len(UI.view) == 4 and frame.fm.start.GetText(frame.fm.start) == "Stop"
-           and "running" in UI.StatusText() and frame.farmTab.GetText(frame.farmTab) == "Crafts",
+           and "running" in UI.StatusText() and frame.tabs.farm.__locked,
            f"Farm tab: {len(UI.view)} rows, status {UI.StatusText()!r}")
     expect(UI.view[1].id == SHELF and UI.CellText(UI.view[1], "fhow") == "shelf", "Farm rows by value")
     stub.runTimers(5)
@@ -1859,8 +1854,8 @@ def check_level():
     detail = UI.DetailText(UI.view[1])
     expect("Reagents for this step" in detail, "Level row details")
     frame = g.ForeverCrafterFrame
-    expect(frame.levelTab.GetText(frame.levelTab) == "Crafts" and frame.lv.recalc.IsShown(frame.lv.recalc)
-           and not frame.minProfit.IsShown(frame.minProfit), "Level tab controls")
+    expect(frame.tabs.level.__locked and frame.lv.recalc.IsShown(frame.lv.recalc)
+           and not frame.filters.IsShown(frame.filters), "Level tab controls")
     frame.lv.sniper.Click(frame.lv.sniper)
     row = ns.char.snipe.rows[-TAILORING]
     expect(row and L.InSniper() and frame.lv.sniper.GetText(frame.lv.sniper) == "Sniper: remove",
@@ -1870,8 +1865,8 @@ def check_level():
     w = sum(c.width for c in L.COLUMNS.values())
     expect(w <= 796, f"Level columns are {w} px wide (796 max)")
     expect(not list(ns.errors.values()), f"errors in the Level checks: {list(ns.errors.values())[:3]}")
-    frame.levelTab.Click(frame.levelTab)
-    expect(s.tab != "level", "the Level tab button goes back to the crafts")
+    frame.tabs.craft.Click(frame.tabs.craft)
+    expect(s.tab != "level", "the Crafts tab goes back to the crafts")
 
 
 def check_level_tab_rank_cap():
@@ -2015,26 +2010,122 @@ def L_solve(lua, ns, line):
     return ns.Level.Solve(lua.table_from({"line": line, "from": 1, "to": 300, "wo": 0}))
 
 
-def check_filter_row():
-    """The filter row: the Shelves and Farm tabs and Scan AH sit right of every crafting filter and panel control."""
+def check_header_layout():
+    """The header: one tab strip with fixed labels, the active tab highlighted; each tab shows only its own row-2
+    controls, laid out left to right with no two shown controls or labels overlapping (rects from the anchors);
+    every control has a tooltip; the Filters... and Level Settings... popups open and save the same settings."""
     lua, ns, stub = new_runtime()
     login(lua, stub)
     slash(lua, "")
-    frame = lua.globals().ForeverCrafterFrame
-    spans = []
-    for b in (frame.shelfTab, frame.farmTab, frame.scan):
-        p = b.__points
-        expect(p[1] == "TOPRIGHT", "filter-row tabs are placed from the top right")
-        spans.append((1204 + p[2] - b.__w, 1204 + p[2]))
-    spans.sort()
-    expect(all(a[1] <= b[0] for a, b in zip(spans, spans[1:])), f"filter-row buttons overlap: {spans}")
+    g = lua.globals()
+    frame, UI, s = g.ForeverCrafterFrame, ns.UI, ns.settings
+    rect, ident = g.STUB.rect, g.tostring
+    frame.close.SetSize(frame.close, 32, 32)   # UIPanelCloseButton's size in the game
+    tabs = [frame.tabList[i] for i in range(1, len(frame.tabList) + 1)]
+    expect([t.GetText(t) for t in tabs] == ["Crafts", "Level", "Sniper", "Shelves", "Farm", "Reputation", "Cooldowns"],
+           f"tab labels {[t.GetText(t) for t in tabs]}")
+    header = list(frame.header.values())
 
-    def right(e, chars):   # an edit box: its label (about 6 px a character), 8 px, the box
-        return e.label.__points[2] + 6 * chars + 8 + e.__w
-    ends = [right(frame.minBatch, len("Min batch")), right(frame.sh.realms, len("Realm share 1 /")),
-            frame.fm.view.__points[2] + frame.fm.view.__w, frame.fm.guide.__points[2] + frame.fm.guide.__w,
-            right(frame.fmRate, len("Nodes/h")), frame.lv.sniper.__points[2] + frame.lv.sniper.__w]
-    expect(max(ends) < spans[0][0], f"filter controls end at {max(ends)}, the tabs start at {spans[0][0]}")
+    def box(r):
+        left, top, w, h = rect(r, frame)
+        return left, left + w, top - h, top
+
+    def check(name):
+        row = list(UI.HeaderRow().values())
+        shown = [c for c in header if c.IsShown(c)]
+        expect({ident(c) for c in shown} == {ident(c) for c in row} and len(row) == len(shown),
+               f"{name}: shown {len(shown)}, row {len(row)}")
+        expect(all(c.label is None or c.label.__shown == c.__shown for c in header), f"{name}: label visibility")
+        regions = [frame.title, frame.scan, frame.close, frame.status] + tabs
+        for c in row:
+            regions.append(c)
+            if c.label is not None:
+                regions.append(c.label)
+            expect(c.__scripts.OnEnter is not None, f"{name}: {c.GetText(c) or c.label and c.label.__text} no tooltip")
+        rects = [(r, box(r)) for r in regions]
+        for i, (ra, a) in enumerate(rects):
+            expect(a[0] >= 0 and a[1] <= frame.__w, f"{name}: {ra.__text!r} outside the frame {a}")
+            for rb, b in rects[i + 1:]:
+                if a[2] < b[3] and b[2] < a[3] and a[0] < b[1] and b[0] < a[1]:
+                    expect(False, f"{name}: {ra.__text!r} {a} overlaps {rb.__text!r} {b}")
+        for t in tabs:
+            expect(bool(t.__locked) == (t.key == UI.ActiveTab()), f"{name}: tab {t.key} highlight")
+
+    for t in tabs:
+        t.Click(t)
+        expect(UI.ActiveTab() == t.key, f"the {t.key} tab click")
+        check(t.key)
+        t.Click(t)
+        expect(UI.ActiveTab() == t.key, f"a second {t.key} click keeps the tab")
+    frame.tabs.craft.Click(frame.tabs.craft)
+    UI.SetMode("whatIf")
+    check("what-if")
+    frame.tabs.level.Click(frame.tabs.level)
+    frame.tabs.craft.Click(frame.tabs.craft)
+    expect(s.mode == "whatIf" and s.tab == "craft", "the Crafts tab returns to What-if")
+    UI.SetMode("char")
+    frame.tabs.farm.Click(frame.tabs.farm)
+    frame.fm.guide.Click(frame.fm.guide)
+    expect(frame.fmRate.IsShown(frame.fmRate), "Farms view shows Nodes/h")
+    check("farm guide")
+    frame.fm.guide.Click(frame.fm.guide)
+
+    # Filters... popup (Crafts) and Settings... popup (Level).
+    frame.tabs.craft.Click(frame.tabs.craft)
+    pop = UI.filtersPop
+    expect(not pop.IsShown(pop), "the Filters popup starts hidden")
+    frame.filters.Click(frame.filters)
+    expect(pop.IsShown(pop), "Filters... opens the popup")
+
+    def enter(e, v):
+        e.SetText(e, v)
+        e.__scripts.OnEnterPressed(e)
+    enter(frame.minProfit, "1.5")
+    enter(frame.minListings, "3")
+    enter(frame.minSold, "7")
+    enter(frame.minBatch, "4")
+    frame.shuffles.SetChecked(frame.shuffles, True)
+    frame.shuffles.Click(frame.shuffles)
+    expect((s.minProfit, s.minListings, s.minSoldPerDay, s.minBatch, s.vendorShuffles) == (15000, 3, 7, 4, True),
+           f"Filters popup saves its settings: {s.minProfit} {s.minListings} {s.minSoldPerDay} {s.minBatch}")
+    frame.shuffles.SetChecked(frame.shuffles, False)
+    frame.shuffles.Click(frame.shuffles)
+    frame.tabs.level.Click(frame.tabs.level)
+    expect(not pop.IsShown(pop), "another tab hides the Filters popup")
+    lp = frame.lvPop
+    frame.lv.settings.Click(frame.lv.settings)
+    expect(lp.IsShown(lp), "Settings... opens the Level settings popup")
+    enter(lp.wo, "3")
+    enter(lp.minSold, "20")
+    enter(lp.minRate, "40")
+    expect((s.levelWO, s.levelMinSold, abs(s.levelMinRate - 0.4) < 1e-9) == (3, 20, True),
+           "Level settings popup saves its settings")
+    enter(lp.wo, "")
+    expect(s.levelWO is None, "a blank Overtime reads the rank from the game")
+    frame.lv.settings.Click(frame.lv.settings)
+    expect(not lp.IsShown(lp), "Settings... again closes the popup")
+    expect(not list(ns.errors.values()), f"errors in the header checks: {list(ns.errors.values())[:3]}")
+
+
+def check_header_tab_template():
+    """With the game's PanelTemplates tab functions, the tab strip uses PanelTabButtonTemplate tabs under the frame
+    and PanelTemplates_SetTab highlights the active one."""
+    lua, ns, stub = new_runtime()
+    lua.execute("""
+      PT_CALLS = {}
+      function PanelTemplates_SetNumTabs(f, n) f.numTabs = n end
+      function PanelTemplates_SetTab(f, id) f.selectedTab = id; table.insert(PT_CALLS, id) end
+    """)
+    login(lua, stub)
+    slash(lua, "")
+    g = lua.globals()
+    frame = g.ForeverCrafterFrame
+    expect(frame.tabTemplate and frame.numTabs == 7 and frame.tabList[1].__template == "PanelTabButtonTemplate"
+           and g.tostring(g.ForeverCrafterFrameTab3) == g.tostring(frame.tabs.snipe), "PanelTabButtonTemplate tabs")
+    frame.tabs.snipe.Click(frame.tabs.snipe)
+    expect(frame.selectedTab == 3 and ns.settings.tab == "snipe", f"PanelTemplates_SetTab {frame.selectedTab}")
+    frame.tabs.craft.Click(frame.tabs.craft)
+    expect(frame.selectedTab == 1, "Crafts selected again")
 
 
 def check_sniper_target():
@@ -2167,7 +2258,7 @@ def check_sniper_target():
     # The reagent list shows SNIPE_ROWS rows on the Sniper page, ROWS on the craft list.
     expect(frame.list.__h == (UI.SNIPE_ROWS + 1) * 20 + 4 and UI.CRAFT_ROWS + UI.SNIPE_ROWS + 2 == 18,
            f"reagent list height {frame.list.__h}")
-    frame.snipeTab.Click(frame.snipeTab)
+    frame.tabs.craft.Click(frame.tabs.craft)
     expect(not crafts.__shown and frame.list.__h == 19 * 20 + 4, "crafts list shown on the craft list")
     S.SetTarget(V, 150)
     expect("keep 90% g/h, target 150 crafts (batch 50)" in UI.DetailText(v), "craft detail has no target")
@@ -2294,7 +2385,7 @@ def check_sniper_quick():
     xml = read(os.path.join(ADDON, "Bindings.xml"))
     expect(re.search(r'<Binding name="FOREVERCRAFTER_SNIPER_BUY" header="FOREVERCRAFTER" category="ADDONS">\s*'
                      r'ForeverCrafter_SniperBuy\(\)\s*</Binding>', xml), "Bindings.xml")
-    frame.snipeTab.Click(frame.snipeTab)
+    frame.tabs.craft.Click(frame.tabs.craft)
     expect(not pad.__shown, "Scroll to buy shown on the craft list")
     slash(lua, "snipe")
 
@@ -3957,7 +4048,7 @@ def check_reputation():
     rows[0].Click(rows[0])
     d = frame.detail.__text
     expect("Today's plan" in d and "Shopping list" in d and "Coin Pouch" in d, "rep detail pane")
-    frame.repTab.Click(frame.repTab)
+    frame.tabs.craft.Click(frame.tabs.craft)
     expect(ns.settings.tab == "craft" and ns.settings.mode == "char", "Back to crafts")
 
     # Learning (time() moves on between turn-ins so they are not matched with each other's gains).
@@ -4197,7 +4288,8 @@ def main():
         check_farm_guide()
         check_level()
         check_level_tab_rank_cap()
-        check_filter_row()
+        check_header_layout()
+        check_header_tab_template()
         check_missing_apis()
         check_dump()
         n, evaluated, took, hidden, shuffles, times, batches, fasts = check_full_run()

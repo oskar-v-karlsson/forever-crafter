@@ -125,6 +125,8 @@ end
 local CRAFT_ROWS = 5
 local SNIPE_ROWS = ROWS - CRAFT_ROWS - 2
 local LIST_TOP, SNIPE_LIST_TOP = -86, -86 - (CRAFT_ROWS + 2) * ROW_H - 6
+-- Centre lines of the two header rows (row 1: title, tabs, Scan AH; row 2: the active tab's controls).
+local ROW1_Y, ROW2_Y = -19, -47
 
 local function visibleRows()
   return snipeMode() and SNIPE_ROWS or ROWS
@@ -954,9 +956,10 @@ function UI.StatusText()
 end
 local statusText = UI.StatusText
 
-local function editBox(parent, width, label, x, get, set, y)
+-- Header controls are placed by layoutRow (a row) or formRow (a popup); c.lead is the leftmost part of a
+-- control and c.tail the rightmost (an edit box: its label, then the box; a check box: the box, then its label).
+local function editBox(parent, width, label, get, set)
   local l = text(parent, "small")
-  l:SetPoint("TOPLEFT", x, y or -42)
   l:SetText(label)
   local e = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
   e:SetSize(width, 20)
@@ -974,17 +977,17 @@ local function editBox(parent, width, label, x, get, set, y)
   e:SetScript("OnEditFocusLost", function(self) self:SetText(get()) end)
   e:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
   e:SetText(get())
-  e.label = l
+  e.label, e.lead, e.tail = l, l, e
   return e
 end
 
-local function checkBox(parent, label, x, key, y, onClick)
+local function checkBox(parent, label, key, onClick)
   local c = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
   c:SetSize(24, 24)
-  c:SetPoint("TOPLEFT", x, y or -36)
   local l = text(c, "small")
   l:SetPoint("LEFT", c, "RIGHT", 2, 0)
   l:SetText(label)
+  c.label, c.lead, c.tail = l, c, l
   c:SetChecked(ns.settings[key])
   c:SetScript("OnClick", function(self)
     ns.settings[key] = self:GetChecked() and true or false
@@ -1008,9 +1011,104 @@ local function hint(owner, lines)
   owner:SetScript("OnLeave", UI.HideHint)
 end
 
+local ROW_GAP = 10
+-- One header row, left to right from x, centred on the line y: each control anchored to the right end of the one
+-- before, so a longer label pushes the rest along instead of overlapping it.
+local function layoutRow(parent, controls, x, y)
+  local prev
+  for _, c in ipairs(controls) do
+    local lead = c.lead or c
+    lead:ClearAllPoints()
+    if prev then
+      lead:SetPoint("LEFT", prev, "RIGHT", ROW_GAP + (c.gapBefore or 0), 0)
+    else
+      lead:SetPoint("LEFT", parent, "TOPLEFT", x, y)
+    end
+    prev = c.tail or c
+  end
+end
+
+-- Row i of a popup form: the edit boxes in one column, a check box or button at the left.
+local function formRow(f, c, i)
+  local y = -36 - (i - 1) * 26
+  if c.label and c.tail == c then
+    c.label:ClearAllPoints()
+    c.label:SetPoint("TOPLEFT", f, "TOPLEFT", 14, y - 4)
+    c:ClearAllPoints()
+    c:SetPoint("TOPLEFT", f, "TOPLEFT", f.boxX or 150, y)
+  else
+    c:ClearAllPoints()
+    c:SetPoint("TOPLEFT", f, "TOPLEFT", 10, y + 2)
+  end
+end
+
+-- A popup below the button that opens it, with a title and a Close button (like Overrides...).
+local function popup(name, owner, title, sub, w, h)
+  local f = CreateFrame("Frame", name, frame, "BackdropTemplate")
+  f:SetSize(w, h)
+  f:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, -4)
+  f:SetFrameStrata("FULLSCREEN_DIALOG")
+  if f.SetBackdrop then
+    f:SetBackdrop(BACKDROP)
+    f:SetBackdropColor(0.04, 0.06, 0.1, 0.98)
+    f:SetBackdropBorderColor(0.4, 0.6, 0.9, 1)
+  end
+  f:EnableMouse(true)
+  local t = text(f, nil, 1, 0.82, 0)
+  t:SetPoint("TOPLEFT", 12, -10)
+  t:SetText(title)
+  if sub then
+    local s = text(f, "small", 0.7, 0.7, 0.7)
+    s:SetPoint("TOPLEFT", 12, -26)
+    s:SetText(sub)
+  end
+  f.close = button(f, 70, "Close", function() f:Hide() end)
+  f.close:SetPoint("BOTTOMRIGHT", -12, 10)
+  f:Hide()
+  return f
+end
+
+local function togglePopup(f)
+  f:SetShown(not f:IsShown())
+end
+
 -- mode: "char" | "whatIf" | "rep" (the Reputation tab) | "snipe" (the Sniper tab) | "cd" (the Cooldowns tab) |
 -- "shelves" (Empty shelves) | "farm" (the Farm tab) | "level" (the Level tab); the crafting mode is kept for when you go back
 local TABS = { rep = true, snipe = true, cd = true, shelves = true, farm = true, level = true }
+-- The tab strip, in order: settings.tab key, label (fixed), hint.
+local TAB_STRIP = {
+  { "craft", "Crafts", { "Crafts", "Profitable crafts and chains from the AH snapshot: My character (your recipes and "
+    .. "skill) or What-if (every profession at a skill cap). Also: /crafter" } },
+  { "level", "Level", { "Level", "The cheapest way to level a profession in net gold: reagents (AH price steps, "
+    .. "vendors, your own crafts), recipes and training, minus what the crafts sell for (vendor, or the AH only "
+    .. "for items that sell a lot). Also: /crafter level <profession> [to]" } },
+  { "snipe", "Sniper", { "Sniper", "Watch the AH for the reagents of the crafts you ticked (S column) and buy the "
+    .. "listings at or under a max price that keeps most of the craft's g/h. One click per purchase. Also: /crafter snipe" } },
+  { "shelves", "Shelves", { "Empty shelves", "Items that sell steadily in your region (TradeSkillMaster) but that "
+    .. "this realm has (almost) none of on the AH: list them and set the price, with no one to undercut. Also: "
+    .. "/crafter shelves" } },
+  { "farm", "Farm", { "Farm", "Start a farm session: counts what you loot and the money you loot and measures "
+    .. "your real gold per hour, per zone. Also: /crafter farm start|stop|pause" } },
+  { "rep", "Reputation", function()
+    return { "Reputation", "The cheapest ways to gain reputation with " .. select(2, ns.Reputation.Faction())
+      .. " from AH and vendor prices: Craftsman's Writs and, from Friendly, notarised Waylaid Crates. Also: /crafter rep" }
+  end },
+  { "cd", "Cooldowns", { "Cooldowns", "Recipes with a cooldown (Mooncloth, the transmutes) for all your characters: "
+    .. "profit per craft at today's AH and when each is ready, plus what an alt could learn. Also: /crafter cd" } },
+}
+UI.TAB_STRIP = TAB_STRIP
+
+-- The settings.tab key of the tab shown ("craft" for the craft list in either mode).
+function UI.ActiveTab()
+  return TABS[ns.settings.tab] and ns.settings.tab or "craft"
+end
+
+-- A tab strip click: Crafts goes back to the crafting mode you had (My character or What-if).
+function UI.ShowTab(key)
+  if key == UI.ActiveTab() then return end
+  UI.SetMode(key == "craft" and (ns.settings.mode == "whatIf" and "whatIf" or "char") or key)
+end
+
 function UI.SetMode(mode)
   if TABS[mode] then
     ns.settings.tab = mode
@@ -1046,25 +1144,12 @@ local function buildOverrides()
   local lines = {}
   for _, l in ipairs(primary) do table.insert(lines, l) end
   for _, l in ipairs(secondary) do table.insert(lines, l) end
-  local f = CreateFrame("Frame", "ForeverCrafterOverrides", frame, "BackdropTemplate")
-  f:SetSize(230, 74 + #lines * 24)
-  f:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -40, -34)
-  f:SetFrameStrata("FULLSCREEN_DIALOG")
-  if f.SetBackdrop then
-    f:SetBackdrop(BACKDROP)
-    f:SetBackdropColor(0.04, 0.06, 0.1, 0.98)
-    f:SetBackdropBorderColor(0.4, 0.6, 0.9, 1)
-  end
-  f:EnableMouse(true)
-  local t = text(f, nil, 1, 0.82, 0)
-  t:SetPoint("TOPLEFT", 12, -10)
-  t:SetText("Skill cap per profession")
-  local sub = text(f, "small", 0.7, 0.7, 0.7)
-  sub:SetPoint("TOPLEFT", 12, -28)
-  sub:SetText("Blank = the Skill cap box")
+  local f = popup("ForeverCrafterOverrides", frame.wi.overrides, "Skill cap per profession",
+    "Blank = the Skill cap box", 230, 84 + #lines * 26)
+  f.boxX = 170
   f.boxes = {}
   for i, line in ipairs(lines) do
-    local e = editBox(f, 40, Util.LineName(line) .. (PL.IsSecondary(line) and " (secondary)" or ""), 12, function()
+    local e = editBox(f, 40, Util.LineName(line) .. (PL.IsSecondary(line) and " (secondary)" or ""), function()
       local v = ns.settings.whatIf.overrides[line]
       return v and tostring(v) or ""
     end, function(v)
@@ -1075,9 +1160,8 @@ local function buildOverrides()
         ns.settings.whatIf.overrides[line] = math.floor(n)
       end
       UI.SettingsChanged()
-    end, -26 - i * 24)
-    e:ClearAllPoints()
-    e:SetPoint("TOPLEFT", f, "TOPLEFT", 170, -22 - i * 24)
+    end)
+    formRow(f, e, i)
     e.line = line
     f.boxes[line] = e
   end
@@ -1088,9 +1172,6 @@ local function buildOverrides()
     UI.SettingsChanged()
   end)
   clear:SetPoint("BOTTOMLEFT", 12, 10)
-  local done = button(f, 70, "Close", function() f:Hide() end)
-  done:SetPoint("BOTTOMRIGHT", -12, 10)
-  f:Hide()
   return f
 end
 
@@ -1357,19 +1438,62 @@ local function build()
   frame:SetScript("OnDragStart", frame.StartMoving)
   frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
   if UISpecialFrames then table.insert(UISpecialFrames, "ForeverCrafterFrame") end
+  -- Header: row 1 = the title, the tab strip (or the game's tabs under the frame), Scan AH and Close at the top
+  -- right; row 2 = the active tab's controls, laid out by layoutRow in Refresh (see headerRow); then the status line.
   frame.title = text(frame, nil, 1, 0.82, 0)
-  frame.title:SetPoint("TOPLEFT", 14, -12)
   frame.title:SetText("ForeverCrafter " .. ns.VERSION)
+  frame.title:SetPoint("LEFT", frame, "TOPLEFT", 14, ROW1_Y)
   local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", -2, -2)
+  frame.close = close
+  frame.scan = button(frame, 80, "Scan AH", function() ns.Scanner.Start() end)
+  frame.scan:SetPoint("RIGHT", frame, "TOPRIGHT", -36, ROW1_Y)
+  hint(frame.scan, { "Scan AH", "Take a snapshot of the whole auction house (open the AH first). The game allows "
+    .. "one every few minutes. Also: /crafter scan" })
 
+  -- Tab strip, fixed labels; the active tab is highlighted in Refresh. The game's tab buttons under the frame
+  -- when the client has them, else one row of buttons right of the title.
+  frame.tabs, frame.tabList = {}, {}
+  frame.tabTemplate = PanelTemplates_SetTab ~= nil and PanelTemplates_SetNumTabs ~= nil
+  for i, t in ipairs(TAB_STRIP) do
+    local key, b = t[1], nil
+    if frame.tabTemplate then
+      b = CreateFrame("Button", "ForeverCrafterFrameTab" .. i, frame, "PanelTabButtonTemplate")
+      b:SetID(i)
+      b:SetText(t[2])
+      if i == 1 then b:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 12, 2) end
+    else
+      b = button(frame, 60, t[2])
+      b:SetWidth(math.max(56, (b:GetTextWidth() or 0) + 24))
+    end
+    b.key = key
+    b:SetScript("OnClick", function() UI.ShowTab(key) end)
+    hint(b, t[3])
+    frame.tabs[key] = b
+    frame.tabList[i] = b
+  end
+  if frame.tabTemplate then
+    PanelTemplates_SetNumTabs(frame, #TAB_STRIP)
+  else
+    frame.tabList[1].gapBefore = 20
+    local strip = { frame.title }
+    for _, b in ipairs(frame.tabList) do table.insert(strip, b) end
+    layoutRow(frame, strip, 14, ROW1_Y)
+  end
+
+  -- Crafts tab: profession, mode, Known / Learnable (My character) or the What-if controls, Filters...
+  frame.prof = button(frame, 160, "", cycleProfession)
+  hint(frame.prof, { "Profession", "Click to show the next profession (All = every profession)." })
   frame.mode = button(frame, 130, "", function() UI.SetMode(whatIf() and "char" or "whatIf") end)
-  frame.mode:SetPoint("TOPLEFT", 170, -8)
   hint(frame.mode, { "My character / What-if", "My character: this character's recipes and skill.",
     "What-if: every profession at a skill cap, with chains across professions." })
-  -- What-if controls (title row, shown in what-if mode only).
+  frame.known = checkBox(frame, "Known", "showKnown")
+  hint(frame.known, { "Known", "Show the recipes this character knows." })
+  frame.learn = checkBox(frame, "Learnable", "showLearnable")
+  hint(frame.learn, { "Learnable", "Show the recipes your skill allows but you have not learned yet (from a trainer, "
+    .. "a vendor or the AH)." })
   local wi = {}
-  wi.cap = editBox(frame, 36, "Skill cap", 312, function()
+  wi.cap = editBox(frame, 36, "Skill cap", function()
     return tostring(ns.settings.whatIf.cap or PL.DEFAULT_CAP)
   end, function(v)
     local n = tonumber(v)
@@ -1377,12 +1501,12 @@ local function build()
       ns.settings.whatIf.cap = math.floor(n)
       UI.SettingsChanged()
     end
-  end, -12)
-  wi.overrides = button(frame, 80, "Overrides...", function()
-    UI.overrides = UI.overrides or buildOverrides()
-    UI.overrides:SetShown(not UI.overrides:IsShown())
   end)
-  wi.overrides:SetPoint("TOPLEFT", 420, -8)
+  hint(wi.cap, { "Skill cap", "The skill every profession has in What-if (Overrides... for single professions)." })
+  wi.overrides = button(frame, 90, "Overrides...", function()
+    UI.overrides = UI.overrides or buildOverrides()
+    togglePopup(UI.overrides)
+  end)
   hint(wi.overrides, { "Skill cap per profession", "Overrides the Skill cap box for single professions.",
     "Also: /crafter cap <profession> <n|clear>" })
   wi.conf = button(frame, 120, "", function()
@@ -1390,7 +1514,6 @@ local function build()
     w.minConf = (w.minConf or 4) % #PL.CONF + 1
     UI.SettingsChanged()
   end)
-  wi.conf:SetPoint("TOPLEFT", 506, -8)
   hint(wi.conf, function()
     local lines = { "Minimum confidence", "How sure it must be that each recipe in a chain can be learned:" }
     for i, label in ipairs(PL.CONF) do
@@ -1404,12 +1527,60 @@ local function build()
     w.maxPrimaries = cycle[w.maxPrimaries or 2] or 2
     UI.SettingsChanged()
   end)
-  wi.max:SetPoint("TOPLEFT", 632, -8)
   hint(wi.max, { "Max primary professions", "The most primary professions a chain may need (1, 2, 3 or any).",
     "Cooking and First Aid are secondary and do not count." })
   frame.wi = wi
-  -- Title row, right end (free in both modes): show only crafts that profit at a vendor.
-  frame.shuffles = checkBox(frame, "Vendor shuffles", 772, "vendorShuffles", -7, function(on)
+
+  -- Filters... popup: the thresholds you rarely change.
+  frame.filters = button(frame, 80, "Filters...", function() togglePopup(UI.filtersPop) end)
+  hint(frame.filters, function()
+    local s = ns.settings
+    return { "Filters", "Min profit " .. Util.Money(s.minProfit or 0) .. ", Min AH listings " .. (s.minListings or 1)
+      .. ", Min sold/day " .. frame.minSold:GetText() .. ", Min batch " .. (s.minBatch or 1)
+      .. ", Vendor shuffles " .. (s.vendorShuffles and "on" or "off") }
+  end)
+  local fp = popup("ForeverCrafterFilters", frame.filters, "Filters", nil, 240, 36 + 5 * 26 + 44)
+  fp.boxX = 150
+  frame.minProfit = editBox(fp, 54, "Min profit (g)", function()
+    return tostring((ns.settings.minProfit or 0) / 10000)
+  end, function(v)
+    local c = Util.ParseMoney(v)
+    if c and c >= 0 then ns.settings.minProfit = c end
+  end)
+  hint(frame.minProfit, { "Min profit (g)", "Hide crafts that earn less than this a craft (the vendor profit with "
+    .. "Vendor shuffles on)." })
+  frame.minListings = editBox(fp, 32, "Min AH listings", function()
+    return tostring(ns.settings.minListings or 1)
+  end, function(v)
+    local n = tonumber(v)
+    if n and n >= 1 then
+      ns.settings.minListings = math.floor(n)
+      UI.Recompute()
+    end
+  end)
+  hint(frame.minListings, { "Min AH listings", "An item needs at least this many AH listings for its AH price to "
+    .. "count as a sale price: prices from thinner markets are ignored." })
+  frame.minSold = editBox(fp, 36, "Min sold/day", function()
+    local n = ns.settings.minSoldPerDay or 0
+    return n == math.floor(n) and string.format("%d", n) or tostring(n)
+  end, function(v)
+    local n = tonumber(v)
+    if n and n >= 0 then ns.settings.minSoldPerDay = n end
+  end)
+  hint(frame.minSold, { "Min sold/day", "Hide crafts sold on the AH whose item sells fewer than this many per day "
+    .. "in your region (TradeSkillMaster), or that TSM has no data for. 0 = off.",
+    "Vendor sales are never hidden. Profit is not changed." })
+  frame.minBatch = editBox(fp, 32, "Min batch", function()
+    return tostring(ns.settings.minBatch or 1)
+  end, function(v)
+    local n = tonumber(v)
+    if n and n >= 1 then ns.settings.minBatch = math.floor(n) end
+  end)
+  hint(frame.minBatch, { "Min batch", "Hide crafts whose cheap batch is smaller: the crafts you can make from the "
+    .. "cheap AH listings before a craft earns less than 75% of the first one's profit. 1 = off.",
+    "Buy the batch, craft it, let the AH restock, repeat. With Vendor shuffles on it uses the vendor batch." })
+  -- Show only crafts that profit at a vendor.
+  frame.shuffles = checkBox(fp, "Vendor shuffles", "vendorShuffles", function(on)
     if on and ns.settings.sort == "profit" then
       ns.settings.sort, ns.settings.sortDesc = "vprofit", true
     elseif not on and ns.settings.sort == "vprofit" then
@@ -1419,32 +1590,14 @@ local function build()
   hint(frame.shuffles, { "Vendor shuffles", "Show only crafts that make a profit when the item is sold to a vendor "
     .. "(the reagents may come from the AH, a vendor or other crafts), even when the AH pays more.",
     "Min profit then applies to the vendor profit; Min sold/day and Min AH listings do not apply." })
+  for i, c in ipairs({ frame.minProfit, frame.minListings, frame.minSold, frame.minBatch, frame.shuffles }) do
+    formRow(fp, c, i)
+  end
+  UI.filtersPop = fp
 
-  frame.repTab = button(frame, 110, "Reputation", function()
-    UI.SetMode(repMode() and ns.settings.mode or "rep")
-  end)
-  frame.snipeTab = button(frame, 80, "Sniper", function()
-    UI.SetMode(snipeMode() and ns.settings.mode or "snipe")
-  end)
-  frame.snipeTab:SetPoint("TOPRIGHT", -154, -8)
-  frame.cdTab = button(frame, 84, "Cooldowns", function()
-    UI.SetMode(cdMode() and ns.settings.mode or "cd")
-  end)
-  frame.cdTab:SetPoint("TOPRIGHT", -238, -8)
-  frame.levelTab = button(frame, 60, "Level", function()
-    UI.SetMode(levelMode() and ns.settings.mode or "level")
-  end)
-  frame.levelTab:SetPoint("TOPRIGHT", -326, -8)
-  hint(frame.levelTab, { "Level", "The cheapest way to level a profession in net gold: reagents (AH price steps, "
-    .. "vendors, your own crafts), recipes and training, minus what the crafts sell for (vendor, or the AH only "
-    .. "for items that sell a lot). Also: /crafter level <profession> [to]" })
-  hint(frame.cdTab, { "Cooldowns", "Recipes with a cooldown (Mooncloth, the transmutes) for all your characters: "
-    .. "profit per craft at today's AH and when each is ready, plus what an alt could learn. Also: /crafter cd" })
-  hint(frame.snipeTab, { "Sniper", "Watch the AH for the reagents of the crafts you ticked (S column) and buy the "
-    .. "listings at or under a max price that keeps most of the craft's g/h. One click per purchase. Also: /crafter snipe" })
-  -- Sniper controls (filter row, Sniper tab only).
+  -- Sniper tab.
   local sn = {}
-  sn.floor = editBox(frame, 32, "Keep g/h %", 14, function()
+  sn.floor = editBox(frame, 32, "Keep g/h %", function()
     return tostring(math.floor(ns.Sniper.Floor() * 100 + 0.5))
   end, function(v)
     local n = tonumber(v)
@@ -1459,14 +1612,12 @@ local function build()
   sn.start = button(frame, 70, "Start", function()
     if ns.Sniper.running then ns.Sniper.Stop() else ns.Sniper.Start() end
   end)
-  sn.start:SetPoint("TOPLEFT", 132, -38)
   hint(sn.start, { "Start / Stop", "Search the watched reagents one at a time (the AH must be open). Stops when the AH "
     .. "closes or every need is met." })
   sn.buy = button(frame, 250, "Buy", function()
     local _, w = ns.Sniper.BuyTarget(UI.selected)
     ns.Sniper.Buy(w)
   end)
-  sn.buy:SetPoint("TOPLEFT", 208, -38)
   hint(sn.buy, { "Buy", "Buys the selected reagent's deal, or the deal furthest under its max. One purchase per click "
     .. "(the game requires it). A commodity's price is checked again before it is confirmed; above the max it is "
     .. "cancelled." })
@@ -1475,20 +1626,18 @@ local function build()
     UI.Recompute()
     UI.Refresh()
   end)
-  sn.clear:SetPoint("TOPLEFT", 464, -38)
+  hint(sn.clear, { "Untick all", "Stop watching every ticked craft (the S column)." })
   sn.forget = button(frame, 110, "Forget bought", function()
     ns.Sniper.ForgetBought()
     UI.Recompute()
     UI.Refresh()
   end)
-  sn.forget:SetPoint("TOPLEFT", 550, -38)
   hint(sn.forget, { "Forget bought", "What you bought counts as owned until it arrives in your bags from the mail. "
     .. "Forget it, e.g. if you sold or used it. Also forgets which reagents were met, so they are searched again." })
   -- Scroll to buy: each mouse-wheel step over it is one Buy (a hardware event), only when a buy is ready.
   sn.wheel = button(frame, 200, "Scroll to buy", function()
     ns.Sniper.QuickBuy(UI.SnipeSelected())
   end)
-  sn.wheel:SetPoint("TOPLEFT", 666, -38)
   sn.wheel:EnableMouseWheel(true)
   sn.wheel:SetScript("OnMouseWheel", function()
     ns.Sniper.QuickBuy(UI.SnipeSelected())
@@ -1497,10 +1646,9 @@ local function build()
     .. "does, but only when a deal (or a Confirm) is ready, one purchase at a time. Nothing happens while a purchase "
     .. "is in flight.", "Or bind Sniper: buy in Options > Keybindings > AddOns (e.g. to the mouse wheel)." })
   frame.sn = sn
-  frame.repTab:SetPoint("TOPRIGHT", -40, -8)
-  hint(frame.repTab, { "Reputation", "The cheapest ways to gain reputation with " .. select(2, ns.Reputation.Faction())
-    .. " from AH and vendor prices: Craftsman's Writs and, from Friendly, notarised Waylaid Crates. Also: /crafter rep" })
-  frame.repGoal = editBox(frame, 54, "Rep goal", 14, function()
+
+  -- Reputation tab.
+  frame.repGoal = editBox(frame, 54, "Rep goal", function()
     local g = ns.settings.repGoal or 0
     return g > 0 and tostring(g) or ""
   end, function(v)
@@ -1512,69 +1660,9 @@ local function build()
   end)
   hint(frame.repGoal, { "Rep goal", "Reputation points today's plan works toward. Blank = up to the next standing." })
 
-  frame.prof = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-  frame.prof:SetSize(160, 22)
-  frame.prof:SetPoint("TOPLEFT", 12, -36)
-  frame.prof:SetScript("OnClick", cycleProfession)
-  frame.known = checkBox(frame, "Known", 182, "showKnown")
-  frame.learn = checkBox(frame, "Learnable", 248, "showLearnable")
-  frame.minProfit = editBox(frame, 54, "Min profit (g)", 336, function()
-    return tostring((ns.settings.minProfit or 0) / 10000)
-  end, function(v)
-    local c = Util.ParseMoney(v)
-    if c and c >= 0 then ns.settings.minProfit = c end
-  end)
-  frame.minListings = editBox(frame, 32, "Min AH listings", 482, function()
-    return tostring(ns.settings.minListings or 1)
-  end, function(v)
-    local n = tonumber(v)
-    if n and n >= 1 then
-      ns.settings.minListings = math.floor(n)
-      UI.Recompute()
-    end
-  end)
-  frame.minSold = editBox(frame, 36, "Min sold/day", 614, function()
-    local n = ns.settings.minSoldPerDay or 0
-    return n == math.floor(n) and string.format("%d", n) or tostring(n)
-  end, function(v)
-    local n = tonumber(v)
-    if n and n >= 0 then ns.settings.minSoldPerDay = n end
-  end)
-  frame.minBatch = editBox(frame, 32, "Min batch", 742, function()
-    return tostring(ns.settings.minBatch or 1)
-  end, function(v)
-    local n = tonumber(v)
-    if n and n >= 1 then ns.settings.minBatch = math.floor(n) end
-  end)
-  hint(frame.minBatch, { "Min batch", "Hide crafts whose cheap batch is smaller: the crafts you can make from the "
-    .. "cheap AH listings before a craft earns less than 75% of the first one's profit. 1 = off.",
-    "Buy the batch, craft it, let the AH restock, repeat. With Vendor shuffles on it uses the vendor batch." })
-  hint(frame.minSold, { "Min sold/day", "Hide crafts sold on the AH whose item sells fewer than this many per day "
-    .. "in your region (TradeSkillMaster), or that TSM has no data for. 0 = off.",
-    "Vendor sales are never hidden. Profit is not changed." })
-  frame.scan = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-  frame.scan:SetSize(80, 22)
-  frame.scan:SetPoint("TOPRIGHT", -14, -36)
-  frame.scan:SetText("Scan AH")
-  frame.scan:SetScript("OnClick", function() ns.Scanner.Start() end)
-
-  -- Empty shelves and Farm tabs (filter row, right end, left of Scan AH).
-  frame.shelfTab = button(frame, 74, "Shelves", function()
-    UI.SetMode(shelfMode() and ns.settings.mode or "shelves")
-  end)
-  frame.shelfTab:SetPoint("TOPRIGHT", -162, -36)
-  hint(frame.shelfTab, { "Empty shelves", "Items that sell steadily in your region (TradeSkillMaster) but that this "
-    .. "realm has (almost) none of on the AH: list them and set the price, with no one to undercut. Also: "
-    .. "/crafter shelves" })
-  frame.farmTab = button(frame, 60, "Farm", function()
-    UI.SetMode(farmMode() and ns.settings.mode or "farm")
-  end)
-  frame.farmTab:SetPoint("TOPRIGHT", -98, -36)
-  hint(frame.farmTab, { "Farm", "Start a farm session: counts what you loot and the money you loot and measures "
-    .. "your real gold per hour, per zone. Also: /crafter farm start|stop|pause" })
-  -- Empty shelves controls (filter row, Shelves tab only).
+  -- Shelves tab.
   local sh = {}
-  sh.max = editBox(frame, 32, "Max listed", 14, function()
+  sh.max = editBox(frame, 32, "Max listed", function()
     return tostring(ns.settings.shelfMaxListed or 5)
   end, function(v)
     local n = tonumber(v)
@@ -1585,7 +1673,7 @@ local function build()
   end)
   hint(sh.max, { "Max listed", "Show items this realm has at most this many of on the AH (last snapshot). 0 = only "
     .. "empty shelves." })
-  sh.min = editBox(frame, 50, "Min value (g)", 140, function()
+  sh.min = editBox(frame, 50, "Min value (g)", function()
     return tostring((ns.settings.shelfMinValue or 0) / 10000)
   end, function(v)
     local c = Util.ParseMoney(v)
@@ -1595,10 +1683,10 @@ local function build()
     end
   end)
   hint(sh.min, { "Min value", "Hide items worth less than this each (TSM realm market value, else region average)." })
-  sh.gear = checkBox(frame, "BoE gear", 290, "shelfGear", -36, function() UI.Recompute() end)
+  sh.gear = checkBox(frame, "BoE gear", "shelfGear", function() UI.Recompute() end)
   hint(sh.gear, { "BoE gear", "Also show weapons and armour. Off by default: their stats are random, so one value "
     .. "fits them badly." })
-  sh.realms = editBox(frame, 32, "Realm share 1 /", 390, function()
+  sh.realms = editBox(frame, 32, "Realm share 1 /", function()
     return tostring(ns.settings.shelfRealms or 15)
   end, function(v)
     local n = tonumber(v)
@@ -1611,14 +1699,14 @@ local function build()
     .. "data has no listing counts to estimate it from, so set it yourself (15 = about one of fifteen equal realms).",
     "Expected sales a day, Supply and Score use it." })
   frame.sh = sh
-  -- Farm controls (filter row, Farm tab only).
+
+  -- Farm tab.
   local fm = {}
   fm.start = button(frame, 70, "Start", function()
     if ns.Farm.Current() then ns.Farm.Stop() else ns.Farm.Start() end
     UI.Recompute()
     UI.Refresh()
   end)
-  fm.start:SetPoint("TOPLEFT", 14, -38)
   hint(fm.start, { "Start / Stop", "Start counts your loot, looted money and time; Stop saves the session (the last "
     .. ns.Farm.KEEP .. " per character) with today's item values." })
   fm.pause = button(frame, 70, "Pause", function()
@@ -1626,7 +1714,6 @@ local function build()
     UI.Recompute()
     UI.Refresh()
   end)
-  fm.pause:SetPoint("TOPLEFT", 90, -38)
   hint(fm.pause, { "Pause / Resume", "Stops the clock (it also stops by itself while you are AFK or logged out); "
     .. "loot is not counted while paused." })
   fm.view = button(frame, 110, "", function()
@@ -1635,21 +1722,19 @@ local function build()
     UI.Recompute()
     UI.Refresh()
   end)
-  fm.view:SetPoint("TOPLEFT", 166, -38)
   hint(fm.view, { "This session / Best farms", "This session: the items of the running (or last) session.",
     "Best farms: your saved sessions by zone, best gold per hour first." })
-  fm.guide = button(frame, 90, "Farms", function()
+  fm.guide = button(frame, 110, "Farms", function()
     ns.settings.farmView = ns.Farm.GuideView() and "session" or "farms"
     UI.selected, UI.offset = nil, 0
     UI.Recompute()
     UI.Refresh()
   end)
-  fm.guide:SetPoint("TOPLEFT", 280, -38)
   hint(fm.guide, { "Farms", "Built-in farms: Wowhead Forever loot tables x today's prices = gold per kill or node, "
     .. "x kills or nodes per hour (learned from your Farm sessions in the zone, else assumed)." })
   frame.fm = fm
   -- Nodes/h (Farms view): your own rate for the selected node farm.
-  frame.fmRate = editBox(frame, 40, "Nodes/h", 384, function()
+  frame.fmRate = editBox(frame, 40, "Nodes/h", function()
     return ns.FarmGuide.RateBoxText(UI.selected)
   end, function(v)
     if ns.FarmGuide.SetRate(UI.selected, v) then UI.Recompute() end
@@ -1657,13 +1742,13 @@ local function build()
   hint(frame.fmRate, { "Nodes/h", "Your own nodes per hour for the selected herb or ore farm (it beats the learned "
     .. "and the assumed rate). Blank = not set. 1 to 9999." })
 
-  -- Level controls (filter row, Level tab only).
+  -- Level tab: profession, From, To, Recalculate, Settings..., Send to Sniper.
   local lv = {}
   local function levelSet()
     UI.selected, UI.offset = nil, 0
     UI.Recompute()
   end
-  lv.prof = button(frame, 120, "", function()
+  lv.prof = button(frame, 140, "", function()
     local lines, cur = ns.Level.Lines(), ns.settings.levelLine or ns.Level.DefaultLine()
     local nxt = lines[1]
     for i, line in ipairs(lines) do
@@ -1673,10 +1758,9 @@ local function build()
     levelSet()
     UI.Refresh()
   end)
-  lv.prof:SetPoint("TOPLEFT", 14, -38)
   hint(lv.prof, { "Profession", "Click for the next crafting profession (also ones you have not learned: the route "
     .. "then starts with the Apprentice training)." })
-  lv.from = editBox(frame, 36, "From", 146, function()
+  lv.from = editBox(frame, 36, "From", function()
     return ns.settings.levelFrom and tostring(ns.settings.levelFrom) or ""
   end, function(v)
     local n = tonumber(v)
@@ -1688,7 +1772,7 @@ local function build()
     levelSet()
   end)
   hint(lv.from, { "From", "The skill to start at. Blank = your skill now (1 for a profession you do not have)." })
-  lv.to = editBox(frame, 36, "To", 226, function()
+  lv.to = editBox(frame, 36, "To", function()
     return tostring(ns.settings.levelTo or ns.Level.MAX_SKILL)
   end, function(v)
     local n = tonumber(v)
@@ -1698,52 +1782,19 @@ local function build()
     end
   end)
   hint(lv.to, { "To", "The skill to reach (up to " .. ns.Level.MAX_SKILL .. ")." })
-  lv.wo = editBox(frame, 24, "Overtime", 294, function()
-    return ns.settings.levelWO and tostring(ns.settings.levelWO) or ""
-  end, function(v)
-    local n = tonumber(v)
-    if v == "" then
-      ns.settings.levelWO = nil
-    elseif n and n >= 0 and n <= 5 then
-      ns.settings.levelWO = math.floor(n)
-    end
-    levelSet()
-  end)
-  hint(lv.wo, function()
-    local rank, src = ns.Level.PerkRank()
-    return { "Working Overtime", "Your rank (0-5) of the Working Overtime perk: +4% chance of a skill point per "
-      .. "rank. Blank = read it from the game.", string.format("Now: rank %d (%s).", rank, src) }
-  end)
-  lv.minSold = editBox(frame, 36, "Min sold/d", 388, function()
-    return tostring(ns.settings.levelMinSold or 50)
-  end, function(v)
-    local n = tonumber(v)
-    if n and n >= 0 then
-      ns.settings.levelMinSold = n
-      levelSet()
-    end
-  end)
-  hint(lv.minSold, { "Min sold/d", "A crafted item counts at its AH value only if it sells at least this many a day "
-    .. "in your region (TradeSkillMaster) - and then only one day of this realm's share; the rest counts at the "
-    .. "vendor price." })
-  lv.minRate = editBox(frame, 32, "Min sale %", 504, function()
-    return tostring(math.floor((ns.settings.levelMinRate or 0.5) * 100 + 0.5))
-  end, function(v)
-    local n = tonumber(v)
-    if n and n >= 0 and n <= 100 then
-      ns.settings.levelMinRate = n / 100
-      levelSet()
-    end
-  end)
-  hint(lv.minRate, { "Min sale %", "...and only if at least this share of its auctions sell (TSM region sale rate)." })
   lv.recalc = button(frame, 90, "Recalculate", function()
     UI.selected, UI.offset = nil, 0
     ns.Level.Recalculate()
     UI.Recompute()
     UI.Refresh()
   end)
-  lv.recalc:SetPoint("TOPLEFT", 616, -38)
   hint(lv.recalc, { "Recalculate", "Work the route out again (it also does when a setting or the snapshot changes)." })
+  lv.settings = button(frame, 80, "Settings...", function() togglePopup(frame.lvPop) end)
+  hint(lv.settings, function()
+    local rank, src = ns.Level.PerkRank()
+    return { "Level settings", string.format("Working Overtime rank %d (%s), Min sold/d %s, Min sale %s%%.", rank, src,
+      tostring(ns.settings.levelMinSold or 50), tostring(math.floor((ns.settings.levelMinRate or 0.5) * 100 + 0.5))) }
+  end)
   lv.sniper = button(frame, 120, "Send to Sniper", function()
     local r = ns.Level.SendToSniper()
     if r == nil then
@@ -1755,10 +1806,58 @@ local function build()
     end
     UI.Refresh()
   end)
-  lv.sniper:SetPoint("TOPLEFT", 712, -38)
   hint(lv.sniper, { "Send to Sniper", "Put every AH reagent of the route (the full quantity) in the Sniper tab, "
     .. "each up to the highest price step the route was priced at. Click again to take it out." })
   frame.lv = lv
+  -- Settings... popup: Working Overtime and the strict resale rule.
+  local lp = popup("ForeverCrafterLevelSettings", lv.settings, "Level settings", nil, 220, 36 + 3 * 26 + 44)
+  lp.boxX = 130
+  lp.wo = editBox(lp, 24, "Overtime", function()
+    return ns.settings.levelWO and tostring(ns.settings.levelWO) or ""
+  end, function(v)
+    local n = tonumber(v)
+    if v == "" then
+      ns.settings.levelWO = nil
+    elseif n and n >= 0 and n <= 5 then
+      ns.settings.levelWO = math.floor(n)
+    end
+    levelSet()
+  end)
+  hint(lp.wo, function()
+    local rank, src = ns.Level.PerkRank()
+    return { "Working Overtime", "Your rank (0-5) of the Working Overtime perk: +4% chance of a skill point per "
+      .. "rank. Blank = read it from the game.", string.format("Now: rank %d (%s).", rank, src) }
+  end)
+  lp.minSold = editBox(lp, 36, "Min sold/d", function()
+    return tostring(ns.settings.levelMinSold or 50)
+  end, function(v)
+    local n = tonumber(v)
+    if n and n >= 0 then
+      ns.settings.levelMinSold = n
+      levelSet()
+    end
+  end)
+  hint(lp.minSold, { "Min sold/d", "A crafted item counts at its AH value only if it sells at least this many a day "
+    .. "in your region (TradeSkillMaster) - and then only one day of this realm's share; the rest counts at the "
+    .. "vendor price." })
+  lp.minRate = editBox(lp, 32, "Min sale %", function()
+    return tostring(math.floor((ns.settings.levelMinRate or 0.5) * 100 + 0.5))
+  end, function(v)
+    local n = tonumber(v)
+    if n and n >= 0 and n <= 100 then
+      ns.settings.levelMinRate = n / 100
+      levelSet()
+    end
+  end)
+  hint(lp.minRate, { "Min sale %", "...and only if at least this share of its auctions sell (TSM region sale rate)." })
+  for i, c in ipairs({ lp.wo, lp.minSold, lp.minRate }) do formRow(lp, c, i) end
+  frame.lvPop = lp
+
+  -- Every row-2 control, for Refresh to hide the ones of the other tabs.
+  frame.header = { frame.prof, frame.mode, frame.known, frame.learn, wi.cap, wi.overrides, wi.conf, wi.max,
+    frame.filters, sn.floor, sn.start, sn.buy, sn.clear, sn.forget, sn.wheel, frame.repGoal, sh.max, sh.min, sh.gear,
+    sh.realms, fm.start, fm.pause, fm.view, fm.guide, frame.fmRate, lv.prof, lv.from, lv.to, lv.recalc, lv.settings,
+    lv.sniper }
 
   frame.status = text(frame, "small", 0.8, 0.8, 0.8)
   frame.status:SetPoint("TOPLEFT", 14, -66)
@@ -1917,42 +2016,68 @@ function UI.SafeDetailText(r)
   return "|cffff4040Could not show the details: " .. tostring(v) .. "|r"
 end
 
+-- The active tab's row-2 controls, left to right (only the ones shown now).
+local function headerRow()
+  local tab = UI.ActiveTab()
+  local wi, sn, sh, fm, lv = frame.wi, frame.sn, frame.sh, frame.fm, frame.lv
+  if tab == "level" then return { lv.prof, lv.from, lv.to, lv.recalc, lv.settings, lv.sniper } end
+  if tab == "snipe" then return { sn.floor, sn.start, sn.buy, sn.clear, sn.forget, sn.wheel } end
+  if tab == "rep" then return { frame.repGoal } end
+  if tab == "cd" then return {} end
+  if tab == "shelves" then return { sh.max, sh.min, sh.gear, sh.realms } end
+  if tab == "farm" then
+    local row = { fm.start, fm.pause, fm.view, fm.guide }
+    if ns.Farm.GuideView() then table.insert(row, frame.fmRate) end
+    return row
+  end
+  if whatIf() then return { frame.prof, frame.mode, wi.cap, wi.overrides, wi.conf, wi.max, frame.filters } end
+  return { frame.prof, frame.mode, frame.known, frame.learn, frame.filters }
+end
+UI.HeaderRow = headerRow
+
+-- Tab strip highlight, then show the active tab's controls (hide the rest) and lay them out on row 2.
+local function refreshHeader()
+  local tab = UI.ActiveTab()
+  for i, b in ipairs(frame.tabList) do
+    if frame.tabTemplate then
+      if b.key == tab then PanelTemplates_SetTab(frame, i) end
+    elseif b.key == tab then
+      b:LockHighlight()
+    else
+      b:UnlockHighlight()
+    end
+  end
+  local row, on = headerRow(), {}
+  for _, c in ipairs(row) do on[c] = true end
+  for _, c in ipairs(frame.header) do
+    local show = on[c] == true
+    if c:IsShown() ~= show then c:SetShown(show) end
+    if c.label then c.label:SetShown(show) end
+  end
+  layoutRow(frame, row, 14, ROW2_Y)
+  if tab ~= "craft" and UI.filtersPop:IsShown() then UI.filtersPop:Hide() end
+  if tab ~= "level" and frame.lvPop:IsShown() then frame.lvPop:Hide() end
+end
+
 function UI.Refresh()
   if not frame or not frame:IsShown() then return end
-  local wi, rm, sm, cm = whatIf(), repMode(), snipeMode(), cdMode()
+  local wi, rm, sm = whatIf(), repMode(), snipeMode()
+  local cm = cdMode()
   local lp = listPanel()
   local pm = panelMode()
   layoutColumns()
+  refreshHeader()
   frame.mode:SetText(wi and "Mode: What-if" or "Mode: My character")
-  frame.repTab:SetText(rm and "Back to crafts" or "Reputation")
-  frame.snipeTab:SetText(sm and "Crafts" or "Sniper")
-  frame.cdTab:SetText(cm and "Crafts" or "Cooldowns")
-  frame.shelfTab:SetText(shelfMode() and "Crafts" or "Shelves")
-  frame.farmTab:SetText(farmMode() and "Crafts" or "Farm")
-  local lm = levelMode()
-  frame.levelTab:SetText(lm and "Crafts" or "Level")
-  for _, c in pairs(frame.lv) do
-    c:SetShown(lm)
-    if c.label then c.label:SetShown(lm) end
-  end
-  if lm then
+  if levelMode() then
     frame.lv.prof:SetText("Prof: " .. Util.LineName(ns.settings.levelLine or ns.Level.DefaultLine()))
     frame.lv.sniper:SetText(ns.Level.InSniper() and "Sniper: remove" or "Send to Sniper")
     frame.lv.sniper:SetEnabled(ns.Level.result ~= nil and ns.Level.result.ahShop ~= nil)
-    for _, k in ipairs({ "from", "to", "wo", "minSold", "minRate" }) do
-      local e = frame.lv[k]
+    for _, e in ipairs({ frame.lv.from, frame.lv.to, frame.lvPop.wo, frame.lvPop.minSold, frame.lvPop.minRate }) do
       if not e:HasFocus() then e:GetScript("OnShow")(e) end
     end
   end
-  for _, c in pairs(frame.sh) do
-    c:SetShown(shelfMode())
-    if c.label then c.label:SetShown(shelfMode()) end
-  end
   frame.sh.gear:SetChecked(ns.settings.shelfGear)
-  for _, c in pairs(frame.fm) do c:SetShown(farmMode()) end
   local guide = farmMode() and ns.Farm.GuideView()
-  frame.fmRate:SetShown(guide)
-  frame.fmRate.label:SetShown(guide)
   if guide and not frame.fmRate:HasFocus() then frame.fmRate:SetText(ns.FarmGuide.RateBoxText(UI.selected)) end
   if farmMode() then
     local cur = ns.Farm.Current()
@@ -1963,15 +2088,6 @@ function UI.Refresh()
     frame.fm.guide:SetText(ns.Farm.GuideView() and "This session" or "Farms")
     if ns.Farm.Running() then ns.Farm.Tick() end
   end
-  for _, c in ipairs({ frame.mode, frame.shuffles, frame.prof, frame.minProfit, frame.minListings, frame.minSold,
-    frame.minBatch }) do
-    c:SetShown(not pm)
-    if c.label then c.label:SetShown(not pm) end
-  end
-  frame.repGoal:SetShown(rm)
-  frame.repGoal.label:SetShown(rm)
-  for _, c in pairs(frame.sn) do c:SetShown(sm) end
-  frame.sn.floor.label:SetShown(sm)
   if sm then
     frame.sn.start:SetText(ns.Sniper.running and "Stop" or "Start")
     frame.sn.start:SetEnabled(ns.Sniper.running or ns.Scanner.ahOpen)
@@ -1982,8 +2098,6 @@ function UI.Refresh()
     frame.sn.wheel:SetText(ns.Sniper.WheelLabel(target ~= nil))
     refreshCrafts()
   end
-  for _, c in pairs(frame.wi) do c:SetShown(wi) end
-  frame.wi.cap.label:SetShown(wi)
   if wi then
     local o = PL.WhatIfOptions()
     frame.wi.conf:SetText("Min conf: " .. PL.CONF_SHORT[o.minConf])
@@ -1991,8 +2105,6 @@ function UI.Refresh()
   elseif UI.overrides then
     UI.overrides:Hide()
   end
-  frame.known:SetShown(not wi and not pm)
-  frame.learn:SetShown(not wi and not pm)
   frame.prof:SetText(professionLabel())
   frame.known:SetChecked(ns.settings.showKnown)
   frame.learn:SetChecked(ns.settings.showLearnable)
