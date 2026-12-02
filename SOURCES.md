@@ -122,6 +122,7 @@ The first `/crafter dump` file (2026-11-12): client 1.60.1.70888, toc 16001, a H
 | Working Overtime | DB2 and both wikis: +4% per rank, 5 ranks; how it combines is not stated | Added to the chance and capped at 100%. Rank read with `C_Traits` (system 45, node 110290) if the client exposes it, else the **Overtime** setting (0-5), else 0 |
 | When a recipe can be used | DB2 `MinSkillLineRank` is 1 for almost every recipe, so it says nothing | A known recipe, or one with `AcquireMethod` 1, from skill 1; any other from its Wowhead learn level (`learn`) |
 | Artisan requirement | Tailoring's Artisan rank has no skill requirement in the data | Assumed 200, like the other professions; the route says so |
+| Route optimality | The planner's route search is a heuristic | `tools/level_optimal.py` (offline, HiGHS) solves the planner's own model exactly for a snapshot and reports the gap. Optimal only under that model: the skill-up formula, Working Overtime, Artisan quest costs and learn levels above stay unverified |
 
 ## Open: verify in game
 

@@ -216,24 +216,63 @@ local function candidates(line)
   return list
 end
 
--- Total for Q of a reagent: the planner's solver (AH ladder, vendor, crafting with known recipes).
--- → total, node, short (not enough supply: priced at one unit's cost), or nil (no source at all)
+-- The solver's node for Q of an item (cached), or false.
+local function solveQ(ctx, id, Q)
+  local key = id * 1000000 + Q
+  local node = ctx.nodes[key]
+  if node == nil then
+    node = ctx.solve(id, Q, 0, {}) or false
+    ctx.nodes[key] = node
+  end
+  return node
+end
+
+L.UNLIMITED = 100000   -- a supply of this many units counts as unlimited (a vendor)
+
+-- The most of an item the solver can source at once (AH depth, vendor, crafting), 0..L.UNLIMITED.
+local function supplyCap(ctx, id)
+  local cap = ctx.caps[id]
+  if cap then return cap end
+  local lo, hi = 0, 1
+  while hi < L.UNLIMITED and solveQ(ctx, id, hi) do lo, hi = hi, hi * 2 end
+  if hi >= L.UNLIMITED and solveQ(ctx, id, L.UNLIMITED) then
+    lo = L.UNLIMITED
+  else
+    hi = math.min(hi, L.UNLIMITED)
+    while hi - lo > 1 do
+      local mid = math.floor((lo + hi) / 2)
+      if solveQ(ctx, id, mid) then lo = mid else hi = mid end
+    end
+  end
+  ctx.caps[id] = lo
+  return lo
+end
+
+-- Total for Q of a reagent: the planner's solver (AH ladder, vendor, crafting with known recipes). Beyond what it
+-- can source (not enough supply) the extra units are short: priced at one unit's cost (and penalised by the
+-- callers, per short unit). → total, node, short, Q, short units; or nil (no source at all)
 local function priceQty(ctx, id, Q)
   Q = math.max(1, math.ceil(Q - 1e-9))
   local key = id * 1000000 + Q
   local m = ctx.priced[key]
   if m == nil then
-    local node = ctx.solve(id, Q, 0, {})
+    local node = solveQ(ctx, id, Q)
     if node then
-      m = { total = node.cost, node = node, short = false }
+      m = { total = node.cost, node = node, short = false, sq = 0 }
     else
-      local one = ctx.solve(id, 1, 0, {})
-      m = one and { total = one.cost * Q, node = one, short = true } or false
+      local one = solveQ(ctx, id, 1)
+      if one then
+        local cap = supplyCap(ctx, id)
+        local part = cap > 0 and solveQ(ctx, id, cap) or nil
+        m = { total = (part and part.cost or 0) + (Q - cap) * one.cost, node = part or one, short = true, sq = Q - cap }
+      else
+        m = false
+      end
     end
     ctx.priced[key] = m
   end
   if not m then return nil end
-  return m.total, m.node, m.short, Q
+  return m.total, m.node, m.short, Q, m.sq
 end
 
 -- Tools -----------------------------------------------------------------------------------------------------------
@@ -395,21 +434,23 @@ local function priceCandidates(ctx, prev, yield)
           end
         end
       end
-      local need = rg[2] * math.max(prev and prev.crafts[i] or 0, c.solo)
-      if prev and not ctx.marginal then need = math.max(prev.Qbuy[id] or 0, rg[2] * c.solo) end
-      local total, _, sh, q = priceQty(ctx, id, prior + need)
+      local solo = rg[2] * c.solo
+      if ctx.capSolo then solo = math.min(solo, math.max(supplyCap(ctx, id), rg[2])) end
+      local need = math.max(rg[2] * (prev and prev.crafts[i] or 0), solo)
+      if prev and not ctx.marginal then need = math.max(prev.Qbuy[id] or 0, solo) end
+      local total, _, sh, q, sq = priceQty(ctx, id, prior + need)
       if not total then
         ok = false
         break
       end
-      local unit
+      local unit, frac = total / q, sq / q   -- frac: the share of the units that are short
       if prior > 0 then
-        local before, _, _, q0 = priceQty(ctx, id, prior)
-        unit = before and (total - before) / math.max(q - q0, 1) or total / q
-      else
-        unit = total / q
+        local before, _, _, q0, sq0 = priceQty(ctx, id, prior)
+        if before then
+          unit, frac = (total - before) / math.max(q - q0, 1), (sq - sq0) / math.max(q - q0, 1)
+        end
       end
-      mats = mats + rg[2] * (unit + (sh and L.SHORT_PENALTY or 0))
+      mats = mats + rg[2] * (unit + frac * L.SHORT_PENALTY)
       if sh then short = true end
     end
     local resale = 0
@@ -720,7 +761,7 @@ local function price(ctx, w)
   local mats, resale, toolCost = 0, 0, 0
   for id, q in pairs(w.Qin) do
     local qb = w.Qbuy[id] or 0
-    local total, node, sh, qq = priceQty(ctx, id, qb > 1e-9 and qb or q)
+    local total, node, sh, qq, sq = priceQty(ctx, id, qb > 1e-9 and qb or q)
     if not total then
       if qb > 1e-9 then return nil end
     else
@@ -728,8 +769,8 @@ local function price(ctx, w)
       if qb > 1e-9 then
         mats = mats + unit[id] * qb
         if sh then
-          short[id] = true
-          shortQty = shortQty + qb
+          short[id] = math.min(sq, qb)
+          shortQty = shortQty + short[id]
         end
       end
     end
@@ -779,69 +820,311 @@ local function signature(from, to, steps)
   return table.concat(parts, ",")
 end
 
+L.STARTS = 2         -- fixed-point routes the local search starts from
+L.MAX_SPAN = 10      -- breakpoints a window may span
+L.MOVE_EVALS = 30   -- routes priced exactly per local-search round (the windows with the best estimated saving)
+
+-- The grid points around a quantity (exact up to 20, then ~15% apart), so the estimates reuse cached prices.
+local GRID = { 20 }
+while GRID[#GRID] < L.UNLIMITED do GRID[#GRID + 1] = math.ceil(GRID[#GRID] * 1.15) end
+local function gridAround(Q)
+  if Q <= 20 then
+    local q = math.max(1, math.ceil(Q - 1e-9))
+    return q, q
+  end
+  local lo, hi = 1, #GRID
+  while hi - lo > 1 do
+    local mid = math.floor((lo + hi) / 2)
+    if GRID[mid] < Q then lo = mid else hi = mid end
+  end
+  return GRID[lo], GRID[hi]
+end
+
+-- Estimated total for Q of a reagent (short units penalised): the cached prices at the grid points around Q,
+-- interpolated. → copper, or nil (no source)
+local function estQty(ctx, id, Q)
+  if Q <= 1e-9 then return 0 end
+  local lo, hi = gridAround(Q)
+  local t1, _, _, q1, s1 = priceQty(ctx, id, lo)
+  if not t1 then return nil end
+  local v1 = t1 + s1 * L.SHORT_PENALTY
+  if hi == lo then return v1 * Q / q1 end
+  local t2, _, _, q2, s2 = priceQty(ctx, id, hi)
+  local v2 = t2 + s2 * L.SHORT_PENALTY
+  return v1 + (Q - q1) * (v2 - v1) / (q2 - q1)
+end
+
+L.STEP_EDGES = 4   -- AH price-step boundaries per reagent used as window edges
+
+-- The cumulative quantities at which an item's AH price steps end (the first L.STEP_EDGES), cached per run.
+local function stepEnds(ctx, id)
+  ctx.stepEnds = ctx.stepEnds or {}
+  local t = ctx.stepEnds[id]
+  if t then return t end
+  t = {}
+  local p = ns.Scanner.Price(id)
+  if p then
+    local flat = p.steps
+    if not flat then
+      flat = {}
+      for _, st in ipairs(p.ladder or {}) do flat[#flat + 1], flat[#flat + 2] = st[1], st[2] end
+    end
+    local Q = 0
+    for j = 2, math.min(#flat, 2 * L.STEP_EDGES), 2 do
+      Q = Q + flat[j]
+      t[#t + 1] = Q
+    end
+  end
+  ctx.stepEnds[id] = t
+  return t
+end
+
 -- Local search on a priced route. The DP prices a recipe for all of its orange and yellow points, so one with a thin
--- reagent looks dear even where the route needs only a few crafts of it. Here every run of one recipe is tried with
--- each other recipe over the points that one can give (a quick estimate at that quantity first, then the whole
--- route re-priced); any cheaper route is kept, and the search starts again. → the best evaluation
+-- reagent looks dear even where the route needs only a few crafts of it. A move gives one recipe a window of points:
+-- any two breakpoints (the route's run edges, the points where its use of a reagent reaches the end of an AH price
+-- step, the rank caps, the recipe's own learn, yellow, green and grey points), across runs. Every window is estimated (the recipe's reagents at its crafts there against what the route
+-- spends on those points at its unit prices); the best few are priced exactly as whole routes, and the cheapest
+-- route that beats the current one is kept; then again. → the best evaluation
 local function improve(ctx, e, yield)
-  local from, to, bonus = ctx.from, ctx.to, ctx.bonus
+  local from, to, bonus, cands = ctx.from, ctx.to, ctx.bonus, ctx.cands
+  local sums = {}   -- [j] = { n = prefix expected crafts, bad = prefix unusable points }
+  local function prefix(j)
+    local t = sums[j]
+    if t then return t end
+    local c = cands[j]
+    t = { n = { [from] = 0 }, bad = { [from] = 0 } }
+    for pt = from, to - 1 do
+      local allow = ctx.fixed and ctx.fixed[pt]
+      local p = L.Chance(c.r, pt, bonus, c.min)
+      local ok = p > 0 and not (allow and not allow[c.spell])
+      t.n[pt + 1] = t.n[pt] + (ok and 1 / p or 0)
+      t.bad[pt + 1] = t.bad[pt] + (ok and 0 or 1)
+    end
+    sums[j] = t
+    return t
+  end
+  -- A recipe's n crafts over the points a..b: its reagents on top of what the route buys without those points, its
+  -- outputs on top of what it sells without them. use/made: the route's prefix sums per item.
+  local use, made
+  local function without(sums, id, a, b)
+    local t = sums[id]
+    return t and (t[b] - t[a]) or 0
+  end
+  local function estimate(c, n, a, b)
+    local v = 0
+    for _, rg in ipairs(c.r.reagents) do
+      local id = rg[1]
+      local B = math.max(0, (e.Qbuy[id] or 0) - without(use, id, a, b))
+      local after, before = estQty(ctx, id, B + rg[2] * n), estQty(ctx, id, B)
+      if not after or not before then return nil end
+      v = v + after - before
+    end
+    if c.out and c.avgOut > 0 then
+      local L0 = math.max(0, (e.left[c.out] or 0) - without(made, c.out, a, b))
+      v = v - (L.Resale(c.out, L0 + c.avgOut * n) - L.Resale(c.out, L0))
+    end
+    return v
+  end
+  local caps = {}
+  for _, cap in ipairs(L.CAPS) do caps[#caps + 1] = cap end
   local tries = 0
   for _ = 1, L.MAX_MOVES do
-    local runs, s = {}, from
-    while s < to do
-      local i, b = e.steps[s], s + 1
-      while b < to and e.steps[b] == i do b = b + 1 end
-      table.insert(runs, { i = i, a = s, b = b })
-      s = b
+    -- The route's cost so far (each run's net per craft as priced, short units penalised), and its run edges.
+    local cur, edges, per = { [from] = 0 }, { from, to }, {}
+    for _, seg in ipairs(e.walk.segs) do
+      if not seg.tool and seg.crafts > 0 then
+        local v = seg.mats - seg.resale
+        for id, q in pairs(seg.buy) do
+          local sq = e.short[id]
+          if sq then v = v + q * sq / e.Qbuy[id] * L.SHORT_PENALTY end
+        end
+        for pt = seg.from, seg.to - 1 do per[pt] = v / seg.crafts end
+      end
     end
-    local better
-    for _, run in ipairs(runs) do
-      for j, c in ipairs(ctx.cands) do
-        local a, b = math.max(run.a, c.min), math.min(run.b, c.r.trivHi)
-        if j ~= run.i and c.net and a < b then
-          local ok, n, cur = true, 0, 0
-          for pt = a, b - 1 do
-            local allow = ctx.fixed and ctx.fixed[pt]
-            local p = L.Chance(c.r, pt, bonus, c.min)
-            if p <= 0 or (allow and not allow[c.spell]) then
-              ok = false
-              break
-            end
-            n = n + 1 / p
-            local ci = ctx.cands[e.steps[pt]]
-            cur = cur + 1 / L.Chance(ci.r, pt, bonus, ci.min)
+    use, made = {}, {}
+    local function add(sums, id, pt, q)
+      local t = sums[id]
+      if not t then
+        t = {}
+        for x = from, to do t[x] = 0 end
+        sums[id] = t
+      end
+      for x = pt + 1, to do t[x] = t[x] + q end
+    end
+    for pt = from, to - 1 do
+      local i = e.steps[pt]
+      local ci = cands[i]
+      if pt > from and e.steps[pt - 1] ~= i then edges[#edges + 1] = pt end
+      local k = 1 / L.Chance(ci.r, pt, bonus, ci.min)
+      cur[pt + 1] = cur[pt] + (per[pt] or 0) * k
+      for _, rg in ipairs(ci.r.reagents) do add(use, rg[1], pt, rg[2] * k) end
+      if ci.out and ci.avgOut > 0 then add(made, ci.out, pt, ci.avgOut * k) end
+    end
+    for id, t in pairs(use) do
+      for _, Q in ipairs(stepEnds(ctx, id)) do
+        for pt = from, to - 1 do
+          if t[pt] < Q and t[pt + 1] >= Q then
+            edges[#edges + 1] = pt + 1
+            break
           end
-          if ok then
-            -- Estimate: c's reagents at n crafts against the run's crafts at the route's unit prices.
-            local est = e.crafts[j] and 0 or c.acq
-            for _, rg in ipairs(c.r.reagents) do
-              local total, _, sh = priceQty(ctx, rg[1], rg[2] * n)
-              if not total then
-                est = nil
-                break
-              end
-              est = est + total + (sh and rg[2] * n * L.SHORT_PENALTY or 0)
+        end
+      end
+    end
+    -- What the route saves at the margin without the points a..b (its bill less their reagents, less the resale of
+    -- their outputs), per window; the run averages above miss a recipe's dear last units.
+    local freed = {}
+    local function release(a, b)
+      local key = a * 10000 + b
+      local v = freed[key]
+      if v then return v end
+      v = 0
+      for id, t in pairs(use) do
+        local w = t[b] - t[a]
+        if w > 1e-9 then
+          local Q = e.Qbuy[id] or 0
+          local x, y = estQty(ctx, id, Q), estQty(ctx, id, math.max(0, Q - w))
+          if x and y then v = v + x - y end
+        end
+      end
+      for id, t in pairs(made) do
+        local w = t[b] - t[a]
+        local l = e.left[id] or 0
+        if w > 1e-9 and l > 1e-9 then v = v - (L.Resale(id, l) - L.Resale(id, math.max(0, l - w))) end
+      end
+      freed[key] = v
+      return v
+    end
+    local moves = {}
+    for j, c in ipairs(cands) do
+      local lo, hi = math.max(from, c.min), math.min(to, c.r.trivHi)
+      if c.net and lo < hi then
+        local t = prefix(j)
+        local yellowEnd = c.r.trivLo and math.floor((c.r.trivLo + c.r.trivHi) / 2)
+        local set, pts = {}, {}
+        for _, list in ipairs({ edges, caps, { lo, hi, c.r.trivLo or lo, yellowEnd or lo } }) do
+          for _, x in ipairs(list) do
+            if x >= lo and x <= hi and not set[x] then
+              set[x] = true
+              pts[#pts + 1] = x
             end
-            local ci = ctx.cands[run.i]
-            local now = 0
-            for _, rg in ipairs(ci.r.reagents) do now = now + rg[2] * cur * (e.unit[rg[1]] or 0) end
-            if est and est - c.resale * n < now - (ci.resale or 0) * cur then
-              local steps = {}
-              for pt = from, to - 1 do steps[pt] = (pt >= a and pt < b) and j or e.steps[pt] end
-              local e2 = evaluate(ctx, from, to, steps)
-              tries = tries + 1
-              if e2 and e2.score < (better or e).score - 0.5 then better = e2 end
-              if yield and tries % L.YIELD_EVERY == 0 then yield() end
+          end
+        end
+        table.sort(pts)
+        local mine = { [from] = 0 }
+        for pt = from, to - 1 do mine[pt + 1] = mine[pt] + (e.steps[pt] == j and 1 or 0) end
+        for ia = 1, #pts - 1 do
+          local a = pts[ia]
+          for ib = ia + 1, math.min(#pts, ia + L.MAX_SPAN) do
+            local b = pts[ib]
+            if t.bad[b] - t.bad[a] > 0 then break end
+            if mine[b] - mine[a] < b - a then
+              local n = t.n[b] - t.n[a]
+              local est = estimate(c, n, a, b)
+              est = est and est + (e.crafts[j] and 0 or c.acq)
+              local saving = est and math.max(cur[b] - cur[a], release(a, b)) - est
+              if saving and saving > 0 then moves[#moves + 1] = { j = j, a = a, b = b, saving = saving } end
             end
           end
         end
       end
+      if yield and j % L.YIELD_EVERY == 0 then yield() end
+    end
+    table.sort(moves, function(x, y) return x.saving > y.saving end)
+    local better
+    for k = 1, math.min(#moves, L.MOVE_EVALS) do
+      local mv = moves[k]
+      local steps = {}
+      for pt = from, to - 1 do steps[pt] = (pt >= mv.a and pt < mv.b) and mv.j or e.steps[pt] end
+      local e2 = evaluate(ctx, from, to, steps)
+      tries = tries + 1
+      if e2 and e2.score < (better or e).score - 0.5 then better = e2 end
+      if yield and tries % 5 == 0 then yield() end
     end
     if not better then break end
     better.pass, better.moved = e.pass, (e.moved or 0) + 1
     e = better
   end
   return e
+end
+
+L.LAGRANGE_PASSES = 20
+
+-- Shadow prices for thin reagents (Lagrangian relaxation of the supply caps). Each candidate is priced at the
+-- route's quantities (reagents at their ladder price there, up to the supply; outputs at their resale there, or what
+-- buying them would cost where the route buys them), plus lam[id] per unit of each reagent the AH, vendors and
+-- crafting cannot cover in full. lam rises while the route needs more than the supply and decays while it does not,
+-- so the DP moves a thin reagent to the recipes that gain most from it (a single move cannot: the other users must
+-- give it up at the same time). Every route is priced exactly; → the cheapest evaluation
+local function lagrange(ctx, best, yield)
+  local from, to = ctx.from, ctx.to
+  local lam, q, left = {}, {}, {}
+  for id, n in pairs(best.Qbuy) do q[id] = n end
+  for id, n in pairs(best.left) do left[id] = n end
+  local function unitAt(id, Q)
+    local cap = supplyCap(ctx, id)
+    local total, _, _, qq = priceQty(ctx, id, math.max(1, math.min(Q, cap)))
+    if not total then return nil end
+    return total / qq, cap
+  end
+  local e = best
+  for k = 1, L.LAGRANGE_PASSES do
+    for i, c in ipairs(ctx.cands) do
+      local mats, ok = 0, true
+      for _, rg in ipairs(c.r.reagents) do
+        local u, cap = unitAt(rg[1], q[rg[1]] or rg[2])
+        if not u then
+          ok = false
+          break
+        end
+        mats = mats + rg[2] * (u + (lam[rg[1]] or 0) + (cap < 1 and L.SHORT_PENALTY or 0))
+      end
+      local resale = 0
+      if c.out and c.avgOut > 0 then
+        local n = left[c.out] or 0
+        local unit = n > 0 and L.Resale(c.out, n) / n or L.ResaleUnit(c.out)
+        if (q[c.out] or 0) > 0 then
+          local u = unitAt(c.out, q[c.out])
+          if u then unit = math.max(unit, u + (lam[c.out] or 0)) end
+        end
+        resale = unit * c.avgOut
+      end
+      c.mats, c.resale, c.short = mats, resale, false
+      c.net = ok and (mats - resale) or nil
+      if yield and i % L.YIELD_EVERY == 0 then yield() end
+    end
+    local steps = dp(ctx, from, to, {}, yield)
+    e = steps and evaluate(ctx, from, to, steps)
+    if not e then break end
+    if e.score < best.score - 0.5 then
+      e.pass = best.pass
+      best = e
+    end
+    local step = 2 / (k + 1)
+    local seen = {}
+    for id, n in pairs(e.Qbuy) do
+      seen[id] = true
+      local cap = supplyCap(ctx, id)
+      if cap < L.UNLIMITED and cap >= 1 then
+        local u = unitAt(id, cap) or 0
+        if n > cap + 1e-6 then
+          local l = lam[id] or 0
+          lam[id] = math.max(l * 1.6, l + step * math.max(u, 1) * math.min(4, (n - cap) / cap * 4 + 0.5))
+        elseif lam[id] then
+          lam[id] = lam[id] * (1 - step / 2)
+        end
+      end
+    end
+    for id, v in pairs(lam) do
+      if not seen[id] then lam[id] = v * (1 - step / 2) end
+    end
+    local wgt = 1 / (k + 1)
+    for _, side in ipairs({ { q, e.Qbuy }, { left, e.left } }) do
+      local avg, now = side[1], side[2]
+      for id, n in pairs(avg) do avg[id] = n * (1 - wgt) end
+      for id, n in pairs(now) do avg[id] = (avg[id] or 0) + n * wgt end
+    end
+  end
+  return best
 end
 
 -- Crafts a recipe would make on its own over its orange and yellow points in the route (at least 1): the quantity
@@ -856,6 +1139,15 @@ local function soloCrafts(c, from, to, bonus)
     if p > 0 then n = n + 1 / p end
   end
   return math.max(1, n)
+end
+
+-- The solver's context for one profession from..to: the candidates, the reagent pricing and the tools.
+local function newCtx(line, from, to, wo)
+  local ctx = { bonus = L.PerkBonus(wo), priced = {}, nodes = {}, caps = {}, from = from, to = to,
+    solve = PL.NewSolver(PL.KnownUsable, PL.ProducersOf(PL.AllSpells())), cands = candidates(line) }
+  for _, c in ipairs(ctx.cands) do c.solo = soloCrafts(c, from, to, ctx.bonus) end
+  setupTools(ctx)
+  return ctx
 end
 
 -- The whole plan. opts: line, from, to (defaults: the character's), wo (rank; default L.PerkRank()), fixed
@@ -881,20 +1173,19 @@ function L.Solve(opts, yield)
   res.to, res.training = to, training
   if to <= from then return res end
 
-  local spells = PL.AllSpells()
-  local ctx = { bonus = L.PerkBonus(wo), priced = {},
-    solve = PL.NewSolver(PL.KnownUsable, PL.ProducersOf(spells)), cands = candidates(line) }
-  for _, c in ipairs(ctx.cands) do c.solo = soloCrafts(c, from, to, ctx.bonus) end
+  local ctx = newCtx(line, from, to, wo)
   res.candidates = #ctx.cands
-  setupTools(ctx)
-
-  ctx.from, ctx.to, ctx.fixed, ctx.fixedMiss = from, to, opts.fixed, {}
+  ctx.fixed, ctx.fixedMiss = opts.fixed, {}
   local bestEval
   res.passes = 0
-  -- Two fixed points (average and marginal reagent prices; neither always wins), the cheapest route found by either.
-  for _, marginal in ipairs({ false, true }) do
-    ctx.marginal = marginal
-    local prev, lastSig
+  -- Four fixed points: average or marginal reagent prices, and a recipe's own quantity priced in full or only up to
+  -- the supply (a thin reagent priced for crafts the route never makes rules out a recipe it needs a little of).
+  -- None always wins, and the local search goes furthest from different starts: the best L.STARTS distinct routes
+  -- they find are improved, the cheapest kept.
+  local starts = {}
+  for _, mode in ipairs({ { false, false }, { true, false }, { false, true }, { true, true } }) do
+    ctx.marginal, ctx.capSolo = mode[1], mode[2]
+    local prev, lastSig, modeBest
     for pass = 1, L.MAX_PASSES do
       priceCandidates(ctx, prev, yield)
       local steps, gap = dp(ctx, from, to, {}, yield)
@@ -911,13 +1202,26 @@ function L.Solve(opts, yield)
       local e2 = steps2 and evaluate(ctx, from, to, steps2)
       if e2 and e2.score < e.score then e = e2 end
       e.pass = pass
-      if not bestEval or e.score < bestEval.score then bestEval = e end
+      if not modeBest or e.score < modeBest.score then modeBest = e end
       local sig = signature(from, to, e.steps)
       res.passes = res.passes + 1
       if sig == lastSig then break end
       lastSig, prev = sig, e
     end
     if res.gap then break end
+    if modeBest then starts[#starts + 1] = modeBest end
+  end
+  if not res.gap then
+    table.sort(starts, function(a, b) return a.score < b.score end)
+    local seen, n = {}, 0
+    for _, e in ipairs(starts) do
+      local sig = signature(from, to, e.steps)
+      if not seen[sig] and n < L.STARTS then
+        seen[sig], n = true, n + 1
+        e = improve(ctx, e, yield)
+        if not bestEval or e.score < bestEval.score then bestEval = e end
+      end
+    end
   end
   if not res.gap and not bestEval then
     table.insert(res.notes, "No route: a tool the recipes need cannot be bought or made.")
@@ -935,7 +1239,8 @@ function L.Solve(opts, yield)
     table.insert(r2.notes, note)
     return r2
   end
-  bestEval = improve(ctx, bestEval, yield)
+  local lag = lagrange(ctx, bestEval, yield)
+  if lag ~= bestEval then bestEval = improve(ctx, lag, yield) end
   res.moves = bestEval.moved or 0
   L.BuildRows(res, ctx, bestEval)
   if opts.fixed then
@@ -1034,8 +1339,8 @@ function L.BuildRows(res, ctx, e)
     local node = w.src[id]
     table.insert(shop, { id = id, qty = math.ceil(q - 1e-9), cost = (w.unit[id] or 0) * q, src = node and node.src,
       short = w.short[id] or nil })
-    if node and not w.short[id] then
-      local _, full = priceQty(ctx, id, q)
+    if node then
+      local _, full = priceQty(ctx, id, q)   -- short: what the AH, vendors and crafting can cover
       leaves(full or node)
     end
   end
@@ -1069,6 +1374,102 @@ function L.BuildRows(res, ctx, e)
     table.insert(res.notes, "Tools assumed in your bags (none can be bought or made on this route): "
       .. table.concat(assumedList, ", ") .. ".")
   end
+end
+
+-- The model as plain tables (tools/level_optimal.py: the exact MILP check, offline only). The same numbers Solve
+-- uses: the candidates with their chance per skill point, learning cost, reagents, output and tools; the training;
+-- per tool its providers and one bought; per item its AH price steps, vendor unit price, the crafts the reagent
+-- solver may use, the one-unit cost a short reagent is priced at, and its resale (vendor, AH value, AH cap).
+-- opts: line, from, to, wo (as Solve). → model
+function L.Model(opts)
+  opts = opts or {}
+  local line = opts.line or L.DefaultLine()
+  local from = math.max(1, opts.from or ns.Professions.Rank(line) or 1)
+  local wo = opts.wo
+  if not wo then wo = L.PerkRank() end
+  local training, to = L.Training(line, from, math.min(opts.to or L.MAX_SKILL, L.MAX_SKILL))
+  local ctx = newCtx(line, from, to, wo)
+  local m = { line = line, from = from, to = to, wo = wo, bonus = ctx.bonus, penalty = L.SHORT_PENALTY,
+    training = {}, cands = {}, tools = {}, toolBuy = {}, owned = {}, items = {} }
+  for _, t in ipairs(training) do
+    table.insert(m.training, { tier = t.tier, cap = t.cap, cost = t.cost, unknown = t.unknown or false })
+  end
+  local queue, seen = {}, {}
+  local function want(id)
+    if id and not seen[id] then
+      seen[id] = true
+      table.insert(queue, id)
+    end
+  end
+  for _, c in ipairs(ctx.cands) do
+    local chance, reagents, need = {}, {}, {}
+    for s = from, to - 1 do
+      local p = L.Chance(c.r, s, ctx.bonus, c.min)
+      if p > 0 then chance[s] = p end
+    end
+    for _, rg in ipairs(c.r.reagents) do
+      table.insert(reagents, { rg[1], rg[2] })
+      want(rg[1])
+    end
+    for _, k in ipairs(toolKeys(c.r)) do
+      if ctx.keyBit[k] then table.insert(need, tostring(k)) end
+    end
+    want(c.out)
+    table.insert(m.cands, { spell = c.spell, name = c.r.name, min = c.min, trivLo = c.r.trivLo, trivHi = c.r.trivHi,
+      acq = c.acq, acqHow = c.acqHow, out = c.out, avgOut = c.avgOut, reagents = reagents, need = need,
+      chance = chance })
+  end
+  local keys = {}
+  for k in pairs(ctx.keyBit) do table.insert(keys, k) end
+  table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+  for _, k in ipairs(keys) do
+    local provs = {}
+    for _, P in ipairs(L.ToolProviders(k)) do
+      if ctx.provBits[P] then
+        table.insert(provs, P)
+        want(P)
+        local cost = toolBuy(ctx, P)
+        if cost then m.toolBuy[P] = cost end
+      end
+    end
+    table.insert(m.tools, { key = tostring(k), name = L.ToolName(k), providers = provs })
+  end
+  for P in pairs(ctx.owned) do table.insert(m.owned, P) end
+  local producers = PL.ProducersOf(PL.AllSpells())
+  local i = 1
+  while queue[i] do
+    local id = queue[i]
+    i = i + 1
+    local it = { crafts = {} }
+    local p = ns.Scanner.Price(id)
+    if p then
+      local steps, flat = {}, p.steps
+      if not flat then
+        flat = {}
+        for _, st in ipairs(p.ladder or {}) do flat[#flat + 1], flat[#flat + 2] = st[1], st[2] end
+      end
+      for j = 1, #flat, 2 do table.insert(steps, { flat[j], flat[j + 1] }) end
+      it.ah = { qty = p.qty, steps = steps }
+    end
+    it.vendor = ns.Pricing.VendorUnit(id)
+    for _, spell in ipairs(producers[id] or {}) do
+      local r = PL.Recipe(spell)
+      if PL.KnownUsable(spell, r) and not PL.Cooldown(r) then
+        local reagents = {}
+        for _, rg in ipairs(r.reagents) do
+          table.insert(reagents, { rg[1], rg[2] })
+          want(rg[1])
+        end
+        table.insert(it.crafts, { spell = spell, avgOut = PL.AvgOut(r), reagents = reagents })
+      end
+    end
+    local one = ctx.solve(id, 1, 0, {})
+    it.one = one and one.cost or nil
+    local vendor, ah, cap = L.ResaleUnit(id)
+    it.resale = { vendor = vendor, ah = ah, cap = cap }
+    m.items[id] = it
+  end
+  return m
 end
 
 -- The async run and its cache -----------------------------------------------------------------------------------

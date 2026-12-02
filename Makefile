@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: check data verify-data crosscheck tsm level-baseline zip clean
+.PHONY: check data verify-data crosscheck tsm level-baseline level-optimal zip clean
 
 # Offline checks: loads the addon in Lua 5.1 with a fake client, solver scenarios, data vs pinned research/.
 check:
@@ -25,6 +25,12 @@ tsm:
 # The Level tab's route vs the pinned wow-professions.com/forever guides (offline, baseline only).
 level-baseline:
 	$(PYTHON) tools/level_baseline.py
+
+# The planner's route vs the exact optimum of the same model (HiGHS MILP; pip install -r tools/requirements.txt).
+# SAVED="path/ForeverCrafter.lua" checks the snapshots in real SavedVariables instead of the test snapshot.
+SAVED ?=
+level-optimal:
+	$(PYTHON) tools/level_optimal.py $(if $(SAVED),--saved "$(SAVED)")
 
 # dist/ForeverCrafter-v<version>.zip (unzip into the AddOns folder). RELEASE=X.Y.Z (the release workflow) names the
 # zip after that version and writes it into the zipped .toc.
