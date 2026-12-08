@@ -55,14 +55,15 @@ function PL.ChainTime(node)
   return ms / 1000, casts, unknown
 end
 
+-- Every recipe the planners may use: the data's and this character's, less the ones you ignore (Modules/Ignore.lua).
 local function allSpells()
   local seen, list = {}, {}
   for spell in pairs(ns.Recipes) do
     seen[spell] = true
-    table.insert(list, spell)
+    if not ns.Ignore.Is(spell) then table.insert(list, spell) end
   end
   for spell in pairs(ns.char and ns.char.schematics or {}) do
-    if not seen[spell] then table.insert(list, spell) end
+    if not seen[spell] and not ns.Ignore.Is(spell) then table.insert(list, spell) end
   end
   return list
 end
@@ -181,10 +182,10 @@ local function newSolver(usable, producers, lambda)
   return cost
 end
 
--- Recipes that can be used as a step inside a chain: known and not hidden.
+-- Recipes that can be used as a step inside a chain: known, not hidden and not ignored.
 local function knownUsable(spell, r)
   local line = Util.ParentLine(r.skill)
-  return ns.Professions.IsKnown(spell, line) and not ns.Professions.IsHidden(spell, line)
+  return ns.Professions.IsKnown(spell, line) and not ns.Professions.IsHidden(spell, line) and not ns.Ignore.Is(spell)
 end
 
 -- What learning an unlearned recipe takes. → { cost (copper or nil), text }

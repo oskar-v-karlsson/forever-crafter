@@ -951,6 +951,7 @@ function UI.StatusText()
       ns.settings.vendorShuffles and "vendor " or "", ns.settings.minBatch))
   end
   table.insert(parts, ns.Sales.StatusText())
+  if ns.Ignore.Count() > 0 then table.insert(parts, ns.Ignore.Count() .. " ignored") end
   if not t then table.insert(parts, "|cffff8040open the AH and press Scan|r") end
   return table.concat(parts, "  |  ")
 end
@@ -1057,6 +1058,7 @@ local function popup(name, owner, title, sub, w, h)
   local t = text(f, nil, 1, 0.82, 0)
   t:SetPoint("TOPLEFT", 12, -10)
   t:SetText(title)
+  f.title = t
   if sub then
     local s = text(f, "small", 0.7, 0.7, 0.7)
     s:SetPoint("TOPLEFT", 12, -26)
@@ -1420,6 +1422,133 @@ UI.SortValue = function(r, key)
   return sortValue(r, key)
 end
 
+-- The recipe of a list row you can ignore: a Crafts row, or a recipe step of the Level route (not training or a
+-- bought tool). → spell ID or nil
+function UI.RecipeSpell(r)
+  if not r then return nil end
+  if levelMode() then
+    if r.train or r.bought then return nil end
+    return r.rspell
+  end
+  if not panelMode() then return r.spell end
+  return nil
+end
+
+local IGNORED_ROWS = 10
+local IGNORED_ROW_H = 24
+
+-- The Ignored recipes popup's rows: name (profession) and an Unignore button each.
+function UI.RefreshIgnored()
+  local f = frame and frame.ignPop
+  if not f then return end
+  local list = ns.Ignore.List()
+  f.offset = math.max(0, math.min(f.offset or 0, #list - IGNORED_ROWS))
+  f.title:SetText(string.format("Ignored recipes (%d)", #list))
+  f.empty:SetShown(#list == 0)
+  for i, row in ipairs(f.rows) do
+    local e = list[f.offset + i]
+    row.spell = e and e.spell
+    if e then
+      row.name:SetText(string.format("%s |cff999999(%s)|r", e.name, e.line and Util.LineName(e.line) or "?"))
+      row.name:Show()
+      row.unignore:Show()
+    else
+      row.name:Hide()
+      row.unignore:Hide()
+    end
+  end
+end
+
+-- Opens (or closes) the Ignored recipes popup beside the popup holding the button that was clicked.
+function UI.OpenIgnored(owner)
+  local f = frame.ignPop
+  if f:IsShown() and f.owner == owner then
+    f:Hide()
+    return
+  end
+  f.owner = owner
+  f:ClearAllPoints()
+  f:SetPoint("TOPLEFT", owner:GetParent(), "TOPRIGHT", 4, 0)
+  f.offset = 0
+  UI.RefreshIgnored()
+  f:Show()
+end
+
+-- Right-click on a list row: a small menu to ignore (or unignore) its recipe.
+function UI.RowMenu(row)
+  local spell = UI.RecipeSpell(row.result)
+  local m = frame.rowMenu
+  if not spell then
+    m:Hide()
+    return
+  end
+  local name = ns.Ignore.Name(spell)
+  local label = (ns.Ignore.Is(spell) and "Unignore " or "Ignore ") .. name
+  m.spell, m.tab = spell, UI.ActiveTab()
+  m.title:SetText(name)
+  m.toggle:SetText(label)
+  local w = math.max(150, 7 * #label + 30)
+  m.toggle:SetWidth(w)
+  m:SetWidth(w + 24)
+  m:ClearAllPoints()
+  m:SetPoint("TOPLEFT", row, "BOTTOMLEFT", 40, 0)
+  m:Show()
+end
+
+-- The ignore list's UI: the row menu, the detail pane's button and the Ignored recipes popup.
+local function buildIgnoreUI(child)
+  local m = popup("ForeverCrafterRowMenu", frame, "", nil, 200, 36 + 26 + 40)
+  m.toggle = button(m, 150, "Ignore", function()
+    if m.spell then ns.Ignore.ToggleAndSay(m.spell) end
+    m:Hide()
+  end)
+  m.toggle:SetPoint("TOPLEFT", 12, -34)
+  hint(m.toggle, { "Ignore a recipe", "Never recommend it: Crafts, What-if, chains, the Level route and the Sniper "
+    .. "work without it. Account-wide; undo it in Filters... or Settings... > Ignored." })
+  frame.rowMenu = m
+
+  local b = button(child, 150, "Ignore this recipe", function(self)
+    if self.spell then ns.Ignore.ToggleAndSay(self.spell) end
+  end)
+  b:SetPoint("TOPLEFT", 0, 0)
+  b:Hide()
+  hint(b, { "Ignore this recipe", "Cannot or will not learn it (a quest chain, a rare drop)? Ignored recipes are "
+    .. "never recommended and the route is worked out without it.", "Undo it in Settings... or Filters... > Ignored." })
+  frame.ignBtn = b
+
+  local f = popup("ForeverCrafterIgnored", frame, "Ignored recipes", "Never recommended anywhere; account-wide",
+    340, 46 + IGNORED_ROWS * IGNORED_ROW_H + 40)
+  f.rows = {}
+  for i = 1, IGNORED_ROWS do
+    local y = -46 - (i - 1) * IGNORED_ROW_H
+    local row = {}
+    row.name = text(f, "small")
+    row.name:SetPoint("TOPLEFT", 12, y - 5)
+    row.name:SetWidth(230)
+    row.name:SetJustifyH("LEFT")
+    if row.name.SetWordWrap then row.name:SetWordWrap(false) end
+    row.unignore = button(f, 76, "Unignore", function()
+      if row.spell then ns.Ignore.ToggleAndSay(row.spell) end
+    end)
+    row.unignore:SetPoint("TOPLEFT", 252, y)
+    f.rows[i] = row
+  end
+  f.empty = text(f, "small", 0.7, 0.7, 0.7)
+  f.empty:SetPoint("TOPLEFT", 12, -50)
+  f.empty:SetWidth(316)
+  f.empty:SetText("No ignored recipes. Right-click a recipe in the Crafts or Level list, or /crafter ignore <name>.")
+  f:EnableMouseWheel(true)
+  f:SetScript("OnMouseWheel", function(_, delta)
+    f.offset = (f.offset or 0) - delta
+    UI.RefreshIgnored()
+  end)
+  frame.ignPop = f
+end
+
+local IGNORED_HINT = { "Ignored recipes", "The recipes you ignore (right-click a recipe in the Crafts or Level "
+  .. "list, or /crafter ignore <name>): never recommended in Crafts, What-if, chains, Level or the Sniper.",
+  "Account-wide. Unignore them here." }
+
 local function build()
   frame = CreateFrame("Frame", "ForeverCrafterFrame", UIParent, "BackdropTemplate")
   frame:SetSize(FRAME_W, 520)
@@ -1539,7 +1668,7 @@ local function build()
       .. ", Min sold/day " .. frame.minSold:GetText() .. ", Min batch " .. (s.minBatch or 1)
       .. ", Vendor shuffles " .. (s.vendorShuffles and "on" or "off") }
   end)
-  local fp = popup("ForeverCrafterFilters", frame.filters, "Filters", nil, 240, 36 + 5 * 26 + 44)
+  local fp = popup("ForeverCrafterFilters", frame.filters, "Filters", nil, 240, 36 + 6 * 26 + 44)
   fp.boxX = 150
   frame.minProfit = editBox(fp, 54, "Min profit (g)", function()
     return tostring((ns.settings.minProfit or 0) / 10000)
@@ -1590,7 +1719,10 @@ local function build()
   hint(frame.shuffles, { "Vendor shuffles", "Show only crafts that make a profit when the item is sold to a vendor "
     .. "(the reagents may come from the AH, a vendor or other crafts), even when the AH pays more.",
     "Min profit then applies to the vendor profit; Min sold/day and Min AH listings do not apply." })
-  for i, c in ipairs({ frame.minProfit, frame.minListings, frame.minSold, frame.minBatch, frame.shuffles }) do
+  fp.ignored = button(fp, 110, "Ignored...", function(self) UI.OpenIgnored(self) end)
+  hint(fp.ignored, IGNORED_HINT)
+  for i, c in ipairs({ frame.minProfit, frame.minListings, frame.minSold, frame.minBatch, frame.shuffles,
+    fp.ignored }) do
     formRow(fp, c, i)
   end
   UI.filtersPop = fp
@@ -1810,7 +1942,7 @@ local function build()
     .. "each up to the highest price step the route was priced at. Click again to take it out." })
   frame.lv = lv
   -- Settings... popup: Working Overtime and the strict resale rule.
-  local lp = popup("ForeverCrafterLevelSettings", lv.settings, "Level settings", nil, 220, 36 + 3 * 26 + 44)
+  local lp = popup("ForeverCrafterLevelSettings", lv.settings, "Level settings", nil, 220, 36 + 4 * 26 + 44)
   lp.boxX = 130
   lp.wo = editBox(lp, 24, "Overtime", function()
     return ns.settings.levelWO and tostring(ns.settings.levelWO) or ""
@@ -1850,7 +1982,9 @@ local function build()
     end
   end)
   hint(lp.minRate, { "Min sale %", "...and only if at least this share of its auctions sell (TSM region sale rate)." })
-  for i, c in ipairs({ lp.wo, lp.minSold, lp.minRate }) do formRow(lp, c, i) end
+  lp.ignored = button(lp, 110, "Ignored...", function(self) UI.OpenIgnored(self) end)
+  hint(lp.ignored, IGNORED_HINT)
+  for i, c in ipairs({ lp.wo, lp.minSold, lp.minRate, lp.ignored }) do formRow(lp, c, i) end
   frame.lvPop = lp
 
   -- Every row-2 control, for Refresh to hide the ones of the other tabs.
@@ -1938,7 +2072,12 @@ local function build()
       if fs.SetWordWrap then fs:SetWordWrap(false) end
       table.insert(row.cells, fs)
     end
-    row:SetScript("OnClick", function(self)
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    row:SetScript("OnClick", function(self, mouse)
+      if mouse == "RightButton" then
+        UI.RowMenu(self)
+        return
+      end
       UI.selected = self.result
       UI.Refresh()
     end)
@@ -1986,6 +2125,7 @@ local function build()
     row:SetScript("OnLeave", UI.HideHint)
     rows[i] = row
   end
+  frame.rows = rows
   frame.footer = text(frame, "small", 0.7, 0.7, 0.7)
   frame.footer:SetPoint("BOTTOMLEFT", 14, 12)
 
@@ -2001,6 +2141,7 @@ local function build()
   detail:SetWidth(340)
   if detail.SetSpacing then detail:SetSpacing(2) end
   frame.detail, frame.detailChild = detail, child
+  buildIgnoreUI(child)
 
   frame:SetScript("OnShow", function()
     UI.Recompute()
@@ -2057,6 +2198,25 @@ local function refreshHeader()
   layoutRow(frame, row, 14, ROW2_Y)
   if tab ~= "craft" and UI.filtersPop:IsShown() then UI.filtersPop:Hide() end
   if tab ~= "level" and frame.lvPop:IsShown() then frame.lvPop:Hide() end
+  if tab ~= "craft" and tab ~= "level" then
+    if frame.ignPop:IsShown() then frame.ignPop:Hide() end
+  end
+  if frame.rowMenu:IsShown() and frame.rowMenu.tab ~= tab then frame.rowMenu:Hide() end
+  local label = string.format("Ignored (%d)...", ns.Ignore.Count())
+  UI.filtersPop.ignored:SetText(label)
+  frame.lvPop.ignored:SetText(label)
+end
+
+-- The detail pane: the selected row's text, under an "Ignore this recipe" button for a recipe row.
+local function showDetail()
+  local spell = UI.RecipeSpell(UI.selected)
+  local b = frame.ignBtn
+  b.spell = spell
+  b:SetShown(spell ~= nil)
+  detail:ClearAllPoints()
+  detail:SetPoint("TOPLEFT", 0, spell and -28 or 0)
+  detail:SetText(UI.SafeDetailText(UI.selected))
+  frame.detailChild:SetHeight(math.max(detail:GetStringHeight() + 10 + (spell and 28 or 0), 10))
 end
 
 function UI.Refresh()
@@ -2143,8 +2303,7 @@ function UI.Refresh()
     frame.footer:SetText(string.format("%d-%d of %d   (%s)", math.min(UI.offset + 1, n),
       math.min(UI.offset + visibleRows(), n),
       n, rm and ns.Reputation.FOOTER or cm and ns.Cooldowns.FOOTER or lp and lp.FOOTER or ns.Sniper.FOOTER))
-    detail:SetText(UI.SafeDetailText(UI.selected))
-    frame.detailChild:SetHeight(math.max(detail:GetStringHeight() + 10, 10))
+    showDetail()
     return
   end
   frame.footer:SetText(n > 0 and string.format("%d-%d of %d   (scroll with the mouse wheel; [L] = not learned yet; "
@@ -2152,8 +2311,7 @@ function UI.Refresh()
     .. "* = g/h and time of a faster path; [cd] = cooldown: 1 per cooldown, no g/h; S = snipe)",
     UI.offset + 1, math.min(UI.offset + ROWS, n), n)
     or (ns.settings.vendorShuffles and "no vendor shuffles with these filters" or "nothing profitable with these filters"))
-  detail:SetText(UI.SafeDetailText(UI.selected))
-  frame.detailChild:SetHeight(math.max(detail:GetStringHeight() + 10, 10))
+  showDetail()
 end
 
 -- Only the status line (the Farm tab's clock).
@@ -2187,6 +2345,17 @@ ns.Listen("DATA_CHANGED", function()
     UI.Recompute()
     UI.Refresh()
   end)
+end)
+-- A recipe was ignored or unignored: work the lists (and the Level route) out again.
+ns.Listen("IGNORE_CHANGED", function()
+  if not frame then return end
+  local spell = UI.RecipeSpell(UI.selected)
+  if levelMode() or (spell and ns.Ignore.Is(spell)) then UI.selected = nil end
+  if frame.ignPop:IsShown() then UI.RefreshIgnored() end
+  if UI.IsShown() then
+    UI.Recompute()
+    UI.Refresh()
+  end
 end)
 local snipePending = false
 ns.Listen("SNIPE_CHANGED", function()

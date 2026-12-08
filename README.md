@@ -42,9 +42,9 @@ To update, delete the old `ForeverCrafter` folder and put the new one in its pla
 2. **Scan:** go to an auctioneer, open the auction house, and type `/crafter scan` (or right-click the minimap button, or press **Scan AH** in the window). The game allows a full snapshot only every few minutes (assumed 15); the scan takes a few seconds on a full auction house. Keep the AH open until the chat says it is done.
 3. **Read the results:** `/crafter` or a left click on the minimap button opens the window.
    - **The window:** the tabs **Crafts · Level · Sniper · Shelves · Farm · Reputation · Cooldowns** (the game's tab buttons under the window; the active one is highlighted), **Scan AH** and close at the top right, then one row with the active tab's controls, then the status line. Every control has a tooltip. The slash commands below open the same tabs.
-   - Crafts tab: profession (click to cycle), **Mode** (see "What-if mode" below), **Known** and **Learnable** recipes, and **Filters...**, a small window with the thresholds you rarely change: **Min profit** in gold, **Min AH listings** (sell prices from thinner markets are ignored), **Min sold/day** (see "Sold per day" below), **Min batch** (see "Cheap batch" below) and **Vendor shuffles** (see below). Press Enter in a box to apply it; hover **Filters...** to see the current values.
+   - Crafts tab: profession (click to cycle), **Mode** (see "What-if mode" below), **Known** and **Learnable** recipes, and **Filters...**, a small window with the thresholds you rarely change: **Min profit** in gold, **Min AH listings** (sell prices from thinner markets are ignored), **Min sold/day** (see "Sold per day" below), **Min batch** (see "Cheap batch" below), **Vendor shuffles** (see below) and **Ignored (N)...** (see "Ignoring recipes" below). Press Enter in a box to apply it; hover **Filters...** to see the current values.
    - Columns: name (in the skill-up colour: orange, yellow, green, grey), profit, **Vend. profit** (see "Vendor shuffles" below), profit %, where to sell (AH or vendor), AH listings, **Sold/d**, the **Batch** size and **Batch profit** (see "Cheap batch" below), and the crafting **Time** with **AH g/h** and **Vend g/h** (see "Crafting time" and "How paths are chosen" below). Click a header to sort; hover a header for what it means.
-   - Click a row for the details: the sell price and how it was worked out, the chain of crafts as a tree, a **shopping list** of what to buy where, and for unlearned recipes how to learn them and the payback.
+   - Click a row for the details: the sell price and how it was worked out, the chain of crafts as a tree, a **shopping list** of what to buy where, and for unlearned recipes how to learn them and the payback. Right-click a row (or **Ignore this recipe** in the details) to ignore the recipe (see "Ignoring recipes" below).
    - `~` marks an estimate. It has different causes, and only the first is fixed by visiting a vendor:
      - **Reagents bought from a vendor:** the price comes from game data until you open a merchant that sells the reagent. Opening it records the exact price, and chat says e.g. `ForeverCrafter: 12 vendor prices from Rachel`. If it says it could not read them, `/crafter errors` has the reason; please report it.
      - **Reagents bought on the AH:** you need more than the snapshot's 50 cheapest price steps. Rescan.
@@ -53,6 +53,14 @@ To update, delete the old `ForeverCrafter` folder and put the new one in its pla
 4. **Make it more exact over time:** open the merchants you buy reagents from; collect your AH sales from the mailbox (the addon measures the AH cut from the invoices); rescan before you buy.
 
 Prices are only as fresh as your last scan, and other players buy and post all the time. Check the AH before you buy a large batch.
+
+### Ignoring recipes
+
+Some recipes you cannot or will not get: one behind a quest chain you cannot do yet (e.g. Ebon Shiv), a rare drop, a reputation you will not grind. Ignore them and the addon never recommends them: not in the Crafts list, What-if, chains (as an intermediate), the Level route (also not to make a tool), the Sniper (a ticked craft's reagents) or Cooldowns. Nothing is ignored automatically; you decide. The list is account-wide (`ForeverCrafterDB.ignored`).
+
+- **Ignore:** right-click a recipe in the Crafts list or a recipe step of the Level route → **Ignore <recipe>**, or select it and press **Ignore this recipe** at the top of the details, or `/crafter ignore <recipe name or spell ID>` (any case; if the name matches several recipes, they are listed with their spell IDs). The lists and the Level route are worked out again at once.
+- **Unignore:** **Ignored (N)...** in the Crafts **Filters...** or the Level **Settings...** window lists them by name and profession, each with an **Unignore** button. `/crafter ignore` on an ignored recipe, or the row menu, unignores it too. `/crafter ignored` lists them in chat.
+- If the Level route stops at a skill point no other recipe covers, its note says how many ignored recipes could have filled it. The status line shows how many recipes you ignore.
 
 ### What-if mode
 
@@ -212,7 +220,7 @@ The **Farms** button on the Farm tab lists 53 known farms, each with an estimate
 
 The **Level** tab works out the cheapest way to level a crafting profession, in net gold: reagents + recipes + training - what you can sell the results for. It uses this addon's own data and your realm's prices, not a fixed guide.
 
-- **Controls:** the profession (click to cycle), **From** (your skill, or type one), **To** (default 300, or your rank cap), **Recalculate**, **Send to Sniper**, and **Settings...**, a small window with **Overtime** (the Working Overtime perk rank 0-5; blank reads it from the game), **Min sold/d** and **Min sale %** (see resale below). `/crafter level [<profession> [to]]` opens it, e.g. `/crafter level tailoring 225`.
+- **Controls:** the profession (click to cycle), **From** (your skill, or type one), **To** (default 300, or your rank cap), **Recalculate**, **Send to Sniper**, and **Settings...**, a small window with **Overtime** (the Working Overtime perk rank 0-5; blank reads it from the game), **Min sold/d**, **Min sale %** (see resale below) and **Ignored (N)...** (see "Ignoring recipes" above). Right-click a recipe step to ignore its recipe. `/crafter level [<profession> [to]]` opens it, e.g. `/crafter level tailoring 225`.
 - **Columns:** the skill range, the recipe (in its skill-up colour; `!` = not enough supply for a reagent), the expected crafts, mats cost, resale, net, and where to learn the recipe and what it costs. Training rows show where you must buy the next rank (75, 150, 225). Click a row for its reagents (AH, vendor or crafted, with the recipe) and output; with no row selected, the details show the totals, the whole shopping list, and the craft log.
 - **Send to Sniper** queues every reagent the route buys on the AH in the sniper, with the quantity the route needs.
 - **Skill-up chance:** orange 100%; yellow and green (grey - skill) / (grey - yellow) from the game data; grey 0, plus Working Overtime (+4% a rank) up to 100%. **Expected crafts** = the sum of 1 / chance over the points. No Forever source states this formula, so the addon logs your real crafts (colour, skill before and after) and shows, per colour, how often you got a point against what the model said.
@@ -250,6 +258,8 @@ The **Level** tab works out the cheapest way to level a crafting profession, in 
 | `/crafter shelves` | The Empty shelves tab (see "Empty shelves" above) |
 | `/crafter farm [start\|stop\|pause]` | Farm sessions (see "Farm sessions" above): open the tab, start, stop and save, or pause / resume |
 | `/crafter level [<profession> [to]]` | The levelling planner (see "Levelling planner" above): the cheapest route for a profession, e.g. `/crafter level enchanting 300` |
+| `/crafter ignore <recipe name or spell ID>` | Ignore a recipe, or unignore it (see "Ignoring recipes" above); a name matching several recipes lists them |
+| `/crafter ignored` | List the recipes you ignore |
 | `/crafter snipe [start\|stop\|clear\|forget]` | The sniper (see "Sniper" above): open its tab, start or stop searching, untick all crafts, or forget the purchases still counted as in the mail |
 | `/crafter reset` | Forget prices, merchant data and this character's recipe data (not the learned reputation amounts) |
 | `/crafter debug` | Toggle debug output (also prints any API the client lacks) |
@@ -319,6 +329,7 @@ These cannot be tested outside the game. Please go through them once and report 
 56. [ ] **Tools:** can an enchant that needs a Runed Copper Rod be made with a Runed Silver (or higher) rod instead, and is the rod kept? Does the Blacksmith Hammer, Arclight Spanner or Flint and Tinder show as **Requires** in the recipe's tooltip, as the planner assumes?
 57. [ ] **Cooking and First Aid Artisan:** how is Artisan learned (the quest, and does it cost anything)? The planner counts it as 0. How are Heavy Mageweave Bandage and Heavy Runecloth Bandage learned? The data has no trainer or recipe item for them, so the planner does not use them (it uses Mageweave Bandage, Potent Anti-Venom and Major Healing Potion there).
 58. [ ] **Tab strip:** do the seven tabs (`PanelTabButtonTemplate`) show under the window, with the active one highlighted, and does each one switch to its tab (Crafts back to the mode you had)? Does nothing in the control row overlap on any tab (e.g. Farm with **Farms** and **Nodes/h**, or the What-if controls)?
+59. [ ] **Ignoring recipes:** does a right-click on a Crafts row or a Level recipe step open the small **Ignore <recipe>** menu (and a left click still select the row)? Does **Ignore this recipe** fit at the top of the details, does the route recalculate without the recipe, and does **Ignored (N)...** (in **Filters...** and **Settings...**) open the list beside it with names that fit and working **Unignore** buttons?
 
 ## Development
 
