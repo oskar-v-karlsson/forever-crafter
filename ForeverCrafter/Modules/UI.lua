@@ -363,9 +363,10 @@ function UI.PathChangeText(gold, fast)
     end
     local item, f, g = Util.ItemName(c.id), c.fast, c.gold
     local now = f.src == "ah" and ("buy " .. item .. " on the AH") or f.src == "vendor"
-      and ("buy " .. item .. " from a vendor") or ("craft " .. item .. " with " .. recipe(f))
+      and ("buy " .. item .. " from a vendor") or f.src == "split" and ("buy " .. item .. " from a vendor and the AH")
+      or ("craft " .. item .. " with " .. recipe(f))
     local was = g.src == "ah" and "buying it on the AH" or g.src == "vendor" and "buying it from a vendor"
-      or ("crafting it (" .. recipe(g) .. ")")
+      or g.src == "split" and "buying it from a vendor and the AH" or ("crafting it (" .. recipe(g) .. ")")
     table.insert(parts, now .. " instead of " .. was)
   end
   return table.concat(parts, "; ")
@@ -601,7 +602,7 @@ end
 
 -- Detail pane ---------------------------------------------------------------------------------------------------
 
-local SRC_TEXT = { ah = "AH", vendor = "vendor", craft = "craft" }
+local SRC_TEXT = { ah = "AH", vendor = "vendor", craft = "craft", split = "vendor + AH" }
 
 local function countText(n)
   return n == math.floor(n) and tostring(n) or string.format("%.1f", n)
@@ -630,9 +631,13 @@ local function nodeLines(node, depth, out)
       rangeNote(node, depth), cast and UI.TimeText(cast * node.crafts / 1000) or "time unknown",
       Util.Money(node.cost)))
     for _, c in ipairs(node.children) do nodeLines(c, depth + 1, out) end
+  elseif node.src == "split" then
+    table.insert(out, string.format("%sBuy %s x%s from the vendor (limited stock) and the AH  %s", pad,
+      Util.ItemText(node.id), qty, Util.Money(node.cost)))
+    for _, c in ipairs(node.children) do nodeLines(c, depth + 1, out) end
   else
     local note = node.est and " ~" or ""
-    if node.limited then note = note .. " (limited stock)" end
+    if node.limited then note = note .. ns.Pricing.LimitedText(node.id) end
     table.insert(out, string.format("%sBuy %s x%s from %s%s  %s", pad, Util.ItemText(node.id), qty, SRC_TEXT[node.src],
       note, Util.Money(node.cost)))
   end
@@ -647,7 +652,8 @@ function UI.ShoppingLines(tree)
       up = " up to " .. Util.Money(e.top) .. " each"
     end
     table.insert(out, string.format("  %s x %s - %s%s%s%s  %s", countText(e.qty), Util.ItemText(e.id), SRC_TEXT[e.src],
-      up, e.src == "vendor" and Util.VendorNPC(e.id) or "", e.est and " ~" or "", Util.Money(e.cost)))
+      up, e.src == "vendor" and (Util.VendorNPC(e.id) .. ns.Pricing.LimitedText(e.id)) or "", e.est and " ~" or "",
+      Util.Money(e.cost)))
   end
   return out
 end
@@ -1791,6 +1797,14 @@ local function build()
     end
   end)
   hint(frame.repGoal, { "Rep goal", "Reputation points today's plan works toward. Blank = up to the next standing." })
+  frame.repSources = button(frame, 150, "", function()
+    ns.settings.repSources = ns.Reputation.CratesOnly() and "all" or "crates"
+    UI.Recompute()
+    UI.Refresh()
+  end)
+  hint(frame.repSources, { "Sources", "Writs + crates: today's plan takes the cheapest of Craftsman's Writs and "
+    .. "notarised crates.", "Crates only: notarised crates (filled crates for Merchant's Favor) only, never writs. "
+    .. "Crates need Friendly.", "Or /crafter rep crates, /crafter rep all." })
   frame.repSniper = button(frame, 120, "Send to Sniper", function()
     ns.Print(ns.Reputation.SniperMessage(ns.Reputation.SendToSniper(UI.repPlan)))
     UI.Refresh()
@@ -2005,7 +2019,8 @@ local function build()
 
   -- Every row-2 control, for Refresh to hide the ones of the other tabs.
   frame.header = { frame.prof, frame.mode, frame.known, frame.learn, wi.cap, wi.overrides, wi.conf, wi.max,
-    frame.filters, sn.floor, sn.start, sn.buy, sn.clear, sn.forget, sn.wheel, frame.repGoal, frame.repSniper, sh.max,
+    frame.filters, sn.floor, sn.start, sn.buy, sn.clear, sn.forget, sn.wheel, frame.repGoal, frame.repSources, frame.repSniper,
+    sh.max,
     sh.min, sh.gear, sh.realms, fm.start, fm.pause, fm.view, fm.guide, frame.fmRate, lv.prof, lv.from, lv.to, lv.recalc,
     lv.settings, lv.sniper }
 
@@ -2179,7 +2194,7 @@ local function headerRow()
   local wi, sn, sh, fm, lv = frame.wi, frame.sn, frame.sh, frame.fm, frame.lv
   if tab == "level" then return { lv.prof, lv.from, lv.to, lv.recalc, lv.settings, lv.sniper } end
   if tab == "snipe" then return { sn.floor, sn.start, sn.buy, sn.clear, sn.forget, sn.wheel } end
-  if tab == "rep" then return { frame.repGoal, frame.repSniper } end
+  if tab == "rep" then return { frame.repGoal, frame.repSources, frame.repSniper } end
   if tab == "cd" then return {} end
   if tab == "shelves" then return { sh.max, sh.min, sh.gear, sh.realms } end
   if tab == "farm" then
@@ -2254,6 +2269,7 @@ function UI.Refresh()
   end
   if repMode() then
     local R = ns.Reputation
+    frame.repSources:SetText("Use: " .. R.SourcesText())
     frame.repSniper:SetText(not R.InSniper() and "Send to Sniper" or R.SniperOutdated() and "Sniper: update"
       or "Sniper: remove")
     frame.repSniper:SetEnabled(R.CanSnipe(UI.repPlan))

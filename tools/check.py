@@ -2697,10 +2697,13 @@ def check_merchant():
         seen = ns.db.vendorSeen
         t, d, l = seen[THREAD], seen[DYE], seen[LINEN]
         expect(t and t.unit == 12 and t.stack == 1 and not t.limited and t.npc == "Rachel", f"{how}: unlimited item")
-        expect(d and d.unit == 50 and d.stack == 5 and d.limited, f"{how}: sold-out bundle of 5 (0 available)")
-        expect(l and l.unit == 30 and l.limited, f"{how}: limited stock (3 available)")
+        expect(d and d.unit == 50 and d.stack == 5 and d.limited and d.available == 0,
+               f"{how}: sold-out bundle of 5 (0 available)")
+        expect(l and l.unit == 30 and l.limited and l.available == 3, f"{how}: limited stock (3 available)")
         expect(seen[VEST] is None and seen[BOOTS] is None, f"{how}: extended-cost or currency item recorded")
-        expect(ns.Pricing.VendorUnit(THREAD) == (12, "merchant", False), f"{how}: VendorUnit does not use it")
+        expect(ns.Pricing.VendorUnit(THREAD) == (12, "merchant", False, None), f"{how}: VendorUnit does not use it")
+        expect(ns.Pricing.VendorUnit(LINEN) == (30, "merchant", True, 3)
+               and ns.Pricing.VendorUnit(DYE)[3] == 0, f"{how}: limited stock is not capped at the seen stock")
 
     def errors(ns):
         return list(ns.errors.values())
@@ -2955,9 +2958,9 @@ def check_vendor_costs():
     login(lua, stub, skills={TAILORING: 300})
     P = ns.Pricing
     expect(P.VendorUnit(7078) is None and P.VendorUnit(17010) is None, "an item or currency cost used as gold")
-    expect(P.VendorUnit(13468) == (526315, "estimate", False), "Black Lotus vendor unit")
+    expect(P.VendorUnit(13468) == (526315, "estimate", False, None), "Black Lotus vendor unit")
     # Rhapsody Malt: every NPC that sells it is Alliance (Wowhead react).
-    expect(ns.Vendor[2894].side == "Alliance" and P.VendorUnit(2894) == (50, "estimate", False), "Alliance vendor")
+    expect(ns.Vendor[2894].side == "Alliance" and P.VendorUnit(2894) == (50, "estimate", False, None), "Alliance vendor")
     stub.faction = "Horde"
     expect(P.VendorUnit(2894) is None and P.VendorBlock(ns.Vendor[2894]) == "Alliance vendor",
            "a Horde character must not buy from an Alliance-only vendor")
@@ -4294,6 +4297,134 @@ def check_rep_sniper():
     expect(not list(ns4.errors.values()), f"errors loading an old Level row: {list(ns4.errors.values())[:3]}")
 
 
+def check_rep_crates_only():
+    """Reputation sources: Crates only plans notarised crates and never a writ (not even as a fallback), says why it
+    stops short, drops writs from the list, and marks a Sniper rep row outdated when the choice changes."""
+    writ_items = {W_FROST, W_INVIS, 6050, 3823}
+    lua, ns, stub = rep_world(goal=50)
+    R, s = ns.Reputation, ns.settings
+    expect(s.repSources == "all" and not R.CratesOnly(), "Writs + crates is the default")
+    _, default, _ = R.Run()
+    s.repSources = "all"
+    _, explicit, _ = R.Run()
+    expect(R.SniperSig(default) == R.SniperSig(explicit) and not default.cratesOnly, "default = Writs + crates")
+    slash(lua, "rep")
+    frame = lua.globals().ForeverCrafterFrame
+    btn, snipe = frame.repSources, frame.repSniper
+    expect(btn.IsShown(btn) and btn.GetText(btn) == "Use: Writs + crates", f"sources button {btn.GetText(btn)!r}")
+    snipe.Click(snipe)
+    expect(R.InSniper() and not R.SniperOutdated(), "rep row sent")
+    btn.Click(btn)
+    plan = ns.UI.repPlan
+    opts, _, _ = rep_options(ns)
+    expect(s.repSources == "crates" and btn.GetText(btn) == "Use: Crates only", "the button switches to Crates only")
+    expect(plan.cratesOnly and plan.reached and plan.gained >= 50
+           and all(st.kind == "crate" for st in plan.steps.values()) and plan.crates >= 1
+           and not any(b.id in writ_items for b in plan.shopping.values()),
+           f"crates-only plan: {[(st.kind, st.rep) for st in plan.steps.values()]}")
+    expect(not any(k.startswith("writ:") for k in opts) and "crate" in opts, "Crates only lists no writs")
+    expect(R.SniperOutdated() and snipe.GetText(snipe) == "Sniper: update", "switching sources outdates the Sniper row")
+    snipe.Click(snipe)
+    row = ns.char.snipe.rows["rep"]
+    expect(not R.SniperOutdated() and row.name.endswith("(crates)")
+           and not any(i in writ_items for i in row.reagents.keys()), "Sniper: update sends the crates-only plan")
+    text = R.DetailText(None, plan, R.Standing())
+    expect("Crates only: notarised crates, no writs" in text and "Writ:" not in text, "crates-only plan text")
+    # Too few crates on the AH: it stops short and says why, with no writ fallback.
+    s.repGoal = 250
+    _, plan, _ = R.Run()
+    expect(not plan.reached and plan.gained == 50 and all(st.kind == "crate" for st in plan.steps.values())
+           and "runs out of crates or fill bundles after 1 crate" in (plan.cratesWhy or ""),
+           f"crates-only short: {plan.gained} {plan.cratesWhy}")
+    slash(lua, "rep all")
+    expect(s.repSources == "all" and R.SniperOutdated(), "/crafter rep all goes back and outdates the row")
+    _, plan, _ = R.Run()
+    expect(plan.reached and any(st.kind == "writ" for st in plan.steps.values()), "Writs + crates uses writs again")
+    slash(lua, "rep crates")
+    expect(s.repSources == "crates", "/crafter rep crates")
+    expect(not list(ns.errors.values()), f"errors in the crates-only checks: {list(ns.errors.values())[:3]}")
+
+    # No favor price (no identified crate or bundle on the AH), and below Friendly.
+    lua, ns, stub = rep_world(goal=50)
+    ns.settings.repSources = "crates"
+    set_auctions(lua, stub, [(W_FROST, 1, 1000), (6050, 1, 5000), (C_EMPTY, 1, 100)])
+    scan(lua, stub)
+    _, plan, _ = ns.Reputation.Run()
+    expect(not plan.steps[1] and "no favor price" in (plan.cratesWhy or ""), f"no favor price: {plan.cratesWhy}")
+    lua, ns, stub = rep_world(standing={"reaction": 4, "currentStanding": 500, "currentReactionThreshold": 0,
+                                        "nextReactionThreshold": 3000}, goal=50)
+    ns.settings.repSources = "crates"
+    _, plan, _ = ns.Reputation.Run()
+    expect(not plan.steps[1] and "need Friendly" in (plan.cratesWhy or ""), f"below Friendly: {plan.cratesWhy}")
+
+
+def check_limited_vendor():
+    """A merchant with limited stock (numAvailable >= 0) supplies at most what was seen, with no restock: the rest
+    comes from the AH or the option is unavailable. A save from before the stock was recorded counts as 0."""
+    # Reputation: the Copper Modulator case. Copper Ore (2770) seen at a merchant with 2 in stock: the favor crate
+    # buys 2 there and 18 on the AH, not 20 from the vendor.
+    plans = {}
+    for name, seen in (("unlimited", {"unit": 5}), ("limited", {"unit": 5, "limited": True, "available": 2}),
+                       ("old save", {"unit": 5, "limited": True})):
+        lua, ns, stub = rep_world()
+        ns.db.vendorSeen[2770] = ltable(lua, seen)
+        _, plan, _ = ns.Reputation.Run()
+        ore = [(b.src, b.n, b.cost) for b in plan.shopping.values() if b.id == 2770]
+        text = ns.Reputation.DetailText(None, plan, ns.Reputation.Standing())
+        opts = {o.key: o for o in ns.Reputation.Run()[0].values()}
+        buys = [(b.src, b.n) for b in opts["favor:248683"].buys.values() if b.id == 2770]
+        lines = lua.table()
+        ns.Reputation.OptionLines(opts["favor:248683"], lines)
+        plans[name] = (ore, plan.cash, text, buys, "\n".join(lines.values()))
+        expect(not list(ns.errors.values()), f"{name}: errors {list(ns.errors.values())[:2]}")
+    ore, cash, _, buys, _ = plans["unlimited"]
+    expect(ore == [("vendor", 20, 100)] and buys == [("vendor", 20)], f"unlimited merchant item: {ore} {buys}")
+    ore, lcash, text, buys, opt = plans["limited"]
+    expect(sorted(ore) == [("ah", 18, 360), ("vendor", 2, 10)] and buys == [("split", 20)]
+           and "vendor 2 (limited, 2 seen) + AH 18" in opt, f"limited stock 2: Copper Ore bought {ore}, option {buys}")
+    expect(lcash > cash and "vendor (limited, 2 seen)" in text, f"limited plan cost {lcash} vs {cash}; detail text")
+    ore, ocash, text, buys, _ = plans["old save"]
+    expect(ore == [("ah", 20, 400)] and buys == [("ah", 20)] and ocash > lcash,
+           f"old save (stock unknown) must not buy from the vendor: {ore} {buys}")
+
+    # Crafts: Brown Linen Vest needs 1 Fine Thread, which is not on the AH. 3 seen: the batch stops at 3.
+    batches = {}
+    for name, seen in (("unlimited", {"unit": 12}), ("limited", {"unit": 12, "limited": True, "available": 3}),
+                       ("old save", {"unit": 12, "limited": True})):
+        lua, ns, stub = new_runtime()
+        tailoring_world(lua, stub)
+        scan(lua, stub)
+        ns.db.vendorSeen[THREAD] = ltable(lua, seen)
+        vest = results(ns)[0].get(R_VEST)
+        batches[name] = vest and vest.batch
+        expect(not list(ns.errors.values()), f"crafts {name}: errors {list(ns.errors.values())[:2]}")
+    expect(batches == {"unlimited": 12, "limited": 3, "old save": None},
+           f"vest batches by thread supply {batches} (want 12 / 3 / not craftable)")
+
+    # Level: 9 crafts of A need 9 R1; 5 seen at the vendor (10c), 4 from the AH (100c).
+    R1, OA, A = 993001, 993011, 993101
+    got = {}
+    for name, seen in (("unlimited", {"unit": 10}), ("limited", {"unit": 10, "limited": True, "available": 5}),
+                       ("old save", {"unit": 10, "limited": True})):
+        lua, ns, stub = new_runtime()
+        login(lua, stub, skills={TAILORING: 1})
+        level_fixture(lua, ns, stub, {A: {"out": OA, "reagents": [[R1, 1]], "lo": 10, "hi": 20}}, [R1, OA])
+        set_auctions(lua, stub, [(R1, 1000, 100 * 1000)])
+        scan(lua, stub)
+        ns.db.vendorSeen[R1] = ltable(lua, seen)
+        res = ns.Level.Solve(lua.table_from({"line": TAILORING, "from": 1, "to": 10, "wo": 0}))
+        shop = [(e.src, e.qty, e.cost, e.split and (e.split.vendor, e.split.ah)) for e in res.shop.values()]
+        ah = [(e.qty, e.cost) for e in res.ahShop.values()]
+        ns.Level.result = res
+        got[name] = (res.totals.mats, shop, ah, ns.Level.DetailText(None))
+        expect(not list(ns.errors.values()), f"level {name}: errors {list(ns.errors.values())[:2]}")
+    expect(got["unlimited"][:3] == (90, [("vendor", 9, 90, None)], []), f"level unlimited vendor {got['unlimited'][:3]}")
+    expect(got["limited"][:3] == (450, [("split", 9, 450, (5, 4))], [(4, 400)])
+           and "vendor 5 (limited, 5 seen) + AH 4" in got["limited"][3],
+           f"level limited stock 5: {got['limited'][:3]}")
+    expect(got["old save"][:3] == (900, [("ah", 9, 900, None)], [(9, 900)]), f"level old save {got['old save'][:3]}")
+
+
 def plan_steps(plan):
     return [(s.kind, s.writ or s.n, s.cost, s.rep) for s in plan.steps.values()]
 
@@ -4651,6 +4782,8 @@ def main():
         check_sales()
         check_reputation()
         check_rep_sniper()
+        check_limited_vendor()
+        check_rep_crates_only()
         summary += rep_summary()
         summary += farm_summary()
         summary += level_summary()
