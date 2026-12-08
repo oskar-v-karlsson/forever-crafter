@@ -1805,6 +1805,18 @@ local function build()
   hint(frame.repSources, { "Sources", "Writs + crates: today's plan takes the cheapest of Craftsman's Writs and "
     .. "notarised crates.", "Crates only: notarised crates (filled crates for Merchant's Favor) only, never writs. "
     .. "Crates need Friendly.", "Or /crafter rep crates, /crafter rep all." })
+  frame.repOwned = checkBox(frame, "Owned", "repOwned", function() UI.Recompute() end)
+  hint(frame.repOwned, { "Use owned", "Today's plan uses the crates, receipts, sealed crates, writs and fill items in "
+    .. "your bags and bank first (free), and buys only the rest. The plan lists what it takes and from where; the "
+    .. "Sniper never buys it.", "The bank counts once you have opened it this session or before." })
+  frame.repGuild = checkBox(frame, "Guild bank", "repGuild", function() UI.Recompute() end)
+  hint(frame.repGuild, function()
+    local snap = ns.Owned.GuildSnapshot()
+    return { "Use guild bank", "Also use what your guild bank holds (off by default: its items are shared). The addon "
+      .. "reads it when you open the guild bank; each tab's withdrawals left today cap what counts (one stack per "
+      .. "withdrawal; approximate).", snap and ("Last seen " .. Util.Age(snap.time) .. ".")
+      or "Not seen yet: open your guild bank once." }
+  end)
   frame.repSniper = button(frame, 120, "Send to Sniper", function()
     ns.Print(ns.Reputation.SniperMessage(ns.Reputation.SendToSniper(UI.repPlan)))
     UI.Refresh()
@@ -2020,7 +2032,7 @@ local function build()
   -- Every row-2 control, for Refresh to hide the ones of the other tabs.
   frame.header = { frame.prof, frame.mode, frame.known, frame.learn, wi.cap, wi.overrides, wi.conf, wi.max,
     frame.filters, sn.floor, sn.start, sn.buy, sn.clear, sn.forget, sn.wheel, frame.repGoal, frame.repSources, frame.repSniper,
-    sh.max,
+    frame.repOwned, frame.repGuild, sh.max,
     sh.min, sh.gear, sh.realms, fm.start, fm.pause, fm.view, fm.guide, frame.fmRate, lv.prof, lv.from, lv.to, lv.recalc,
     lv.settings, lv.sniper }
 
@@ -2194,7 +2206,7 @@ local function headerRow()
   local wi, sn, sh, fm, lv = frame.wi, frame.sn, frame.sh, frame.fm, frame.lv
   if tab == "level" then return { lv.prof, lv.from, lv.to, lv.recalc, lv.settings, lv.sniper } end
   if tab == "snipe" then return { sn.floor, sn.start, sn.buy, sn.clear, sn.forget, sn.wheel } end
-  if tab == "rep" then return { frame.repGoal, frame.repSources, frame.repSniper } end
+  if tab == "rep" then return { frame.repGoal, frame.repSources, frame.repOwned, frame.repGuild, frame.repSniper } end
   if tab == "cd" then return {} end
   if tab == "shelves" then return { sh.max, sh.min, sh.gear, sh.realms } end
   if tab == "farm" then
@@ -2270,6 +2282,8 @@ function UI.Refresh()
   if repMode() then
     local R = ns.Reputation
     frame.repSources:SetText("Use: " .. R.SourcesText())
+    frame.repOwned:SetChecked(ns.settings.repOwned ~= false)
+    frame.repGuild:SetChecked(ns.settings.repGuild and true or false)
     frame.repSniper:SetText(not R.InSniper() and "Send to Sniper" or R.SniperOutdated() and "Sniper: update"
       or "Sniper: remove")
     frame.repSniper:SetEnabled(R.CanSnipe(UI.repPlan))
@@ -2394,6 +2408,18 @@ ns.Listen("IGNORE_CHANGED", function()
     UI.Recompute()
     UI.Refresh()
   end
+end)
+-- Bags, bank or the guild bank changed: today's plan uses what you own, so work it out again (Reputation tab only).
+local ownedPending = false
+ns.Listen("OWNED_CHANGED", function()
+  if not UI.IsShown() or ownedPending or not repMode() then return end
+  ownedPending = true
+  C_Timer.After(0.5, function()
+    ownedPending = false
+    if not UI.IsShown() or not repMode() then return end
+    UI.Recompute()
+    UI.Refresh()
+  end)
 end)
 local snipePending = false
 ns.Listen("SNIPE_CHANGED", function()

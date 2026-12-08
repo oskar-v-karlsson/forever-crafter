@@ -116,9 +116,12 @@ local DEFAULTS = {
     -- confidence level a recipe may have (1 Confirmed .. 5 Unknown); maxPrimaries = 0 for any number.
     whatIf = { cap = 150, overrides = {}, minConf = 4, maxPrimaries = 2 },
     -- Reputation tab: plan this many reputation points (0 = up to the next standing), which turn-ins the plan may
-    -- use ("all" = writs and crates, "crates" = notarised crates only) and the tab's sort
+    -- use ("all" = writs and crates, "crates" = notarised crates only), whether it uses what you own first (bags and
+    -- bank; the guild bank only with repGuild, as its items are shared) and the tab's sort
     repGoal = 0,
     repSources = "all",
+    repOwned = true,
+    repGuild = false,
     repSort = "rper",
     repSortDesc = false,
     -- Sniper: a deal must keep a ticked craft at this share of its g/h (AH sales: the g/h after a 10% price drop)
@@ -172,6 +175,9 @@ local DEFAULTS = {
   -- Recipes you ignore (account-wide; only you add them): spell ID → true. Never recommended anywhere.
   -- Modules/Ignore.lua
   ignored = {},
+  -- Guild bank snapshots (Modules/Owned.lua), taken when you open it: "Realm-Guild" → { time, name, tabs = { [tab] =
+  -- { name, withdraw, remaining, items = { [itemID] = { stack, ... } } } } }
+  guildBank = {},
 }
 local CHAR_DEFAULTS = {
   skills = {},      -- skill line → { rank, max, time }

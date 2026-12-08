@@ -4358,6 +4358,104 @@ def check_rep_crates_only():
     expect(not plan.steps[1] and "need Friendly" in (plan.cratesWhy or ""), f"below Friendly: {plan.cratesWhy}")
 
 
+def check_rep_owned():
+    """Reputation: crates, sealed crates and fill items you own (bags, bank, guild bank) are used first for free, the
+    rest is bought; the plan says where each comes from, the Sniper row leaves them out, and no stock = no change."""
+    lua, ns, stub = rep_world(goal=50)
+    R, s = ns.Reputation, ns.settings
+    expect(s.repOwned is True and s.repGuild is False, "Use owned is on and Guild bank off by default")
+    plans = {}
+    for mode in ("all", "crates"):
+        s.repSources = mode
+        _, base, _ = R.Run()
+        s.repOwned = False
+        _, off, _ = R.Run()
+        s.repOwned = True
+        expect(R.SniperSig(base) == R.SniperSig(off).replace(";noown", "").replace("noown;", "").replace("noown", "")
+               and base.cash == off.cash and not list(base.owned.values()),
+               f"no owned stock leaves the {mode} plan unchanged")
+        plans[mode] = base
+    base = plans["crates"]
+    expect(any(b.id == C_EMPTY for b in base.shopping.values()), "the crates-only plan buys an empty crate")
+
+    # Bank: an empty crate and an identified crate lower the cost and are listed by source.
+    stub.bank[C_EMPTY] = 1
+    stub.bank[C_INGOTS] = 1
+    _, plan, _ = R.Run()
+    owned = {o.id: o for o in plan.owned.values()}
+    expect(plan.cash < base.cash and C_EMPTY in owned and owned[C_EMPTY].where == "bank"
+           and not any(b.id in (C_EMPTY, C_INGOTS) for b in plan.shopping.values()),
+           f"bank crates: {base.cash} -> {plan.cash}, owned {list(owned)}")
+    text = R.DetailText(None, plan, R.Standing())
+    expect("From what you own" in text and "use 1 from bank" in text, f"plan text names the bank: {text}")
+    s.repOwned = False
+    _, plan_off, _ = R.Run()
+    expect(plan_off.cash == base.cash and R.PlanKey() != None, "Use owned off ignores the bank")
+    key_off = R.PlanKey()
+    s.repOwned = True
+    expect(R.PlanKey() != key_off, "Use owned is in the plan key")
+
+    # Sealed (filled) crates in the bags skip the fills: 2 x 10 favor covers the receipt, so no crate and no bars.
+    stub.bank[C_INGOTS] = None
+    stub.bags[S_INGOTS] = 2
+    _, plan, _ = R.Run()
+    owned = {o.id: o for o in plan.owned.values()}
+    expect(S_INGOTS in owned and owned[S_INGOTS].where == "bags" and plan.cash < base.cash
+           and not any(b.id in (C_INGOTS, 2840, C_ORE, 2770) for b in plan.shopping.values()),
+           f"owned sealed crate skips its fill: {[(b.id, b.n) for b in plan.shopping.values()]}")
+    stub.bags[S_INGOTS] = None
+    stub.bank[C_EMPTY] = None
+
+    # Guild bank: read on open, used only when toggled on, labelled with its age; withdrawals cap it.
+    stub.guild = "Crafters"
+    stub.guildTabs = lua.table_from([ltable(lua, {"name": "Mats", "withdrawals": 5, "remaining": 5,
+                                                  "slots": ltable(lua, {3: lua.table_from([C_EMPTY, 2])})}),
+                                     ltable(lua, {"name": "Officers", "viewable": False,
+                                                  "slots": ltable(lua, {1: lua.table_from([C_INGOTS, 1])})})])
+    stub.fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 10)
+    snap = ns.Owned.GuildSnapshot()
+    expect(snap and snap.tabs[1] and not snap.tabs[2] and list(stub.guildQueries.values()) == [1],
+           "the guild bank snapshot reads viewable tabs only")
+    stub.fire("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", 10)
+    _, plan, _ = R.Run()
+    expect(not list(plan.owned.values()) and plan.cash == base.cash, "the guild bank is off by default")
+    s.repGuild = True
+    stub.clock = stub.clock + 7200
+    _, plan, _ = R.Run()
+    owned = {o.id: o for o in plan.owned.values()}
+    text = R.DetailText(None, plan, R.Standing())
+    expect(C_EMPTY in owned and owned[C_EMPTY].where == "guild" and plan.cash < base.cash
+           and "from guild bank (seen 2 h ago)" in text, f"guild bank used and labelled: {text}")
+    # Sniper: the owned crate is not in the rep row.
+    slash(lua, "rep")
+    frame = lua.globals().ForeverCrafterFrame
+    expect(frame.repOwned.IsShown(frame.repOwned) and frame.repGuild.GetChecked(frame.repGuild),
+           "the Owned and Guild bank boxes are on the rep row")
+    frame.repSniper.Click(frame.repSniper)
+    row = ns.char.snipe.rows["rep"]
+    expect(row and C_EMPTY not in row.reagents, "owned items stay out of the Sniper row")
+    frame.repGuild.SetChecked(frame.repGuild, False)
+    frame.repGuild.Click(frame.repGuild)
+    expect(s.repGuild is False and R.SniperOutdated(), "Guild bank off outdates the Sniper row")
+    # The withdrawal limit caps the guild count: no withdrawals left today = nothing to use.
+    s.repGuild = True
+    stub.guildTabs[1].remaining = 0
+    stub.fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 10)
+    _, plan, _ = R.Run()
+    expect(not list(plan.owned.values()), "no withdrawals left: the guild bank is not used")
+    expect(not list(ns.errors.values()), f"errors in the owned checks: {list(ns.errors.values())[:3]}")
+
+    # Bags stock of an item the plan also buys on the AH: the Sniper qty includes it (it subtracts your bags).
+    lua, ns, stub = rep_world(goal=50)
+    ns.settings.repSources = "crates"
+    stub.bags[2840] = 5
+    _, plan, _ = ns.Reputation.Run()
+    bars = [b for b in plan.shopping.values() if b.id == 2840]
+    ah = {e.id: e for e in ns.Reputation.SniperLists(plan)[0].values()} if bars else {}
+    expect(bars and bars[0].n == 15 and ah.get(2840) and ah[2840].qty == 20 and ah[2840].unit == bars[0].cost / 15,
+           f"bag stock + AH: {[(b.id, b.n, b.src) for b in plan.shopping.values()]}")
+
+
 def check_limited_vendor():
     """A merchant with limited stock (numAvailable >= 0) supplies at most what was seen, with no restock: the rest
     comes from the AH or the option is unavailable. A save from before the stock was recorded counts as 0."""
@@ -4784,6 +4882,7 @@ def main():
         check_rep_sniper()
         check_limited_vendor()
         check_rep_crates_only()
+        check_rep_owned()
         summary += rep_summary()
         summary += farm_summary()
         summary += level_summary()
