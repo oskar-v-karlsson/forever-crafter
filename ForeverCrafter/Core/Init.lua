@@ -159,7 +159,7 @@ local DEFAULTS = {
   -- realm key → { time, items = { [itemID] = { min, qty, n, steps = {unit1, qty1, ...} } } (recipe items),
   --   others = { [itemID] = { min, qty } } (every other item listed), listings, total }
   realms = {},
-  vendorSeen = {},  -- itemID → { unit, stack, limited, time, npc } from MERCHANT_SHOW (authoritative)
+  vendorSeen = {},  -- itemID → { unit, stack, limited, available, time, npc } from MERCHANT_SHOW (authoritative)
   deposit = {},     -- itemID → deposit for one item, 12 h (C_AuctionHouse.CalculateCommodityDeposit)
   -- cutSeen = { pct, n, time } from sale invoices (GetInboxInvoiceInfo)
   chars = {},       -- "Name-Realm" → per-character state

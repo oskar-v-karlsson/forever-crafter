@@ -104,28 +104,53 @@ end
 
 -- Buying -------------------------------------------------------------------------------------------------------------
 
--- n more of an item when `used` of it are already bought from the AH: the cheaper of the AH price steps and a
--- vendor. → { id, n, cost, src = "ah"|"vendor", est, limited }  or nil
-function R.Buy(id, n, used)
-  local u = used and used[id] or 0
-  local ah, est
+-- Cost of the next n on the AH when `u` of it are already bought there. → cost, est  or nil
+local function ahNext(id, n, u)
+  if n <= 0 then return 0, false end
   local total, e = P.AHBuy(id, u + n)
-  if total then ah, est = total - (u > 0 and P.AHBuy(id, u) or 0), e end
-  local unit, label, limited = P.VendorUnit(id)
-  if unit then
-    local v = math.ceil(unit * n)
-    if not ah or v < ah then
-      return { id = id, n = n, cost = v, src = "vendor", est = label == "estimate", limited = limited }
-    end
-  end
-  if ah then return { id = id, n = n, cost = ah, src = "ah", est = est } end
-  return nil
+  if not total then return nil end
+  return total - (u > 0 and P.AHBuy(id, u) or 0), e
 end
 
+-- n more of an item when `used` of it are already bought (used[id] on the AH, used["v" .. id] from a merchant with
+-- limited stock): the cheapest of the AH price steps, a vendor, or a merchant's limited stock (what it had when you
+-- last opened it; no restock is counted on) plus the rest from the AH.
+-- → { id, n, cost, src = "ah"|"vendor"|"split", est, limited, cap, parts = { vendor buy, AH buy } (split) }  or nil
+function R.Buy(id, n, used)
+  local u = used and used[id] or 0
+  local best
+  local ah, est = ahNext(id, n, u)
+  if ah then best = { id = id, n = n, cost = ah, src = "ah", est = est } end
+  local unit, label, limited, cap = P.VendorUnit(id)
+  if not unit then return best end
+  local left = cap and math.max(0, cap - (used and used["v" .. id] or 0)) or nil
+  if not left or left >= n then
+    local v = math.ceil(unit * n)
+    if not best or v < best.cost then
+      best = { id = id, n = n, cost = v, src = "vendor", est = label == "estimate", limited = limited, cap = cap }
+    end
+  elseif left > 0 then
+    local rest, restEst = ahNext(id, n - left, u)
+    if rest then
+      local v = math.ceil(unit * left)
+      if not best or v + rest < best.cost then
+        best = { id = id, n = n, cost = v + rest, src = "split", est = label == "estimate" or restEst, limited = true,
+          parts = { { id = id, n = left, cost = v, src = "vendor", est = label == "estimate", limited = true, cap = cap },
+                    { id = id, n = n - left, cost = rest, src = "ah", est = restEst } } }
+      end
+    end
+  end
+  return best
+end
+
+-- Records buys in `used` (and appends them to list), a split buy as its vendor and AH parts.
 local function commit(used, buys, list)
   for _, b in ipairs(buys) do
-    if b.src == "ah" then used[b.id] = (used[b.id] or 0) + b.n end
-    if list then table.insert(list, b) end
+    for _, p in ipairs(b.parts or { b }) do
+      if p.src == "ah" then used[p.id] = (used[p.id] or 0) + p.n end
+      if p.src == "vendor" and p.cap then used["v" .. p.id] = (used["v" .. p.id] or 0) + p.n end
+      if list then table.insert(list, p) end
+    end
   end
 end
 
@@ -196,7 +221,11 @@ end
 
 local function fromText(b)
   if not b then return "—" end
-  return (b.src == "ah" and "AH" or "vendor") .. (b.est and " ~" or "") .. (b.limited and " (limited)" or "")
+  if b.src == "split" then
+    return string.format("vendor %d%s + AH %d%s", b.parts[1].n, P.LimitedText(b.id), b.parts[2].n,
+      b.est and " ~" or "")
+  end
+  return (b.src == "ah" and "AH" or "vendor") .. (b.est and " ~" or "") .. (b.limited and P.LimitedText(b.id) or "")
 end
 
 -- Every way to gain reputation (or favor), each priced on its own. → list of options
@@ -411,7 +440,7 @@ function R.Plan(standing)
     local k = b.id .. ":" .. b.src
     local s = byId[k]
     if not s then
-      s = { id = b.id, n = 0, cost = 0, src = b.src }
+      s = { id = b.id, n = 0, cost = 0, src = b.src, limited = b.limited }
       byId[k] = s
       table.insert(order, s)
     end
@@ -607,8 +636,7 @@ function R.CellText(o, key, plan)
 end
 
 local function buyLine(b)
-  return string.format("%dx %s  %s (%s%s)", b.n, Util.ItemText(b.id), Util.Money(b.cost),
-    b.src == "ah" and "AH" or "vendor", b.est and " ~" or "")
+  return string.format("%dx %s  %s (%s)", b.n, Util.ItemText(b.id), Util.Money(b.cost), fromText(b))
 end
 
 function R.OptionLines(o, out)

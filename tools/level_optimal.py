@@ -16,7 +16,8 @@ The programme, per skill point s from `from` to `to` - 1 (exact per point: no br
                    x[r,s] <= (1/chance) sum of h over the providers of each tool r needs
   stock[i,s]       own outputs carried to s: a reagent comes from the stock (made at earlier points) or is bought
   buying           per item a pool: AH price steps (each bounded by its quantity; the rest of the listed quantity at
-                   the last kept step, as Pricing.AHBuy), vendor (unlimited), crafts the reagent solver allows, and a
+                   the last kept step, as Pricing.AHBuy), vendor (up to vendorCap: a
+                   merchant's limited stock), crafts the reagent solver allows, and a
                    "short" option at the planner's one-unit cost + its SHORT_PENALTY
   resale           what is left at the end: up to the AH cap at the AH value, the rest at the vendor price
   minimise         learning + training + tools + purchases - resale (the planner's net)
@@ -307,7 +308,9 @@ def build(m, route=None):
             if last is not None and (ah.get("qty") or 0) > kept:
                 terms.append((P.var(f"ahTail{i}", 0, (ah.get("qty") or 0) - kept, last), 1.0))
         if it.get("vendor"):
-            terms.append((P.var(f"vendor{i}", cost=it["vendor"]), 1.0))
+            cap = it.get("vendorCap")   # a merchant with limited stock: what it had (no restock); None = unlimited
+            if cap is None or cap > 0:
+                terms.append((P.var(f"vendor{i}", 0, INF if cap is None else cap, it["vendor"]), 1.0))
         if it.get("one") is not None:
             short[i] = P.var(f"short{i}", cost=it["one"] + m["penalty"])
             terms.append((short[i], 1.0))

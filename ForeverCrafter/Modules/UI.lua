@@ -363,9 +363,10 @@ function UI.PathChangeText(gold, fast)
     end
     local item, f, g = Util.ItemName(c.id), c.fast, c.gold
     local now = f.src == "ah" and ("buy " .. item .. " on the AH") or f.src == "vendor"
-      and ("buy " .. item .. " from a vendor") or ("craft " .. item .. " with " .. recipe(f))
+      and ("buy " .. item .. " from a vendor") or f.src == "split" and ("buy " .. item .. " from a vendor and the AH")
+      or ("craft " .. item .. " with " .. recipe(f))
     local was = g.src == "ah" and "buying it on the AH" or g.src == "vendor" and "buying it from a vendor"
-      or ("crafting it (" .. recipe(g) .. ")")
+      or g.src == "split" and "buying it from a vendor and the AH" or ("crafting it (" .. recipe(g) .. ")")
     table.insert(parts, now .. " instead of " .. was)
   end
   return table.concat(parts, "; ")
@@ -601,7 +602,7 @@ end
 
 -- Detail pane ---------------------------------------------------------------------------------------------------
 
-local SRC_TEXT = { ah = "AH", vendor = "vendor", craft = "craft" }
+local SRC_TEXT = { ah = "AH", vendor = "vendor", craft = "craft", split = "vendor + AH" }
 
 local function countText(n)
   return n == math.floor(n) and tostring(n) or string.format("%.1f", n)
@@ -630,9 +631,13 @@ local function nodeLines(node, depth, out)
       rangeNote(node, depth), cast and UI.TimeText(cast * node.crafts / 1000) or "time unknown",
       Util.Money(node.cost)))
     for _, c in ipairs(node.children) do nodeLines(c, depth + 1, out) end
+  elseif node.src == "split" then
+    table.insert(out, string.format("%sBuy %s x%s from the vendor (limited stock) and the AH  %s", pad,
+      Util.ItemText(node.id), qty, Util.Money(node.cost)))
+    for _, c in ipairs(node.children) do nodeLines(c, depth + 1, out) end
   else
     local note = node.est and " ~" or ""
-    if node.limited then note = note .. " (limited stock)" end
+    if node.limited then note = note .. ns.Pricing.LimitedText(node.id) end
     table.insert(out, string.format("%sBuy %s x%s from %s%s  %s", pad, Util.ItemText(node.id), qty, SRC_TEXT[node.src],
       note, Util.Money(node.cost)))
   end
@@ -647,7 +652,8 @@ function UI.ShoppingLines(tree)
       up = " up to " .. Util.Money(e.top) .. " each"
     end
     table.insert(out, string.format("  %s x %s - %s%s%s%s  %s", countText(e.qty), Util.ItemText(e.id), SRC_TEXT[e.src],
-      up, e.src == "vendor" and Util.VendorNPC(e.id) or "", e.est and " ~" or "", Util.Money(e.cost)))
+      up, e.src == "vendor" and (Util.VendorNPC(e.id) .. ns.Pricing.LimitedText(e.id)) or "", e.est and " ~" or "",
+      Util.Money(e.cost)))
   end
   return out
 end

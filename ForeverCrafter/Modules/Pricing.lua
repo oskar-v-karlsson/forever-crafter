@@ -31,15 +31,33 @@ function P.VendorBlock(v)
   return nil
 end
 
--- Vendor price for one item. → unit, label ("merchant" | "estimate"), limited  or nil
+-- Units a merchant with limited stock had when you last opened it (a save from before 0.2.8 did not record it: 0).
+-- The plans never count on a restock. → n
+function P.VendorStock(seen)
+  local n = seen and seen.available
+  return (type(n) == "number" and n > 0) and math.floor(n) or 0
+end
+
+-- Vendor price for one item. → unit, label ("merchant" | "estimate"), limited, cap (units the vendor can supply;
+-- nil = unlimited)  or nil
 function P.VendorUnit(id)
   local seen = ns.db and ns.db.vendorSeen[id]
-  if seen and seen.unit then return seen.unit, "merchant", seen.limited end
+  if seen and seen.unit then
+    return seen.unit, "merchant", seen.limited, seen.limited and P.VendorStock(seen) or nil
+  end
   local v = ns.Vendor[id]
   if v and not v.limited and not v.recipe and v.price > 0 and not P.VendorBlock(v) then
-    return v.price / math.max(v.vstack or 1, 1), "estimate", false
+    return v.price / math.max(v.vstack or 1, 1), "estimate", false, nil
   end
   return nil
+end
+
+-- " (limited, 3 seen)" for a merchant item with limited stock, else "".
+function P.LimitedText(id)
+  local seen = ns.db and ns.db.vendorSeen[id]
+  if not (seen and seen.limited) then return "" end
+  if seen.available == nil then return " (limited, stock unknown)" end
+  return string.format(" (limited, %d seen)", P.VendorStock(seen))
 end
 
 -- Cost of buying qty from the AH snapshot. → total, estimate (beyond the snapshot's cheapest price steps), the
@@ -170,9 +188,13 @@ local function captureMerchant()
         local stack = (type(slot.stack) == "number" and slot.stack > 0) and slot.stack or 1
         -- numAvailable: -1 = unlimited, 0 = sold out, N = limited stock (the Mainline frame greys out 0 and shows N)
         local unit, limited = slot.price / stack, (slot.available or -1) >= 0
+        -- Units in stock (a limited slot's numAvailable counts stacks of `stack`)
+        local available = limited and slot.available * stack or nil
         local old = ns.db.vendorSeen[id]
-        if not old or old.unit ~= unit or old.limited ~= limited or old.stack ~= stack then changed = true end
-        ns.db.vendorSeen[id] = { unit = unit, stack = stack, limited = limited, time = time(), npc = npc }
+        if not old or old.unit ~= unit or old.limited ~= limited or old.stack ~= stack
+          or old.available ~= available then changed = true end
+        ns.db.vendorSeen[id] = { unit = unit, stack = stack, limited = limited, available = available, time = time(),
+          npc = npc }
         count = count + 1
       else
         failed, why = failed + 1, why or "no item id"

@@ -129,12 +129,27 @@ local function newSolver(usable, producers, lambda)
       best = { id = id, qty = qty, cost = ah, src = "ah", est = est, h = 0, top = top, deep = est or nil, sec = 0,
         score = ah }
     end
-    local unit, label, limited = ns.Pricing.VendorUnit(id)
-    if unit then
+    local unit, label, limited, cap = ns.Pricing.VendorUnit(id)
+    if unit and (not cap or cap >= qty) then
       local c = math.ceil(unit * qty)
       if not best or c < best.score then
         best = { id = id, qty = qty, cost = c, src = "vendor", est = label == "estimate", limited = limited, h = 0,
           sec = 0, score = c }
+      end
+    elseif unit and cap > 0 then
+      -- A merchant with limited stock: what it had, and the rest from the AH (no restock is counted on).
+      local rest, restEst, restTop = ns.Pricing.AHBuy(id, qty - cap)
+      if rest then
+        local v = math.ceil(unit * cap)
+        local c = v + rest
+        if not best or c < best.score then
+          best = { id = id, qty = qty, cost = c, src = "split", est = label == "estimate" or restEst, h = 0, sec = 0,
+            score = c, top = restTop, deep = restEst or nil, limited = true, children = {
+              { id = id, qty = cap, cost = v, src = "vendor", est = label == "estimate", limited = true, h = 0, sec = 0,
+                score = v },
+              { id = id, qty = qty - cap, cost = rest, src = "ah", est = restEst, top = restTop, deep = restEst or nil,
+                h = 0, sec = 0, score = rest } } }
+        end
       end
     end
     local incomplete = false
@@ -212,8 +227,11 @@ function PL.Acquire(r, spell)
       if not cost or p.min < cost then cost = p.min end
     end
     if seen then
-      table.insert(options, "vendor " .. Util.Money(seen.unit) .. (seen.npc and (" (" .. seen.npc .. ")") or ""))
-      if not cost or seen.unit < cost then cost = seen.unit end
+      table.insert(options, "vendor " .. Util.Money(seen.unit) .. (seen.npc and (" (" .. seen.npc .. ")") or "")
+        .. ns.Pricing.LimitedText(item))
+      if (not seen.limited or ns.Pricing.VendorStock(seen) >= 1) and (not cost or seen.unit < cost) then
+        cost = seen.unit
+      end
     elseif v and ns.Pricing.VendorBlock(v) then
       table.insert(options, "vendor (" .. ns.Pricing.VendorBlock(v) .. ")" .. Util.VendorNPC(item))
     elseif v then
@@ -917,7 +935,7 @@ PL.AllSpells, PL.KnownUsable, PL.ProducersOf, PL.NewSolver = allSpells, knownUsa
 function PL.ShoppingList(tree)
   local byKey, list = {}, {}
   local function walk(node)
-    if node.src == "craft" then
+    if node.src == "craft" or node.src == "split" then
       for _, c in ipairs(node.children) do walk(c) end
       return
     end

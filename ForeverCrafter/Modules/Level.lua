@@ -332,7 +332,8 @@ local function toolKeys(r)
 end
 L.ToolKeys = toolKeys
 
--- One tool bought: the AH, a vendor (a limited one too: one is enough) or crafting with a known recipe.
+-- One tool bought: the AH, a vendor (a static list's limited one too: one is enough; a merchant seen with limited
+-- stock only if it had one) or crafting with a known recipe.
 -- → cost, src, node; or nil
 local function toolBuy(ctx, P)
   local m = ctx.toolBuy[P]
@@ -342,8 +343,8 @@ local function toolBuy(ctx, P)
     if total then m = { cost = total, src = node and node.src or "ah", node = node } end
     local seen = ns.db and ns.db.vendorSeen[P]
     local v = ns.Vendor[P]
-    local price = seen and seen.unit
-    if not price and v and not v.recipe and (v.price or 0) > 0 and not ns.Pricing.VendorBlock(v) then
+    local price = seen and (not seen.limited or ns.Pricing.VendorStock(seen) >= 1) and seen.unit or nil
+    if not seen and v and not v.recipe and (v.price or 0) > 0 and not ns.Pricing.VendorBlock(v) then
       price = v.price / math.max(v.vstack or 1, 1)
     end
     if price and (not m or price < m.cost) then m = { cost = price, src = "vendor" } end
@@ -1358,11 +1359,15 @@ function L.BuildRows(res, ctx, e)
   end
   for id, q in pairs(w.Qbuy) do
     local node = w.src[id]
-    table.insert(shop, { id = id, qty = math.ceil(q - 1e-9), cost = (w.unit[id] or 0) * q, src = node and node.src,
-      short = w.short[id] or nil })
+    local e = { id = id, qty = math.ceil(q - 1e-9), cost = (w.unit[id] or 0) * q, src = node and node.src,
+      short = w.short[id] or nil }
+    table.insert(shop, e)
     if node then
       local _, full = priceQty(ctx, id, q)   -- short: what the AH, vendors and crafting can cover
       leaves(full or node)
+      if full and full.src == "split" then
+        e.split = { vendor = full.children[1].qty, ah = full.children[2].qty }
+      end
     end
   end
   for _, seg in ipairs(w.segs) do
@@ -1472,7 +1477,8 @@ function L.Model(opts)
       for j = 1, #flat, 2 do table.insert(steps, { flat[j], flat[j + 1] }) end
       it.ah = { qty = p.qty, steps = steps }
     end
-    it.vendor = ns.Pricing.VendorUnit(id)
+    local unit, _, _, cap = ns.Pricing.VendorUnit(id)
+    it.vendor, it.vendorCap = unit, cap
     for _, spell in ipairs(producers[id] or {}) do
       local r = PL.Recipe(spell)
       if PL.KnownUsable(spell, r) and not PL.Cooldown(r) then
@@ -1732,7 +1738,8 @@ function L.CellText(o, key)
   return ""
 end
 
-local SRC_NAME = { ah = "AH", vendor = "vendor", craft = "craft", own = "made earlier on the route" }
+local SRC_NAME = { ah = "AH", vendor = "vendor", craft = "craft", own = "made earlier on the route",
+  split = "vendor (limited stock) + AH" }
 L.SRC_NAME = SRC_NAME
 
 function L.OptionLines(o, out)
@@ -1781,8 +1788,14 @@ function L.DetailText(o)
       table.insert(out, "")
       table.insert(out, "|cffffd100Shopping list (whole route)|r")
       for _, e in ipairs(res.shop) do
+        local from = SRC_NAME[e.src] or "?"
+        if e.split then
+          from = string.format("vendor %d%s + AH %d", e.split.vendor, ns.Pricing.LimitedText(e.id), e.split.ah)
+        elseif e.src == "vendor" then
+          from = from .. ns.Pricing.LimitedText(e.id)
+        end
         table.insert(out, string.format("  %d x %s: %s (%s)%s%s", e.qty, Util.ItemText(e.id), Util.Money(e.cost),
-          SRC_NAME[e.src] or "?", e.tool and " tool" or "", e.short and (ORANGE .. " not enough supply|r") or ""))
+          from, e.tool and " tool" or "", e.short and (ORANGE .. " not enough supply|r") or ""))
       end
     end
     table.insert(out, "")
