@@ -167,6 +167,9 @@ local DEFAULTS = {
   -- unverified ones in Data/Reputation.lua): quest = { [writ quest] = rep }, favor / sealedRep = { [sealed crate] = n },
   -- crateRep = rep for a notarised crate
   rep = { learned = { quest = {}, favor = {}, sealedRep = {} } },
+  -- Recipes you ignore (account-wide; only you add them): spell ID → true. Never recommended anywhere.
+  -- Modules/Ignore.lua
+  ignored = {},
 }
 local CHAR_DEFAULTS = {
   skills = {},      -- skill line → { rank, max, time }
@@ -261,6 +264,8 @@ local function help()
   ns.Print("/crafter shelves      - empty shelves: items that sell in the region but are (almost) not listed here")
   ns.Print("/crafter farm [start|stop|pause] - farm session: measures what you loot and your real gold per hour")
   ns.Print("/crafter level [<profession> [to]] - levelling planner: the cheapest route in net gold")
+  ns.Print("/crafter ignore <recipe name|spell ID> - ignore a recipe (or unignore it): never recommended anywhere")
+  ns.Print("/crafter ignored      - list the recipes you ignore")
   ns.Print("/crafter status       - professions, snapshot age, AH cut")
   ns.Print("/crafter reset        - forget prices, merchant data and this character's recipe data")
   ns.Print("/crafter dump         - save the open profession's recipes and item data for the addon's data files")

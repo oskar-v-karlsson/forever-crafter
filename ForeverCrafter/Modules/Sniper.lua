@@ -331,7 +331,8 @@ function S.Watch()
   local byID, list = {}, {}
   if not ns.char then return list end
   for spell, lim in pairs(store().rows) do
-    if not lim.noRoom and not lim.noAH then
+    -- A ticked craft you then ignored is not sniped for (it is again if you unignore it).
+    if not lim.noRoom and not lim.noAH and not (spell > 0 and ns.Ignore.Is(spell)) then
       for id, g in pairs(lim.reagents) do
         local w = byID[id]
         if not w then

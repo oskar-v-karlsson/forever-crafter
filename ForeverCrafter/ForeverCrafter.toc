@@ -26,6 +26,7 @@ Modules\Dump.lua
 Modules\Scanner.lua
 Modules\Pricing.lua
 Modules\Sales.lua
+Modules\Ignore.lua
 Modules\Planner.lua
 Modules\Reputation.lua
 Modules\Sniper.lua

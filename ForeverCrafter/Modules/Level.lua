@@ -216,6 +216,20 @@ local function candidates(line)
   return list
 end
 
+-- Ignored recipes (Modules/Ignore.lua) of this profession that would give a skill point at s if you had not
+-- ignored them (learnable by then, not grey; their reagents and learning not checked). → count
+function L.IgnoredAt(line, s)
+  local n = 0
+  for _, e in ipairs(ns.Ignore.List()) do
+    local r = PL.Recipe(e.spell)
+    if r and r.skill and Util.ParentLine(r.skill) == line and r.trivHi and r.reagents and #r.reagents > 0
+      and not PL.Cooldown(r) and L.MinSkill(e.spell, r) <= s and s < r.trivHi then
+      n = n + 1
+    end
+  end
+  return n
+end
+
 -- The solver's node for Q of an item (cached), or false.
 local function solveQ(ctx, id, Q)
   local key = id * 1000000 + Q
@@ -1230,6 +1244,11 @@ function L.Solve(opts, yield)
   if res.gap then
     local note = string.format("No usable recipe gives a skill point at %d (none learnable on this route, or their "
       .. "reagents have no source): the route stops there.", res.gap)
+    local n = L.IgnoredAt(line, res.gap)
+    if n > 0 then
+      note = note .. string.format(" (%d ignored recipe%s could fill this: Settings... > Ignored)", n,
+        n == 1 and "" or "s")
+    end
     if res.gap <= from then
       table.insert(res.notes, note)
       return res
@@ -1486,7 +1505,8 @@ local function params()
   local wo, woSrc = L.PerkRank()
   return { line = line, from = s.levelFrom, to = s.levelTo or L.MAX_SKILL, wo = wo, woSrc = woSrc,
     key = table.concat({ line, tostring(s.levelFrom or ns.Professions.Rank(line) or 1), s.levelTo or L.MAX_SKILL,
-      wo, s.levelMinSold or 50, s.levelMinRate or 0.5, s.levelUndercut or 0.05, ns.Shelves.Share(), t or 0 }, ":") }
+      wo, s.levelMinSold or 50, s.levelMinRate or 0.5, s.levelUndercut or 0.05, ns.Shelves.Share(), t or 0,
+      ns.Ignore.Sig() }, ":") }
 end
 
 function L.Start(p, done)
@@ -1752,6 +1772,10 @@ function L.DetailText(o)
     end
     table.insert(out, string.format("Working Overtime: rank %d (+%d%%, %s)", res.wo or 0,
       math.floor(L.PerkBonus(res.wo) * 100 + 0.5), res.woSrc or "?"))
+    local ign = ns.Ignore.Count()
+    if ign > 0 then
+      table.insert(out, string.format("Ignored recipes: %d, never used (Settings... > Ignored)", ign))
+    end
     for _, n in ipairs(res.notes or {}) do table.insert(out, ORANGE .. n .. "|r") end
     if res.shop and #res.shop > 0 then
       table.insert(out, "")
@@ -1779,6 +1803,8 @@ function L.DetailText(o)
     table.insert(out, "Tools: " .. table.concat(t, ", "))
   end
   table.insert(out, "Learn: " .. (o.acqText or "?") .. (o.first and "" or " (paid at an earlier step)"))
+  table.insert(out, GREY .. "Cannot or will not learn it? Ignore this recipe (the button above, or right-click the "
+    .. "row) and the route is worked out without it.|r")
   table.insert(out, "")
   table.insert(out, "|cffffd100Reagents for this step|r")
   for _, rg in ipairs(o.reagents or {}) do
@@ -1824,9 +1850,10 @@ function L.StatusText(n)
   if not res.totals then
     return ORANGE .. (res.notes[1] or "No route") .. "|r  |  " .. snap
   end
-  return string.format("%s %d-%d: up front %s, resale %s, net %s  |  WO %d (%s)  |  %s", Util.LineName(res.line),
+  local ign = ns.Ignore.Count()
+  return string.format("%s %d-%d: up front %s, resale %s, net %s  |  WO %d (%s)%s  |  %s", Util.LineName(res.line),
     res.from, res.to, Util.Money(res.totals.upFront), Util.Money(res.totals.resale), Util.Money(res.totals.net),
-    res.wo or 0, res.woSrc or "?", snap)
+    res.wo or 0, res.woSrc or "?", ign > 0 and string.format("  |  %d ignored", ign) or "", snap)
 end
 
 L.FOOTER = "Expected crafts from the skill-up model; own intermediates used first; resale: vendor, or the AH for liquid "

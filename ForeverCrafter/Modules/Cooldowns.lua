@@ -111,11 +111,15 @@ end
 
 -- One row per character and cooldown recipe of a profession the character has. state: "ready", "wait" (ready at
 -- .ready), "unread" (open the profession window), "learn" (the skill allows it), "skill" (needs .need, has .rank).
--- Recipes nobody can learn (learn 9999) are left out. → rows, { ready (C.Ready), known, chars }
+-- Recipes nobody can learn (learn 9999) and ignored ones (Modules/Ignore.lua; their timers are still kept) are left
+-- out. → rows, { ready (C.Ready), known, chars }
 function C.Rows(now)
   now = now or time()
   local rows, results, info = {}, {}, { ready = 0, known = 0, chars = 0 }
-  local spells = C.Spells()
+  local spells = {}
+  for _, spell in ipairs(C.Spells()) do
+    if not ns.Ignore.Is(spell) then table.insert(spells, spell) end
+  end
   local keys = {}
   for key in pairs(ns.db.chars or {}) do table.insert(keys, key) end
   table.sort(keys)

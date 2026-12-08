@@ -1925,6 +1925,152 @@ def check_level_tab_rank_cap():
     expect(not list(ns.errors.values()), f"errors on the Level tab: {list(ns.errors.values())[:3]}")
 
 
+def check_ignore():
+    """The manual ignore list (ForeverCrafterDB.ignored): an ignored recipe is never recommended - not in the Crafts
+    list, not as a chain intermediate, not in the Level route (Recalculate picks another) - and the slash commands,
+    the row menu, the detail button and the Ignored popup toggle it and survive a reload."""
+    lua, ns, stub = new_runtime()
+    g = lua.globals()
+    I = ns.Ignore
+    tailoring_world(lua, stub)
+    scan(lua, stub)
+    res, _ = results(ns)
+    expect(R_VEST in res and ns.Planner.Steps(res[R_VEST].tree) == 2, "the vest is crafted from a crafted bolt")
+    # A chain intermediate: the vest buys its bolt instead.
+    I.Set(R_BOLT, True)
+    res, _ = results(ns)
+    vest = res.get(R_VEST)
+    expect(R_BOLT not in res and vest and ns.Planner.Steps(vest.tree) == 1 and vest.cost1 == 210,
+           f"ignored Bolt of Linen Cloth: vest steps {vest and ns.Planner.Steps(vest.tree)}, cost {vest and vest.cost1}")
+    I.Set(R_BOLT, False)
+    # The Crafts list.
+    slash(lua, "")
+    UI = ns.UI
+    UI.Recompute()
+    UI.Refresh()
+    view = lambda: [UI.view[i].spell for i in range(1, len(UI.view) + 1)]
+    expect(R_VEST in view(), "the vest is in the Crafts list")
+    frame = g.ForeverCrafterFrame
+    UI.selected = next(UI.view[i] for i in range(1, len(UI.view) + 1) if UI.view[i].spell == R_VEST)
+    UI.Refresh()
+    ns.Sniper.Toggle(UI.selected)
+    expect(len(ns.Sniper.Watch()) > 0, "the ticked vest's reagents are sniped for")
+    b = frame.ignBtn
+    expect(b.IsShown(b) and b.spell == R_VEST, "the detail pane shows Ignore this recipe for a craft")
+    b.Click(b)
+    stub.runTimers()
+    expect(I.Is(R_VEST) and R_VEST not in view() and R_VEST not in results(ns)[0], "the Crafts list hides it")
+    expect(UI.selected is None and not b.IsShown(b), "ignoring the selected craft clears the selection")
+    expect(len(ns.Sniper.Watch()) == 0 and R_VEST not in list(ns.Planner.AllSpells().values()),
+           "an ignored craft is not sniped for and not a What-if candidate")
+    expect("1 ignored" in frame.status.GetText(frame.status), "the status line counts the ignored recipes")
+    # The Ignored popup (Filters... > Ignored (1)...): one row, Unignore restores it.
+    frame.filters.Click(frame.filters)
+    fp, pop = UI.filtersPop, frame.ignPop
+    expect(fp.ignored.GetText(fp.ignored) == "Ignored (1)...", f"Filters: {fp.ignored.GetText(fp.ignored)}")
+    fp.ignored.Click(fp.ignored)
+    expect(pop.IsShown(pop), "Ignored (1)... opens the Ignored recipes popup")
+    r1 = pop.rows[1]
+    expect(r1.spell == R_VEST and "Brown Linen Vest" in r1.name.GetText(r1.name)
+           and "Tailoring" in r1.name.GetText(r1.name) and not pop.rows[2].name.IsShown(pop.rows[2].name),
+           f"Ignored popup row: {r1.name.GetText(r1.name)}")
+    rect = g.STUB.rect
+    boxes = []
+    for r in (r1.name, r1.unignore, pop.title, pop.close):
+        left, top, w, h = rect(r, pop)
+        boxes.append((left, left + w, top - h, top))
+    for i, a in enumerate(boxes):
+        expect(a[0] >= 0 and a[1] <= pop.__w, f"Ignored popup: region {i} outside {a}")
+        for bb in boxes[i + 1:]:
+            expect(not (a[2] < bb[3] and bb[2] < a[3] and a[0] < bb[1] and bb[0] < a[1]),
+                   f"Ignored popup: {a} overlaps {bb}")
+    r1.unignore.Click(r1.unignore)
+    stub.runTimers()
+    expect(not I.Is(R_VEST) and R_VEST in view() and len(ns.Sniper.Watch()) > 0,
+           "Unignore restores the craft (and its tick in the Sniper)")
+    expect(pop.empty.IsShown(pop.empty) and not r1.name.IsShown(r1.name), "the empty popup says so")
+    # Right-click a Crafts row: the menu ignores it.
+    UI.offset = 0
+    UI.Refresh()
+    row = next(frame.rows[i] for i in range(1, len(frame.rows) + 1)
+               if frame.rows[i].result is not None and frame.rows[i].result.spell == R_VEST)
+    row.Click(row, "RightButton")
+    m = frame.rowMenu
+    expect(m.IsShown(m) and "Ignore Brown Linen Vest" == m.toggle.GetText(m.toggle), "right-click opens the menu")
+    m.toggle.Click(m.toggle)
+    stub.runTimers()
+    expect(I.Is(R_VEST) and not m.IsShown(m) and R_VEST not in view(), "the row menu ignores the recipe")
+    # Slash commands: an ambiguous name lists the matches; a spell ID and an exact name toggle; reload keeps it.
+    n0 = len(stub.prints)
+    slash(lua, "ignore linen")
+    out = prints(stub, n0)
+    expect(any("recipes match linen" in p for p in out) and not I.Is(R_BOLT), f"ambiguous: {out[:2]}")
+    slash(lua, f"ignore {R_VEST}")
+    expect(not I.Is(R_VEST), "/crafter ignore <spell ID> toggles it off")
+    slash(lua, "ignore EBON SHIV")
+    expect(I.Is(10013), "/crafter ignore <name> is case-insensitive")
+    n0 = len(stub.prints)
+    slash(lua, "ignored")
+    expect(any("Ebon Shiv (Blacksmithing, spell 10013)" in p for p in prints(stub, n0)), "/crafter ignored lists it")
+    saved = stub.savedVariables("ForeverCrafterDB")
+    lua, ns, stub = new_runtime(saved=saved)
+    login(lua, stub)
+    expect(ns.Ignore.Is(10013) and ns.Ignore.Count() == 1, "the ignore list survives a reload")
+    slash(lua, "ignore 10013")
+    expect(not ns.Ignore.Is(10013), "and toggles back off")
+    expect(not list(ns.errors.values()), f"errors in the ignore checks: {list(ns.errors.values())[:3]}")
+
+    # The Level route (real data, graded snapshot): ignore the step covering 260; the route works around it.
+    lua, ns, stub = new_runtime()
+    BS = 164
+    login(lua, stub, skills={BS: 1})
+    stub.skills[BS] = lua.table_from({"rank": 1, "max": 300})
+    ns.Professions.ReadSkills()
+    set_auctions(lua, stub, deep_listings(ns, "graded"))
+    scan(lua, stub)
+    slash(lua, "level blacksmithing 300")
+    stub.runTimers()
+    UI, L = ns.UI, ns.Level
+    UI.Recompute()
+    UI.Refresh()
+    steps = lambda: [o for o in L.result.rows.values() if o.rspell]
+    step = next((o for o in steps() if o['from'] <= 260 < o.to), None)
+    if expect(step is not None and L.result.to == 300, "the Blacksmithing route covers 260"):
+        spell = step.rspell
+        frame = lua.globals().ForeverCrafterFrame
+        UI.selected = next(UI.view[i] for i in range(1, len(UI.view) + 1) if UI.view[i].rspell == spell)
+        UI.Refresh()
+        expect(frame.ignBtn.IsShown(frame.ignBtn) and "Ignore this recipe" in frame.detail.GetText(frame.detail),
+               "the Level detail pane offers Ignore this recipe")
+        frame.ignBtn.Click(frame.ignBtn)
+        stub.runTimers()
+        UI.Refresh()
+        expect(ns.Ignore.Is(spell) and L.result and L.result.to == 300 and L.result.totals
+               and all(o.rspell != spell for o in steps())
+               and any(o['from'] <= 260 < o.to for o in steps()),
+               f"ignoring {step.name}: the new route skips it and still covers 260")
+        expect("1 ignored" in UI.StatusText(), f"Level status: {UI.StatusText()}")
+        frame.lv.recalc.Click(frame.lv.recalc)
+        stub.runTimers()
+        expect(all(o.rspell != spell for o in steps()), "Recalculate keeps it out")
+        # Settings... > Ignored (1)... > Unignore: the route may use it again.
+        frame.lv.settings.Click(frame.lv.settings)
+        lp, pop = frame.lvPop, frame.ignPop
+        lp.ignored.Click(lp.ignored)
+        expect(pop.IsShown(pop) and pop.rows[1].spell == spell, "Level Settings... > Ignored lists it")
+        pop.rows[1].unignore.Click(pop.rows[1].unignore)
+        stub.runTimers()
+        expect(any(o.rspell == spell for o in steps()), "unignored: the route uses it again")
+        # A gap only ignored recipes could fill says so.
+        for sp, r in ns.Recipes.items():
+            if r.skill and ns.Util.ParentLine(r.skill) == BS:
+                ns.Ignore.Set(sp, True)
+        res = ns.Level.Solve(lua.table_from({"line": BS, "from": 1, "to": 300, "wo": 0}))
+        notes = [res.notes[i] for i in range(1, len(res.notes) + 1)]
+        expect(res.gap == 1 and any("ignored recipe" in n for n in notes), f"gap hint: {res.gap} {notes[:2]}")
+    expect(not list(ns.errors.values()), f"errors in the Level ignore checks: {list(ns.errors.values())[:3]}")
+
+
 def check_level_optimal():
     """tools/level_optimal.py (HiGHS): on a hand-built case with a known optimum the MILP and the planner both find
     it; on a real-data range the MILP's optimum is no worse than the planner's route priced by the same programme
@@ -4288,6 +4434,7 @@ def main():
         check_farm_guide()
         check_level()
         check_level_tab_rank_cap()
+        check_ignore()
         check_header_layout()
         check_header_tab_template()
         check_missing_apis()
