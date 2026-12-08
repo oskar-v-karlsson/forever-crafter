@@ -1797,6 +1797,14 @@ local function build()
     end
   end)
   hint(frame.repGoal, { "Rep goal", "Reputation points today's plan works toward. Blank = up to the next standing." })
+  frame.repSources = button(frame, 150, "", function()
+    ns.settings.repSources = ns.Reputation.CratesOnly() and "all" or "crates"
+    UI.Recompute()
+    UI.Refresh()
+  end)
+  hint(frame.repSources, { "Sources", "Writs + crates: today's plan takes the cheapest of Craftsman's Writs and "
+    .. "notarised crates.", "Crates only: notarised crates (filled crates for Merchant's Favor) only, never writs. "
+    .. "Crates need Friendly.", "Or /crafter rep crates, /crafter rep all." })
   frame.repSniper = button(frame, 120, "Send to Sniper", function()
     ns.Print(ns.Reputation.SniperMessage(ns.Reputation.SendToSniper(UI.repPlan)))
     UI.Refresh()
@@ -2011,7 +2019,8 @@ local function build()
 
   -- Every row-2 control, for Refresh to hide the ones of the other tabs.
   frame.header = { frame.prof, frame.mode, frame.known, frame.learn, wi.cap, wi.overrides, wi.conf, wi.max,
-    frame.filters, sn.floor, sn.start, sn.buy, sn.clear, sn.forget, sn.wheel, frame.repGoal, frame.repSniper, sh.max,
+    frame.filters, sn.floor, sn.start, sn.buy, sn.clear, sn.forget, sn.wheel, frame.repGoal, frame.repSources, frame.repSniper,
+    sh.max,
     sh.min, sh.gear, sh.realms, fm.start, fm.pause, fm.view, fm.guide, frame.fmRate, lv.prof, lv.from, lv.to, lv.recalc,
     lv.settings, lv.sniper }
 
@@ -2185,7 +2194,7 @@ local function headerRow()
   local wi, sn, sh, fm, lv = frame.wi, frame.sn, frame.sh, frame.fm, frame.lv
   if tab == "level" then return { lv.prof, lv.from, lv.to, lv.recalc, lv.settings, lv.sniper } end
   if tab == "snipe" then return { sn.floor, sn.start, sn.buy, sn.clear, sn.forget, sn.wheel } end
-  if tab == "rep" then return { frame.repGoal, frame.repSniper } end
+  if tab == "rep" then return { frame.repGoal, frame.repSources, frame.repSniper } end
   if tab == "cd" then return {} end
   if tab == "shelves" then return { sh.max, sh.min, sh.gear, sh.realms } end
   if tab == "farm" then
@@ -2260,6 +2269,7 @@ function UI.Refresh()
   end
   if repMode() then
     local R = ns.Reputation
+    frame.repSources:SetText("Use: " .. R.SourcesText())
     frame.repSniper:SetText(not R.InSniper() and "Send to Sniper" or R.SniperOutdated() and "Sniper: update"
       or "Sniper: remove")
     frame.repSniper:SetEnabled(R.CanSnipe(UI.repPlan))

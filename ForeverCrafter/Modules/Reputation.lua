@@ -228,13 +228,22 @@ local function fromText(b)
   return (b.src == "ah" and "AH" or "vendor") .. (b.est and " ~" or "") .. (b.limited and P.LimitedText(b.id) or "")
 end
 
--- Every way to gain reputation (or favor), each priced on its own. → list of options
+-- Which turn-ins the plan and the list use: the Rep sources setting ("all" or "crates").
+function R.CratesOnly()
+  return ns.settings.repSources == "crates"
+end
+
+function R.SourcesText()
+  return R.CratesOnly() and "Crates only" or "Writs + crates"
+end
+
+-- Every way to gain reputation (or favor), each priced on its own; no writs in Crates only. → list of options
 -- option = { key, kind = "writ"|"crate"|"favor", name, tier, cost, rep, per = copper per rep, favor, perFavor,
 --   buys, est, done, gated, missing = why it cannot be bought, from }
 function R.Options(standing)
   local out = {}
   local gated = standing ~= nil and standing.reaction < R.FRIENDLY
-  for writ, w in pairs(ns.RepWrits) do
+  for writ, w in pairs(R.CratesOnly() and {} or ns.RepWrits) do
     local rep, repSrc = R.WritRep(w)
     local o = { key = "writ:" .. writ, kind = "writ", writ = writ, w = w, tier = w.tier, rep = rep, repSrc = repSrc,
                 name = "Writ: " .. Util.ItemName(w.item) .. (w.n > 1 and (" x" .. w.n) or ""),
@@ -336,13 +345,16 @@ local function crateStep(used, bank)
 end
 
 -- Greedy: each step takes the cheapest copper per reputation of the writs not yet done today and the next
--- notarised crate, each priced after everything the plan already bought (the AH price steps rise).
+-- notarised crate, each priced after everything the plan already bought (the AH price steps rise). Crates only: no
+-- writs, never as a fallback; cratesWhy says why the crates stop short of the goal.
 -- → { goal, gained, cash, steps = { {kind, writ|n, cost, rep} }, shopping = { {id, n, cost, src, est} },
---     inPlan = { [option key] = count }, crates, favorLeft, favorLeftValue, message, reached, gatedUntil }
+--     inPlan = { [option key] = count }, crates, favorLeft, favorLeftValue, message, reached, gatedUntil,
+--     cratesOnly, cratesWhy }
 function R.Plan(standing)
   local goal, msg = R.Goal(standing)
+  local cratesOnly = R.CratesOnly()
   local plan = { goal = goal, gained = 0, cash = 0, steps = {}, shopping = {}, inPlan = {}, crates = 0,
-                 message = msg }
+                 message = msg, cratesOnly = cratesOnly or nil }
   if not goal then return plan end
   -- Crates need Friendly: below it they unlock once the plan has gained up to the next standing (from Neutral).
   local unlock = 0
@@ -361,7 +373,7 @@ function R.Plan(standing)
   if held and held > 0 then bank[1] = { per = 0, n = held } end
   plan.favorHeld = held
   local left = {}
-  for writ, w in pairs(ns.RepWrits) do
+  for writ, w in pairs(cratesOnly and {} or ns.RepWrits) do
     if not R.DoneToday(w.quest) then left[writ] = w end
   end
   local cache, crate = {}, nil
@@ -432,6 +444,18 @@ function R.Plan(standing)
     end
   end
   plan.reached = plan.gained >= goal
+  if cratesOnly and not plan.reached then
+    if not unlock or unlock > 0 then
+      plan.cratesWhy = "Crates only: crates need Friendly, and writs are off."
+    elseif plan.crates == 0 then
+      plan.cratesWhy = (R.EmptyCrate({}) and "Crates only: no favor price (no identified crate and its bundle on "
+        .. "the AH, and too little Merchant's Favor)" or "Crates only: no empty Waylaid Crate on the AH")
+        .. "; writs are off."
+    else
+      plan.cratesWhy = string.format("Crates only: the AH runs out of crates or fill bundles after %d crate%s; "
+        .. "writs are off.", plan.crates, plan.crates == 1 and "" or "s")
+    end
+  end
   local favorLeft, favorValue = 0, 0
   for _, b in ipairs(bank) do favorLeft, favorValue = favorLeft + b.n, favorValue + b.n * b.per end
   plan.favorLeft, plan.favorLeftValue = favorLeft, favorValue
@@ -468,10 +492,10 @@ function R.Run()
   return options, plan, standing
 end
 
--- What the today plan depends on besides the game state: the snapshot and the Rep goal.
+-- What the today plan depends on besides the game state: the snapshot, the Rep goal and the sources.
 function R.PlanKey()
   local _, t = ns.Scanner.Prices()
-  return tostring(t) .. ":" .. tostring(ns.settings.repGoal or 0)
+  return tostring(t) .. ":" .. tostring(ns.settings.repGoal or 0) .. ":" .. tostring(ns.settings.repSources)
 end
 
 -- The today plan for the current snapshot and Rep goal (worked out again when either changed). → plan or nil
@@ -504,6 +528,7 @@ end
 function R.SniperSig(plan)
   local ah = R.SniperLists(plan)
   local parts = { tostring(plan and plan.goal) }
+  if plan and plan.cratesOnly then table.insert(parts, "crates") end   -- absent for "all": older rows stay current
   for _, e in ipairs(ah) do table.insert(parts, e.id .. "x" .. e.qty .. "=" .. e.cost) end
   table.sort(parts)
   return table.concat(parts, ";")
@@ -541,7 +566,8 @@ function R.SendToSniper(plan)
     return nil
   end
   local _, name = R.Faction()
-  ns.Sniper.SetPlanRow(R.SNIPER_KEY, string.format("Rep plan: %s +%d rep", name, plan.gained), "rep", ah,
+  ns.Sniper.SetPlanRow(R.SNIPER_KEY, string.format("Rep plan: %s +%d rep%s", name, plan.gained,
+    plan.cratesOnly and " (crates)" or ""), "rep", ah,
     { vendor = vendor, sig = R.SniperSig(plan) })
   return true
 end
@@ -689,11 +715,17 @@ function R.PlanLines(plan, standing, out)
     (standing and ("the next standing after " .. standing.label) or "the goal")
   table.insert(out, string.format("%d of %d reputation (%s)%s", plan.gained, plan.goal, goalText,
     plan.reached and "" or (ORANGE .. " - not enough to buy|r")))
-  table.insert(out, string.format("Spend %s; Coin Pouches give back about %s", Util.Money(plan.cash),
-    Util.Money(plan.pouches or 0)))
-  if plan.gatedUntil then
+  if plan.cratesOnly then table.insert(out, "Crates only: notarised crates, no writs (Sources button).") end
+  if plan.cratesWhy then table.insert(out, ORANGE .. plan.cratesWhy .. "|r") end
+  if plan.cratesOnly then
+    table.insert(out, "Spend " .. Util.Money(plan.cash))
+  else
+    table.insert(out, string.format("Spend %s; Coin Pouches give back about %s", Util.Money(plan.cash),
+      Util.Money(plan.pouches or 0)))
+  end
+  if plan.gatedUntil and not plan.cratesOnly then
     table.insert(out, string.format("Crates only after %d reputation (Friendly).", plan.gatedUntil))
-  elseif plan.gatedUntil == false then
+  elseif plan.gatedUntil == false and not plan.cratesOnly then
     table.insert(out, "Crates need Friendly: writs only.")
   end
   if plan.ungated then table.insert(out, ORANGE .. "Standing unknown: crates need Friendly.|r") end
@@ -890,6 +922,14 @@ ns.Command("rep", function(arg)
     R.ResetLearning()
     ns.Print("learned reputation and favor amounts cleared")
     ns.Fire("DATA_CHANGED")
+    return
+  end
+  if arg == "crates" or arg == "all" then
+    ns.settings.repSources = arg
+    ns.Print("Reputation plan: " .. R.SourcesText():lower())
+    ns.Fire("DATA_CHANGED")
+    ns.UI.Show()
+    ns.UI.SetMode("rep")
     return
   end
   if arg == "snipe" then

@@ -4297,6 +4297,67 @@ def check_rep_sniper():
     expect(not list(ns4.errors.values()), f"errors loading an old Level row: {list(ns4.errors.values())[:3]}")
 
 
+def check_rep_crates_only():
+    """Reputation sources: Crates only plans notarised crates and never a writ (not even as a fallback), says why it
+    stops short, drops writs from the list, and marks a Sniper rep row outdated when the choice changes."""
+    writ_items = {W_FROST, W_INVIS, 6050, 3823}
+    lua, ns, stub = rep_world(goal=50)
+    R, s = ns.Reputation, ns.settings
+    expect(s.repSources == "all" and not R.CratesOnly(), "Writs + crates is the default")
+    _, default, _ = R.Run()
+    s.repSources = "all"
+    _, explicit, _ = R.Run()
+    expect(R.SniperSig(default) == R.SniperSig(explicit) and not default.cratesOnly, "default = Writs + crates")
+    slash(lua, "rep")
+    frame = lua.globals().ForeverCrafterFrame
+    btn, snipe = frame.repSources, frame.repSniper
+    expect(btn.IsShown(btn) and btn.GetText(btn) == "Use: Writs + crates", f"sources button {btn.GetText(btn)!r}")
+    snipe.Click(snipe)
+    expect(R.InSniper() and not R.SniperOutdated(), "rep row sent")
+    btn.Click(btn)
+    plan = ns.UI.repPlan
+    opts, _, _ = rep_options(ns)
+    expect(s.repSources == "crates" and btn.GetText(btn) == "Use: Crates only", "the button switches to Crates only")
+    expect(plan.cratesOnly and plan.reached and plan.gained >= 50
+           and all(st.kind == "crate" for st in plan.steps.values()) and plan.crates >= 1
+           and not any(b.id in writ_items for b in plan.shopping.values()),
+           f"crates-only plan: {[(st.kind, st.rep) for st in plan.steps.values()]}")
+    expect(not any(k.startswith("writ:") for k in opts) and "crate" in opts, "Crates only lists no writs")
+    expect(R.SniperOutdated() and snipe.GetText(snipe) == "Sniper: update", "switching sources outdates the Sniper row")
+    snipe.Click(snipe)
+    row = ns.char.snipe.rows["rep"]
+    expect(not R.SniperOutdated() and row.name.endswith("(crates)")
+           and not any(i in writ_items for i in row.reagents.keys()), "Sniper: update sends the crates-only plan")
+    text = R.DetailText(None, plan, R.Standing())
+    expect("Crates only: notarised crates, no writs" in text and "Writ:" not in text, "crates-only plan text")
+    # Too few crates on the AH: it stops short and says why, with no writ fallback.
+    s.repGoal = 250
+    _, plan, _ = R.Run()
+    expect(not plan.reached and plan.gained == 50 and all(st.kind == "crate" for st in plan.steps.values())
+           and "runs out of crates or fill bundles after 1 crate" in (plan.cratesWhy or ""),
+           f"crates-only short: {plan.gained} {plan.cratesWhy}")
+    slash(lua, "rep all")
+    expect(s.repSources == "all" and R.SniperOutdated(), "/crafter rep all goes back and outdates the row")
+    _, plan, _ = R.Run()
+    expect(plan.reached and any(st.kind == "writ" for st in plan.steps.values()), "Writs + crates uses writs again")
+    slash(lua, "rep crates")
+    expect(s.repSources == "crates", "/crafter rep crates")
+    expect(not list(ns.errors.values()), f"errors in the crates-only checks: {list(ns.errors.values())[:3]}")
+
+    # No favor price (no identified crate or bundle on the AH), and below Friendly.
+    lua, ns, stub = rep_world(goal=50)
+    ns.settings.repSources = "crates"
+    set_auctions(lua, stub, [(W_FROST, 1, 1000), (6050, 1, 5000), (C_EMPTY, 1, 100)])
+    scan(lua, stub)
+    _, plan, _ = ns.Reputation.Run()
+    expect(not plan.steps[1] and "no favor price" in (plan.cratesWhy or ""), f"no favor price: {plan.cratesWhy}")
+    lua, ns, stub = rep_world(standing={"reaction": 4, "currentStanding": 500, "currentReactionThreshold": 0,
+                                        "nextReactionThreshold": 3000}, goal=50)
+    ns.settings.repSources = "crates"
+    _, plan, _ = ns.Reputation.Run()
+    expect(not plan.steps[1] and "need Friendly" in (plan.cratesWhy or ""), f"below Friendly: {plan.cratesWhy}")
+
+
 def check_limited_vendor():
     """A merchant with limited stock (numAvailable >= 0) supplies at most what was seen, with no restock: the rest
     comes from the AH or the option is unavailable. A save from before the stock was recorded counts as 0."""
@@ -4722,6 +4783,7 @@ def main():
         check_reputation()
         check_rep_sniper()
         check_limited_vendor()
+        check_rep_crates_only()
         summary += rep_summary()
         summary += farm_summary()
         summary += level_summary()
