@@ -38,6 +38,7 @@ STUB = {
   commodity = {},
   itemResults = {},
   searches = {},    -- itemKeys passed to SendSearchQuery
+  browses = {},     -- queries passed to SendBrowseQuery (browse = its results, see below)
   purchases = {},   -- { {call, ...args}, ... } Start/Confirm/CancelCommoditiesPurchase, PlaceBid
   throttled = false, -- C_AuctionHouse.IsThrottledMessageSystemReady() == false
   money = 1000000000,
@@ -369,13 +370,26 @@ function C_AuctionHouse.GetCommoditySearchResultInfo(id, i)
   return { itemID = id, quantity = c[2], unitPrice = c[1], auctionID = 0, numOwnerItems = c[3] or 0,
            containsOwnerItem = (c[3] or 0) > 0, containsAccountItem = false, totalNumberOfOwners = 1 }
 end
-function C_AuctionHouse.GetNumItemSearchResults(key) return #(STUB.itemResults[key.itemID] or {}) end
+-- STUB.itemResults[itemID] (plain key) or [itemID .. ":" .. suffix] (a random-suffix key) =
+-- { {auctionID, buyout, qty, ownerItem, linkName}, ... }
+local function itemRows(key)
+  local suffix = key.itemSuffix or 0
+  return STUB.itemResults[suffix ~= 0 and (key.itemID .. ":" .. suffix) or key.itemID] or {}
+end
+function C_AuctionHouse.GetNumItemSearchResults(key) return #itemRows(key) end
 function C_AuctionHouse.GetItemSearchResultInfo(key, i)
-  local r = (STUB.itemResults[key.itemID] or {})[i]
+  local r = itemRows(key)[i]
   if not r then return nil end
   return { itemKey = key, auctionID = r[1], buyoutAmount = r[2], quantity = r[3], containsOwnerItem = r[4] or false,
-           itemLink = "|Hitem:" .. key.itemID .. "|h", timeLeft = 2 }
+           itemLink = "|Hitem:" .. key.itemID .. "::::::" .. (key.itemSuffix or 0) .. "|h" .. (r[5] and ("[" .. r[5] .. "]") or "") .. "|h",
+           timeLeft = 2 }
 end
+-- Browse (by name): STUB.browse = { {itemKey = {...}, totalQuantity, minPrice}, ... }; STUB.browses records queries;
+-- STUB.browseFull = false makes HasFullBrowseResults say more pages exist.
+function C_AuctionHouse.SendBrowseQuery(query) table.insert(STUB.browses, query) end
+function C_AuctionHouse.GetBrowseResults() return STUB.browse or {} end
+function C_AuctionHouse.HasFullBrowseResults() return STUB.browseFull ~= false end
+function C_AuctionHouse.RequestMoreBrowseResults() STUB.moreBrowses = (STUB.moreBrowses or 0) + 1 end
 local function purchase(name)
   return function(...) table.insert(STUB.purchases, { name, ... }) end
 end

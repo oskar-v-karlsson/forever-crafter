@@ -364,7 +364,8 @@ end
 
 -- Watch list ------------------------------------------------------------------------------------------------------
 
-S.seen = {}    -- itemID → { time, commodity, listings = { { unit, qty, total, auctionID }, ... } cheapest first }
+S.seen = {}    -- itemID → { time, commodity, listings = { { unit, qty, total, auctionID, name }, ... } cheapest first,
+               --   timedOut, partial (a multi-key round still reading its keys) }
 
 -- One entry per reagent of the ticked rows: { id, rows = { { spell, name, kind, max, qty } } (highest max first), max
 -- (the highest), total (the rows' qty), need, owned, bags, mail, met }.
@@ -541,7 +542,8 @@ function S.Deal(w)
   for _, l in ipairs(seen.listings) do
     if l.unit > w.max then break end
     if l.qty <= S.NeedAt(w, l.unit) then
-      return { qty = l.qty, total = l.total, avg = l.unit, max = maxFor(w, l.unit), auctionID = l.auctionID }
+      return { qty = l.qty, total = l.total, avg = l.unit, max = maxFor(w, l.unit), auctionID = l.auctionID,
+        name = l.name }
     end
   end
   return nil
@@ -581,27 +583,161 @@ function S.ReadCommodity(id)
   ns.Fire("SNIPE_CHANGED")
 end
 
-function S.ReadItems(key)
-  local id = type(key) == "table" and key.itemID
-  if not id or not ns.char or not watched(id) then return end
+-- Random-suffix items ("of the Bear" greens) are listed under one item key per suffix, so a search for the plain key
+-- (MakeItemKey, suffix 0) misses them. For those the sniper first browses by the item's name
+-- (C_AuctionHouse.SendBrowseQuery), keeps every result key with the item's ID, then searches each key in turn (a
+-- round, same GAP/throttle) and merges all keys' listings into S.seen[id], cheapest first. The DB2 has no random-suffix
+-- data (no ItemRandomProperties/ItemRandomSuffix tables, no RandomSelect column in ItemSparse; wago.tools wowf
+-- 1.60.1.70888), so which items need it is found at run time: a non-stackable green or better (ns.Items stack 1,
+-- q >= 2), or an item a plain search finds none of while the scan listed it. A browse that returns only the plain key
+-- sends the item back to the plain search.
+S.multi = {}       -- itemID → true: a browse found it under more than one key (or a suffix key)
+S.single = {}      -- itemID → true: a browse found only the plain key
+S.probe = {}       -- itemID → true: a plain search found none though the scan listed some: browse it next
+S.round = nil      -- { id, keys, nextI, parts = { [i] = listings }, left, timedOut }: the keys of one item being read
+S.BROWSE_PAGES = 5 -- most RequestMoreBrowseResults per browse
+
+local function keySig(k) return (k.itemLevel or 0) .. ":" .. (k.itemSuffix or 0) end
+
+local function linkName(link)
+  return type(link) == "string" and link:match("%[(.-)%]") or nil
+end
+
+local function browseAPI()
+  return not S.browseBroken and ns.API("C_AuctionHouse.SendBrowseQuery") and ns.API("C_AuctionHouse.GetBrowseResults")
+end
+
+local function dataSuffix(id)
+  local d = ns.Items and ns.Items[id]
+  return d and d.stack == 1 and (d.q or 0) >= 2 and not d.bop or false
+end
+
+-- Whether the next search of an item browses for its keys first.
+function S.MultiKey(id)
+  if S.single[id] or not browseAPI() then return false end
+  return S.multi[id] or S.probe[id] or dataSuffix(id)
+end
+
+-- A plain search found none (or timed out) while the scan listed the item: it may be listed under suffix keys only.
+local function maybeProbe(id)
+  if S.single[id] or S.multi[id] or not browseAPI() then return end
+  local _, qty = ns.Scanner.Listed(id)
+  if qty and qty > 0 then S.probe[id] = true end
+end
+
+local function itemListings(key, id)
   local ok, n = ns.Call("C_AuctionHouse.GetNumItemSearchResults", key)
   if not ok or type(n) ~= "number" then
     ns.Error("sniper: GetNumItemSearchResults: " .. tostring(n))
-    return
+    return nil
   end
+  local base = Util.ItemName(id)
   local listings = {}
   for i = 1, n do
     local got, info = ns.Call("C_AuctionHouse.GetItemSearchResultInfo", key, i)
     if got and type(info) == "table" and info.buyoutAmount and info.auctionID and not info.containsOwnerItem then
       local qty = math.max(info.quantity or 1, 1)
+      local name = linkName(info.itemLink)
       table.insert(listings, { unit = info.buyoutAmount / qty, qty = qty, total = info.buyoutAmount,
-        auctionID = info.auctionID })
+        auctionID = info.auctionID, name = name ~= base and name or nil })
     end
   end
   table.sort(listings, byUnit)
+  return listings
+end
+
+local function roundIndex(key)
+  local r = S.round
+  if not r or type(key) ~= "table" or key.itemID ~= r.id then return nil end
+  local sig = keySig(key)
+  for i, k in ipairs(r.keys) do
+    if r.parts[i] == nil and keySig(k) == sig then return i end
+  end
+  return nil
+end
+
+-- One key of the round read (listings nil = timed out): merge every key read so far into S.seen.
+local function roundPart(i, listings)
+  local r = S.round
+  r.parts[i] = listings or {}
+  r.left = r.left - 1
+  if not listings then r.timedOut = r.timedOut + 1 end
+  local merged = {}
+  for _, part in pairs(r.parts) do
+    for _, l in ipairs(part) do table.insert(merged, l) end
+  end
+  table.sort(merged, byUnit)
+  local done = r.left <= 0
+  S.seen[r.id] = { time = now(), commodity = false, listings = merged, partial = not done or nil,
+    timedOut = done and r.timedOut == #r.keys or nil }
+  local c = S.current
+  if c and c.key and c.id == r.id and keySig(c.key) == keySig(r.keys[i]) then S.current = nil end
+  if done then S.round = nil end
+  ns.Fire("SNIPE_CHANGED")
+end
+
+function S.ReadItems(key)
+  local id = type(key) == "table" and key.itemID
+  if not id or not ns.char or not watched(id) then return end
+  local i = roundIndex(key)
+  -- One key of a multi-key item (e.g. from the AH window) is not all of its listings.
+  if not i and S.multi[id] then return end
+  local listings = itemListings(key, id)
+  if not listings then return end
+  if i then return roundPart(i, listings) end
   S.seen[id] = { time = now(), commodity = false, listings = listings }
+  if #listings == 0 then maybeProbe(id) end
   if S.current and S.current.id == id then S.current = nil end
   ns.Fire("SNIPE_CHANGED")
+end
+
+-- The keys a browse found: start a round over them (one plain key: the plain search from now on).
+local function browsed(c)
+  S.current, S.probe[c.id] = nil, nil
+  local keys = c.keys
+  if #keys == 0 then
+    S.seen[c.id] = { time = now(), commodity = false, listings = {} }
+    ns.Fire("SNIPE_CHANGED")
+    return
+  end
+  if #keys == 1 and (keys[1].itemSuffix or 0) == 0 then S.single[c.id] = true else S.multi[c.id] = true end
+  S.round = { id = c.id, keys = keys, nextI = 1, parts = {}, left = #keys, timedOut = 0 }
+  ns.Fire("SNIPE_CHANGED")
+end
+
+local function browseFailed(c, why)
+  ns.Debug("sniper: browse for " .. c.id .. ": " .. why)
+  S.current = nil
+  S.seen[c.id] = { time = now(), commodity = false, listings = {}, timedOut = true }
+  ns.Fire("SNIPE_CHANGED")
+end
+
+function S.ReadBrowse()
+  local c = S.current
+  if not (c and c.browse) then return end
+  local ok, results = ns.Call("C_AuctionHouse.GetBrowseResults")
+  if not ok or type(results) ~= "table" then
+    ns.Error("sniper: GetBrowseResults: " .. tostring(results))
+    return browseFailed(c, "no results")
+  end
+  for _, res in ipairs(results) do
+    local k = type(res) == "table" and res.itemKey
+    if type(k) == "table" and k.itemID == c.id and not c.sigs[keySig(k)] then
+      c.sigs[keySig(k)] = true
+      table.insert(c.keys, k)
+    end
+  end
+  local okFull, full = ns.Call("C_AuctionHouse.HasFullBrowseResults")
+  if okFull and full == false and c.pages < S.BROWSE_PAGES and ns.API("C_AuctionHouse.RequestMoreBrowseResults") then
+    local okMore, err = ns.Call("C_AuctionHouse.RequestMoreBrowseResults")
+    if okMore then
+      c.pages, c.sent = c.pages + 1, now()
+      S.lastSend = c.sent
+      return
+    end
+    ns.Error("sniper: RequestMoreBrowseResults: " .. tostring(err))
+  end
+  browsed(c)
 end
 
 -- Scan loop ----------------------------------------------------------------------------------------------------
@@ -614,7 +750,7 @@ local token = 0
 
 function S.Stop(reason)
   if S.running then token = token + 1 end
-  S.running, S.current, S.stopReason = false, nil, reason
+  S.running, S.current, S.round, S.stopReason = false, nil, nil, reason
   if reason then ns.Print("sniper stopped: " .. reason) end
   ns.Fire("SNIPE_CHANGED")
 end
@@ -639,32 +775,79 @@ local function nextItem(t)
   return best, anyNeed
 end
 
+local function sortsByPrice()
+  return { { sortOrder = Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price or 0,
+    reverseSort = false } }
+end
+
+local function search(id, key, t)
+  local ok, err = ns.Call("C_AuctionHouse.SendSearchQuery", key, sortsByPrice(), true)
+  if not ok then
+    ns.Error("sniper: SendSearchQuery: " .. tostring(err))
+    S.round = nil
+    S.Stop("the AH search API failed (/crafter errors)")
+    return false
+  end
+  S.lastSend = t
+  return true
+end
+
 function S.Step()
   if not S.running then return end
   if not ns.Scanner.ahOpen then return S.Stop("the auction house closed") end
   if ns.Scanner.state ~= "idle" or S.pending then return end
   local t = now()
-  if S.current then
-    if t - S.current.sent < S.TIMEOUT then return end
-    ns.Debug("sniper: no results for " .. S.current.id)
-    S.seen[S.current.id] = { time = t, commodity = true, listings = {}, timedOut = true }
+  local c = S.current
+  if c then
+    if t - c.sent < S.TIMEOUT then return end
     S.current = nil
+    if c.key then
+      ns.Debug("sniper: no results for " .. c.id .. " key " .. keySig(c.key))
+      local i = roundIndex(c.key)
+      if i then roundPart(i, nil) end
+    elseif c.browse then
+      browseFailed(c, "no answer")
+    else
+      ns.Debug("sniper: no results for " .. c.id)
+      S.seen[c.id] = { time = t, commodity = true, listings = {}, timedOut = true }
+      maybeProbe(c.id)
+    end
   end
   if t - S.lastSend < S.GAP then return end
   local okReady, ready = ns.Call("C_AuctionHouse.IsThrottledMessageSystemReady")
   if okReady and ready == false then return end
+  local r = S.round
+  if r then
+    if r.nextI <= #r.keys then
+      local k = r.keys[r.nextI]
+      r.nextI = r.nextI + 1
+      if search(r.id, k, t) then
+        S.current = { id = r.id, sent = t, key = k }
+        ns.Fire("SNIPE_CHANGED")
+      end
+      return
+    end
+    S.round = nil                                -- every key sent and none in flight: a lost answer
+  end
   local id, anyNeed = nextItem(t)
   if not anyNeed then return S.Stop(S.MET) end
   if not id then return end
-  local sorts = { { sortOrder = Enum and Enum.AuctionHouseSortOrder and Enum.AuctionHouseSortOrder.Price or 0,
-    reverseSort = false } }
-  local ok, err = ns.Call("C_AuctionHouse.SendSearchQuery", itemKey(id), sorts, true)
-  if not ok then
-    ns.Error("sniper: SendSearchQuery: " .. tostring(err))
-    return S.Stop("the AH search API failed (/crafter errors)")
+  local name = Util.ItemName(id)
+  if S.MultiKey(id) and not name:find("^item:") then
+    local ok, err = ns.Call("C_AuctionHouse.SendBrowseQuery", { searchString = name, sorts = sortsByPrice(),
+      filters = {}, itemClassFilters = {} })
+    if ok then
+      S.current, S.lastSend = { id = id, sent = t, browse = true, keys = {}, sigs = {}, pages = 0 }, t
+      ns.Fire("SNIPE_CHANGED")
+      return
+    end
+    ns.Error("sniper: SendBrowseQuery: " .. tostring(err))
+    S.browseBroken = true                        -- the plain search from now on
   end
-  S.current, S.lastSend = { id = id, sent = t }, t
-  ns.Fire("SNIPE_CHANGED")
+  if search(id, itemKey(id), t) then
+    S.current = { id = id, sent = t }
+    ns.Fire("SNIPE_CHANGED")
+  end
 end
 
 local function loop(my)
@@ -818,6 +1001,17 @@ local function consume(p)
   if not seen then return end
   seen.time = -math.huge                         -- search it again soon
   if p.auctionID then
+    local r = S.round
+    if r and r.id == p.id then                   -- or the round's next merge brings it back
+      for _, part in pairs(r.parts) do
+        for i, l in ipairs(part) do
+          if l.auctionID == p.auctionID then
+            table.remove(part, i)
+            break
+          end
+        end
+      end
+    end
     for i, l in ipairs(seen.listings) do
       if l.auctionID == p.auctionID then
         table.remove(seen.listings, i)
@@ -981,6 +1175,11 @@ ns.On("ADDON_ACTION_FORBIDDEN", blocked)
 
 ns.On("COMMODITY_SEARCH_RESULTS_UPDATED", function(id) S.ReadCommodity(id) end)
 ns.On("ITEM_SEARCH_RESULTS_UPDATED", function(key) S.ReadItems(key) end)
+ns.On("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", function() S.ReadBrowse() end)
+ns.On("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", function() S.ReadBrowse() end)
+ns.On("AUCTION_HOUSE_BROWSE_FAILURE", function()
+  if S.current and S.current.browse then browseFailed(S.current, "the AH failed the browse") end
+end)
 ns.On("AUCTION_HOUSE_CLOSED", function()
   if S.pending then
     if S.pending.stage ~= "bid" then ns.Call("C_AuctionHouse.CancelCommoditiesPurchase") end
@@ -1292,8 +1491,8 @@ function S.DetailText(w)
   local spent = store().spent[w.id]
   if spent and spent > 0 then table.insert(out, "Spent by the sniper: " .. Util.Money(spent)) end
   if w.deal then
-    table.insert(out, string.format("|cff40ff40Deal:|r %d at %s each (%s); cancelled if the quote is over %s", w.deal.qty,
-      Util.Money(math.floor(w.deal.avg + 0.5)), Util.Money(w.deal.total),
+    table.insert(out, string.format("|cff40ff40Deal:|r %d%s at %s each (%s); cancelled if the quote is over %s", w.deal.qty,
+      w.deal.name and (" x " .. w.deal.name) or "", Util.Money(math.floor(w.deal.avg + 0.5)), Util.Money(w.deal.total),
       Util.Money(w.deal.budget or w.deal.max * w.deal.qty)))
   end
   table.insert(out, "")
@@ -1309,16 +1508,17 @@ function S.DetailText(w)
   local s = S.seen[w.id]
   table.insert(out, "")
   if s then
-    table.insert(out, string.format("|cffffd100Last search (%s ago, %s):|r", ago(s.time),
-      s.commodity and "commodity" or "item auctions"))
+    table.insert(out, string.format("|cffffd100Last search (%s ago, %s%s):|r", ago(s.time),
+      s.commodity and "commodity" or "item auctions", S.multi[w.id] and ", every suffix" or "")
+      .. (s.partial and " |cff808080(reading more suffixes)|r" or ""))
     for i, l in ipairs(s.listings) do
       if i > 10 then
         table.insert(out, string.format("  %d more", #s.listings - 10))
         break
       end
       local unit = Util.Money(math.floor(l.unit + 0.5))
-      table.insert(out, string.format("  %d x %s%s", l.qty, l.unit <= w.max and ("|cff40ff40" .. unit .. "|r") or unit,
-        s.commodity and "" or (" (" .. Util.Money(l.total) .. " for the lot)")))
+      table.insert(out, string.format("  %d x %s%s%s", l.qty, l.unit <= w.max and ("|cff40ff40" .. unit .. "|r") or unit,
+        s.commodity and "" or (" (" .. Util.Money(l.total) .. " for the lot)"), l.name and (" " .. l.name) or ""))
     end
     if #s.listings == 0 then table.insert(out, s.timedOut and "  no answer" or "  none listed") end
   else
