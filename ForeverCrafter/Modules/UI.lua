@@ -1809,6 +1809,16 @@ local function build()
   hint(frame.repOwned, { "Use owned", "Today's plan uses the crates, receipts, sealed crates, writs and fill items in "
     .. "your bags and bank first (free), and buys only the rest. The plan lists what it takes and from where; the "
     .. "Sniper never buys it.", "The bank counts once you have opened it this session or before." })
+  frame.repValue = button(frame, 110, "", function()
+    ns.settings.repOwnValue = ns.Reputation.OwnValueMode() and "free" or "ah"
+    UI.Recompute()
+    UI.Refresh()
+  end)
+  hint(frame.repValue, { "Owned value", "AH price (default): each owned item costs the plan what it would net if you "
+    .. "sold it (cheapest AH listing less the cut and deposit, or its vendor price if higher; 0 if it cannot be "
+    .. "sold). Using it then competes fairly with buying: the plan uses it only when that is cheaper, and lists the "
+    .. "ones worth selling under Sell instead. Spend counts only the gold you pay.",
+    "Free: owned items cost nothing and are always used first." })
   frame.repGuild = checkBox(frame, "Guild bank", "repGuild", function() UI.Recompute() end)
   hint(frame.repGuild, function()
     local snap = ns.Owned.GuildSnapshot()
@@ -2032,7 +2042,7 @@ local function build()
   -- Every row-2 control, for Refresh to hide the ones of the other tabs.
   frame.header = { frame.prof, frame.mode, frame.known, frame.learn, wi.cap, wi.overrides, wi.conf, wi.max,
     frame.filters, sn.floor, sn.start, sn.buy, sn.clear, sn.forget, sn.wheel, frame.repGoal, frame.repSources, frame.repSniper,
-    frame.repOwned, frame.repGuild, sh.max,
+    frame.repOwned, frame.repValue, frame.repGuild, sh.max,
     sh.min, sh.gear, sh.realms, fm.start, fm.pause, fm.view, fm.guide, frame.fmRate, lv.prof, lv.from, lv.to, lv.recalc,
     lv.settings, lv.sniper }
 
@@ -2206,7 +2216,9 @@ local function headerRow()
   local wi, sn, sh, fm, lv = frame.wi, frame.sn, frame.sh, frame.fm, frame.lv
   if tab == "level" then return { lv.prof, lv.from, lv.to, lv.recalc, lv.settings, lv.sniper } end
   if tab == "snipe" then return { sn.floor, sn.start, sn.buy, sn.clear, sn.forget, sn.wheel } end
-  if tab == "rep" then return { frame.repGoal, frame.repSources, frame.repOwned, frame.repGuild, frame.repSniper } end
+  if tab == "rep" then
+    return { frame.repGoal, frame.repSources, frame.repOwned, frame.repValue, frame.repGuild, frame.repSniper }
+  end
   if tab == "cd" then return {} end
   if tab == "shelves" then return { sh.max, sh.min, sh.gear, sh.realms } end
   if tab == "farm" then
@@ -2283,6 +2295,7 @@ function UI.Refresh()
     local R = ns.Reputation
     frame.repSources:SetText("Use: " .. R.SourcesText())
     frame.repOwned:SetChecked(ns.settings.repOwned ~= false)
+    frame.repValue:SetText(R.OwnValueMode() and "Value: AH price" or "Value: free")
     frame.repGuild:SetChecked(ns.settings.repGuild and true or false)
     frame.repSniper:SetText(not R.InSniper() and "Send to Sniper" or R.SniperOutdated() and "Sniper: update"
       or "Sniper: remove")

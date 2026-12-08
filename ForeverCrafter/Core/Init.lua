@@ -117,11 +117,13 @@ local DEFAULTS = {
     whatIf = { cap = 150, overrides = {}, minConf = 4, maxPrimaries = 2 },
     -- Reputation tab: plan this many reputation points (0 = up to the next standing), which turn-ins the plan may
     -- use ("all" = writs and crates, "crates" = notarised crates only), whether it uses what you own first (bags and
-    -- bank; the guild bank only with repGuild, as its items are shared) and the tab's sort
+    -- bank; the guild bank only with repGuild, as its items are shared), what an owned item costs the plan
+    -- ("ah" = what it would net on the AH or from a vendor, "free" = nothing) and the tab's sort
     repGoal = 0,
     repSources = "all",
     repOwned = true,
     repGuild = false,
+    repOwnValue = "ah",
     repSort = "rper",
     repSortDesc = false,
     -- Sniper: a deal must keep a ticked craft at this share of its g/h (AH sales: the g/h after a 10% price drop)

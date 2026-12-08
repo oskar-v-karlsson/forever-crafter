@@ -4456,6 +4456,89 @@ def check_rep_owned():
            f"bag stock + AH: {[(b.id, b.n, b.src) for b in plan.shopping.values()]}")
 
 
+REP_AH = [(W_FROST, 1, 1000), (6050, 1, 5000), (W_INVIS, 1, 1000), (3823, 1, 20000), (C_INGOTS, 1, 300),
+          (2840, 20, 600), (C_ORE, 1, 200), (2770, 20, 400), (C_EMPTY, 1, 100)]
+
+
+def check_rep_owned_value():
+    """Owned value: in AH price mode (the default) an owned item costs the plan what it would net if sold, so an
+    owned crate worth more on the AH than a cheaper crate path is kept and listed under Sell instead, a cheap one is
+    used; Spend counts cash only. Unsellable (BoP) sealed crates and receipts are worth 0, so they are still used.
+    Free mode uses everything first, as before."""
+    def world(ingots_price=300):
+        lua, ns, stub = rep_world(goal=50)
+        ns.settings.repSources = "crates"
+        ah = [x for x in REP_AH if x[0] != C_INGOTS] + [(C_INGOTS, 1, ingots_price)]
+        ah += [(C_ORE, 1, 200), (C_ORE, 1, 200), (2770, 20, 400), (2770, 20, 400)]
+        set_auctions(lua, stub, ah)
+        scan(lua, stub)
+        return lua, ns, stub
+
+    def shop(plan):
+        return sorted((b.id, b.n, b.src, b.cost) for b in plan.shopping.values())
+
+    # High resale: the identified ingot crate nets ~4.7k on the AH; the plan fills ore crates (120c/favor) instead.
+    lua, ns, stub = world(ingots_price=5000)
+    R, s = ns.Reputation, ns.settings
+    expect(s.repOwnValue == "ah" and R.OwnValueMode(), "Owned value defaults to AH price")
+    _, base, _ = R.Run()
+    stub.bags[C_INGOTS] = 1
+    _, plan, _ = R.Run()
+    sell = {x.id: x for x in plan.sell.values()}
+    net = ns.Pricing.SellValue(C_INGOTS).ah
+    expect(not list(plan.owned.values()) and plan.cash == base.cash and shop(plan) == shop(base),
+           f"a crate worth more sold is not used: owned {[o.id for o in plan.owned.values()]}")
+    expect(C_INGOTS in sell and sell[C_INGOTS].n == 1 and sell[C_INGOTS].net == net
+           and "cheaper crate" in sell[C_INGOTS].why, f"Sell instead lists it: {[(x.id, x.n) for x in sell.values()]}")
+    text = R.DetailText(None, plan, R.Standing())
+    expect("Sell instead" in text and "on the AH (after cut and deposit)" in text, f"Sell instead text: {text}")
+    key_ah, sig_ah = R.PlanKey(), R.SniperSig(plan)
+    # Free: used first, no sell hints, no owned worth.
+    slash(lua, "rep")
+    frame = lua.globals().ForeverCrafterFrame
+    btn = frame.repValue
+    expect(btn.IsShown(btn) and btn.GetText(btn) == "Value: AH price", f"value button {btn.GetText(btn)!r}")
+    frame.repSniper.Click(frame.repSniper)
+    btn.Click(btn)
+    expect(s.repOwnValue == "free" and btn.GetText(btn) == "Value: free", "the button switches to Free")
+    expect(R.SniperOutdated() and R.PlanKey() != key_ah, "switching Owned value outdates the Sniper row")
+    _, free, _ = R.Run()
+    expect(R.SniperSig(free) != sig_ah and "ownfree" in R.SniperSig(free), "Free is in the Sniper signature")
+    owned = {o.id: o for o in free.owned.values()}
+    expect(C_INGOTS in owned and free.ownValue == 0 and not list(free.sell.values()) and free.cash < base.cash
+           and "Sell instead" not in R.DetailText(None, free, R.Standing()),
+           f"Free mode uses the crate first: {list(owned)} cash {free.cash}")
+
+    # Low resale: nets less than buying the same crate, so it is used; cash = what you pay, worth shown apart.
+    lua, ns, stub = world()
+    R = ns.Reputation
+    stub.bags[C_INGOTS] = 1
+    _, plan, _ = R.Run()
+    owned = {o.id: o for o in plan.owned.values()}
+    worth = ns.Pricing.SellValue(C_INGOTS).unit
+    expect(C_INGOTS in owned and owned[C_INGOTS].value == worth and plan.ownValue == worth
+           and not list(plan.sell.values()), f"a cheap crate is used: {list(owned)} {plan.ownValue}")
+    expect(plan.cash == sum(b.cost for b in plan.shopping.values()), f"cash excludes owned items: {plan.cash}")
+    text = R.DetailText(None, plan, R.Standing())
+    expect("Cash " in text and "uses owned items worth" in text and "(worth " in text, f"cash vs worth: {text}")
+    s2 = ns.settings
+    s2.repOwnValue = "free"
+    _, free, _ = R.Run()
+    expect(shop(free) == shop(plan) and free.cash == plan.cash and "Spend " in R.DetailText(None, free, R.Standing()),
+           "with a cheap crate Free and AH price buy the same")
+    s2.repOwnValue = "ah"
+
+    # BoP sealed crate or receipt: worth 0, used first like before.
+    for item in (S_INGOTS, RECEIPT):
+        for other in (S_INGOTS, RECEIPT, C_INGOTS, C_EMPTY):
+            stub.bags[other] = 0
+        stub.bags[item] = 1
+        _, plan, _ = R.Run()
+        ids = {o.id for o in plan.owned.values()}
+        expect(item in ids and plan.ownValue == 0 and not list(plan.sell.values()),
+               f"an unsellable {item} is still used: {ids}")
+    expect(not list(ns.errors.values()), f"errors in the owned value checks: {list(ns.errors.values())[:3]}")
+
 def check_limited_vendor():
     """A merchant with limited stock (numAvailable >= 0) supplies at most what was seen, with no restock: the rest
     comes from the AH or the option is unavailable. A save from before the stock was recorded counts as 0."""
@@ -4883,6 +4966,7 @@ def main():
         check_limited_vendor()
         check_rep_crates_only()
         check_rep_owned()
+        check_rep_owned_value()
         summary += rep_summary()
         summary += farm_summary()
         summary += level_summary()
