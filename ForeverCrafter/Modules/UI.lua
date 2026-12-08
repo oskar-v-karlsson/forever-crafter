@@ -1791,6 +1791,22 @@ local function build()
     end
   end)
   hint(frame.repGoal, { "Rep goal", "Reputation points today's plan works toward. Blank = up to the next standing." })
+  frame.repSniper = button(frame, 120, "Send to Sniper", function()
+    ns.Print(ns.Reputation.SniperMessage(ns.Reputation.SendToSniper(UI.repPlan)))
+    UI.Refresh()
+  end)
+  hint(frame.repSniper, function()
+    local R = ns.Reputation
+    local ah, vendor, cost = R.SniperLists(UI.repPlan)
+    local lines = { "Send to Sniper", string.format("Put today's plan's AH items (%d, %s) in the Sniper tab as one row, "
+      .. "each up to the highest price step the plan was priced at. Vendor items (%d) are not sniped.", #ah,
+      Util.Money(cost), #vendor) }
+    if R.InSniper() then
+      table.insert(lines, R.SniperOutdated() and "The row is outdated (a new snapshot or goal): click to replace it."
+        or "Click again to take it out.")
+    end
+    return lines
+  end)
 
   -- Shelves tab.
   local sh = {}
@@ -1989,9 +2005,9 @@ local function build()
 
   -- Every row-2 control, for Refresh to hide the ones of the other tabs.
   frame.header = { frame.prof, frame.mode, frame.known, frame.learn, wi.cap, wi.overrides, wi.conf, wi.max,
-    frame.filters, sn.floor, sn.start, sn.buy, sn.clear, sn.forget, sn.wheel, frame.repGoal, sh.max, sh.min, sh.gear,
-    sh.realms, fm.start, fm.pause, fm.view, fm.guide, frame.fmRate, lv.prof, lv.from, lv.to, lv.recalc, lv.settings,
-    lv.sniper }
+    frame.filters, sn.floor, sn.start, sn.buy, sn.clear, sn.forget, sn.wheel, frame.repGoal, frame.repSniper, sh.max,
+    sh.min, sh.gear, sh.realms, fm.start, fm.pause, fm.view, fm.guide, frame.fmRate, lv.prof, lv.from, lv.to, lv.recalc,
+    lv.settings, lv.sniper }
 
   frame.status = text(frame, "small", 0.8, 0.8, 0.8)
   frame.status:SetPoint("TOPLEFT", 14, -66)
@@ -2163,7 +2179,7 @@ local function headerRow()
   local wi, sn, sh, fm, lv = frame.wi, frame.sn, frame.sh, frame.fm, frame.lv
   if tab == "level" then return { lv.prof, lv.from, lv.to, lv.recalc, lv.settings, lv.sniper } end
   if tab == "snipe" then return { sn.floor, sn.start, sn.buy, sn.clear, sn.forget, sn.wheel } end
-  if tab == "rep" then return { frame.repGoal } end
+  if tab == "rep" then return { frame.repGoal, frame.repSniper } end
   if tab == "cd" then return {} end
   if tab == "shelves" then return { sh.max, sh.min, sh.gear, sh.realms } end
   if tab == "farm" then
@@ -2235,6 +2251,12 @@ function UI.Refresh()
     for _, e in ipairs({ frame.lv.from, frame.lv.to, frame.lvPop.wo, frame.lvPop.minSold, frame.lvPop.minRate }) do
       if not e:HasFocus() then e:GetScript("OnShow")(e) end
     end
+  end
+  if repMode() then
+    local R = ns.Reputation
+    frame.repSniper:SetText(not R.InSniper() and "Send to Sniper" or R.SniperOutdated() and "Sniper: update"
+      or "Sniper: remove")
+    frame.repSniper:SetEnabled(R.CanSnipe(UI.repPlan))
   end
   frame.sh.gear:SetChecked(ns.settings.shelfGear)
   local guide = farmMode() and ns.Farm.GuideView()

@@ -4102,6 +4102,98 @@ def rep_options(ns, standing=True):
     return {o.key: o for o in opts.values()}, plan, st
 
 
+def check_rep_sniper():
+    """Reputation tab: Send to Sniper puts today's plan's AH items in one Sniper row ("rep"), keeps vendor items out,
+    toggles off, is replaced when outdated, lives beside a Level row, and old saved Level rows still load."""
+    lua, ns, stub = rep_world()
+    R, S = ns.Reputation, ns.Sniper
+    ns.db.vendorSeen[2770] = ltable(lua, {"unit": 5})  # Copper Ore from a merchant: cheaper than the AH's 20
+    slash(lua, "rep")
+    frame = lua.globals().ForeverCrafterFrame
+    UI, btn = ns.UI, frame.repSniper
+    plan = UI.repPlan
+    shop = list(plan.shopping.values())
+    ah = {b.id: b for b in shop if b.src == "ah"}
+    vendor = {b.id: b for b in shop if b.src == "vendor"}
+    expect(ah and 2770 in vendor, f"rep plan sources {[(b.id, b.src) for b in shop]}")
+    expect(btn.IsShown(btn) and btn.IsEnabled(btn) and btn.GetText(btn) == "Send to Sniper", "rep Send to Sniper button")
+    expect(lua.eval("function(row, b) for _, c in ipairs(row) do if c == b then return true end end end")(UI.HeaderRow(), btn), "the button is on the rep header row")
+    rows = [f for f in stub.frames.values() if f.result is not None and f.__shown]
+    rows[0].Click(rows[0])
+    expect(f"Send to Sniper adds the {len(ah)} AH items" in frame.detail.__text, "Today's plan hint")
+    btn.Click(btn)
+    row = ns.char.snipe.rows["rep"]
+    ok = row and set(row.reagents.keys()) == set(ah) and all(
+        row.reagents[i].qty == b.n and row.reagents[i].max == b.top for i, b in ah.items())
+    expect(ok and row.name.startswith("Rep plan: Durotar Supply and Logistics +") and row.plan == "rep",
+           "rep Sniper row holds the AH lines (qty, max = top step)")
+    expect(row and 2770 not in row.reagents and any(v.id == 2770 for v in row.vendor.values()),
+           "vendor items stay out of the Sniper and are listed")
+    expect(R.InSniper() and btn.GetText(btn) == "Sniper: remove", "button toggles to Sniper: remove")
+    expect("In the Sniper tab" in R.DetailText(None, plan, R.Standing()), "plan says it is in the Sniper")
+    # A Level row beside it: both listed, keys of mixed types sort.
+    S.SetLevel(TAILORING, "Level: Tailoring", ltable(lua, {1: ltable(lua, {"id": 2589, "qty": 10, "cost": 100,
+                                                                              "top": 12})}))
+    keys = [c.spell for c in S.Crafts().values()]
+    expect(-TAILORING in keys and "rep" in keys and ns.char.snipe.rows["rep"] is not None, f"rep + level rows {keys}")
+    for w in S.Watch().values():
+        S.DetailText(w)
+    for c in S.Crafts().values():
+        for k in ("craft", "sale", "batch", "target", "time", "profit", "floorgh"):
+            S.CraftCellText(c, k)
+    rep_line = S.CraftCellText(ns.char.snipe.rows["rep"], "sale")
+    expect(rep_line == "Rep", f"rep row sale column {rep_line!r}")
+    btn.Click(btn)
+    expect(not R.InSniper() and ns.char.snipe.rows["rep"] is None and ns.char.snipe.rows[-TAILORING] is not None,
+           "Send to Sniper again removes only the rep row")
+    # Re-send replaces; a new goal makes it outdated.
+    btn.Click(btn)
+    sig = ns.char.snipe.rows["rep"].sig
+    frame.repGoal.SetText(frame.repGoal, "125")
+    frame.repGoal.__scripts.OnEnterPressed(frame.repGoal)
+    expect(R.SniperOutdated() and btn.GetText(btn) == "Sniper: update"
+           and S.PlanOutdated(ns.char.snipe.rows["rep"]), "a new goal makes the rep row outdated")
+    btn.Click(btn)
+    expect(R.InSniper() and not R.SniperOutdated() and ns.char.snipe.rows["rep"].sig != sig,
+           "Sniper: update replaces the row with the current plan")
+    # Slash toggle, SavedVariables round-trip.
+    slash(lua, "rep snipe")
+    expect(not R.InSniper(), "/crafter rep snipe takes it out")
+    slash(lua, "rep snipe")
+    expect(R.InSniper(), "/crafter rep snipe puts it back")
+    lua2, ns2, stub2 = new_runtime(saved=stub.savedVariables("ForeverCrafterDB"))
+    login(lua2, stub2)
+    r2 = ns2.char.snipe.rows
+    expect(r2["rep"] is not None and r2["rep"].plan == "rep" and r2[-TAILORING].plan == "level",
+           "rep and level rows survive a reload")
+    expect(not list(ns.errors.values()), f"errors in the rep Sniper checks: {list(ns.errors.values())[:3]}")
+
+    # No AH items: disabled. No plan: disabled.
+    ns.char.snipe.rows["rep"] = None
+    expect(not R.CanSnipe(None), "no plan: cannot snipe")
+    only_vendor = ltable(lua, {"goal": 1, "shopping": ltable(lua, {1: ltable(lua, {"id": 2770, "n": 3, "cost": 15,
+                                                                                    "src": "vendor"})})})
+    expect(not R.CanSnipe(only_vendor) and R.SendToSniper(only_vendor) is None, "vendor-only plan: cannot snipe")
+
+    # A Level row saved by an older version (no plan field) still loads and lists.
+    lua3, ns3, stub3 = new_runtime()
+    login(lua3, stub3, skills={TAILORING: 100})
+    old = ns3.char.snipe
+    old.rows[-TAILORING] = ltable(lua3, {"spell": -TAILORING, "name": "Level: Tailoring", "kind": "level",
+                                         "mode": "level", "level": True,
+                                         "reagents": ltable(lua3, {2589: ltable(lua3, {"qty": 4, "unit": 10,
+                                                                                       "max": 12})})})
+    old.planRows = None
+    lua4, ns4, stub4 = new_runtime(saved=stub3.savedVariables("ForeverCrafterDB"))
+    login(lua4, stub4, skills={TAILORING: 100})
+    crafts = ns4.Sniper.Crafts()
+    lv = ns4.char.snipe.rows[-TAILORING]
+    expect(lv is not None and lv.plan == "level" and any(c.spell == -TAILORING for c in crafts.values())
+           and ns4.Level.InSniper() is not None, "an old saved Level row migrates and lists")
+    ns4.Sniper.Watch()
+    expect(not list(ns4.errors.values()), f"errors loading an old Level row: {list(ns4.errors.values())[:3]}")
+
+
 def plan_steps(plan):
     return [(s.kind, s.writ or s.n, s.cost, s.rep) for s in plan.steps.values()]
 
@@ -4457,6 +4549,7 @@ def main():
         summary += check_batch_depth()
         check_sales()
         check_reputation()
+        check_rep_sniper()
         summary += rep_summary()
         summary += farm_summary()
         summary += level_summary()
