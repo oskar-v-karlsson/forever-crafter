@@ -34,7 +34,20 @@ local function store()
   st.targets = st.targets or {}
   st.done = st.done or {}
   st.spent = st.spent or {}
+  if not st.planRows then
+    -- Saved before plan rows: a levelling route's row had only level = true.
+    for _, lim in pairs(st.rows) do
+      if lim.level and not lim.plan then lim.plan = "level" end
+    end
+    st.planRows = true
+  end
   return st
+end
+
+-- Row keys: crafts by spell ID (> 0), levelling routes by -skill line, plans by a string (e.g. "rep").
+local function keyLess(a, b)
+  if type(a) == type(b) then return a < b end
+  return type(a) == "number"
 end
 
 function S.Floor()
@@ -223,12 +236,17 @@ function S.Toggle(r)
   ns.Fire("SNIPE_CHANGED")
 end
 
--- Levelling routes (Modules/Level.lua): one row per profession, keyed -skill line (crafts have positive spell IDs).
--- list = the route's AH reagents { { id, qty, cost, top }, ... }: each is bought up to the highest price step the
--- route was priced at (top), so the route costs no more than planned. No sale, batch or g/h.
-function S.SetLevel(line, name, list)
-  local lim = { spell = -line, name = name, kind = "level", mode = "level", level = true, floor = S.Floor(),
-    reagents = {}, ahCost = 0 }
+-- Plans: one row each, keyed by `key` (a levelling route: -skill line, as crafts have positive spell IDs; the
+-- Reputation tab's today plan: "rep"). kind = "level" | "rep".
+-- list = the plan's AH items { { id, qty, cost, top }, ... }: each is bought up to the highest price step the plan
+-- was priced at (top), so it costs no more than planned. No sale, batch or g/h.
+-- extra (optional): vendor = { { id, qty, cost }, ... } (shown as "buy from vendor"; never sniped), sig = the plan's
+-- signature when sent (see S.PlanOutdated).
+-- Sending again replaces the row (what was met for it is taken off first, as when it is unticked).
+function S.SetPlanRow(key, name, kind, list, extra)
+  extra = extra or {}
+  local lim = { spell = key, name = name, kind = kind, mode = kind, plan = kind, level = kind == "level" or nil,
+    floor = S.Floor(), reagents = {}, ahCost = 0, vendor = extra.vendor, sig = extra.sig }
   for _, e in ipairs(list) do
     if e.qty > 0 then
       local unit = e.cost / e.qty
@@ -237,17 +255,43 @@ function S.SetLevel(line, name, list)
     end
   end
   lim.noAH = lim.ahCost <= 0 or nil
-  if store().rows[-line] then remove(-line) end
-  store().rows[-line] = lim
+  if store().rows[key] then remove(key) end
+  store().rows[key] = lim
   ns.Fire("SNIPE_CHANGED")
   return lim
 end
 
-function S.ClearLevel(line)
-  if not store().rows[-line] then return false end
-  remove(-line)
+function S.ClearPlanRow(key)
+  if not store().rows[key] then return false end
+  remove(key)
   ns.Fire("SNIPE_CHANGED")
   return true
+end
+
+function S.PlanRow(key)
+  return ns.char and store().rows[key] or nil
+end
+
+-- kind → function(lim) → true when the plan has changed since it was sent (a new snapshot or goal). Set by the
+-- module that owns the plan; the row is never changed by it.
+S.planCheck = {
+  rep = function(lim) return ns.Reputation.SniperRowOutdated(lim) end,
+}
+
+function S.PlanOutdated(lim)
+  local f = lim and lim.plan and S.planCheck[lim.plan]
+  if not f then return false end
+  local ok, v = pcall(f, lim)
+  return ok and v == true
+end
+
+-- Levelling routes (Modules/Level.lua).
+function S.SetLevel(line, name, list)
+  return S.SetPlanRow(-line, name, "level", list)
+end
+
+function S.ClearLevel(line)
+  return S.ClearPlanRow(-line)
 end
 
 function S.Clear()
@@ -332,7 +376,7 @@ function S.Watch()
   if not ns.char then return list end
   for spell, lim in pairs(store().rows) do
     -- A ticked craft you then ignored is not sniped for (it is again if you unignore it).
-    if not lim.noRoom and not lim.noAH and not (spell > 0 and ns.Ignore.Is(spell)) then
+    if not lim.noRoom and not lim.noAH and not (type(spell) == "number" and spell > 0 and ns.Ignore.Is(spell)) then
       for id, g in pairs(lim.reagents) do
         local w = byID[id]
         if not w then
@@ -348,7 +392,7 @@ function S.Watch()
   for _, w in ipairs(list) do
     table.sort(w.rows, function(a, b)
       if a.max ~= b.max then return a.max > b.max end
-      return a.spell < b.spell
+      return keyLess(a.spell, b.spell)
     end)
     w.max = w.rows[1].max
     w.owned, w.bags, w.mail = S.Owned(w.id)
@@ -989,6 +1033,9 @@ S.CRAFT_COLUMNS = {
     .. "bought at its max price (AH sales: after a 10% price drop)." },
 }
 
+local PLAN_LABEL = { level = "Level", rep = "Rep" }
+local PLAN_TEXT = { level = "levelling route (Level tab)", rep = "reputation plan (Reputation tab, Today's plan)" }
+
 -- How many crafts a ticked craft is sniped for: its Target, else its batch.
 function S.TargetCount(lim)
   return S.Target(lim.spell) or lim.batch
@@ -1042,7 +1089,7 @@ function S.Crafts()
   for _, lim in pairs(store().rows) do table.insert(list, lim) end
   table.sort(list, function(a, b)
     if (a.name or "") ~= (b.name or "") then return (a.name or "") < (b.name or "") end
-    return a.spell < b.spell
+    return keyLess(a.spell, b.spell)
   end)
   return list
 end
@@ -1051,9 +1098,13 @@ function S.CraftCellText(lim, key)
   if key == "craft" then
     local mark = ""
     if lim.noRoom then mark = " |cffff8040no room|r" elseif lim.noAH then mark = " |cff808080no AH reagents|r" end
+    if S.PlanOutdated(lim) then mark = mark .. " |cffff8040outdated|r" end
     return (lim.cd and "|cffffd100[cd]|r " or "") .. (lim.name or "?") .. mark
   end
-  if key == "sale" then return lim.level and "Level" or lim.kind == "vendor" and "Vendor" or "AH" end
+  if key == "sale" then
+    if lim.plan then return PLAN_LABEL[lim.plan] or lim.plan end
+    return lim.kind == "vendor" and "Vendor" or "AH"
+  end
   if key == "batch" then return lim.batch and tostring(lim.batch) or "—" end
   if key == "target" then
     local t = S.Target(lim.spell)
@@ -1148,9 +1199,9 @@ end
 -- The math of a ticked row, as detail lines.
 function S.LimitLines(lim, out)
   local f = math.floor(lim.floor * 100 + 0.5)
-  if lim.level then
-    table.insert(out, "  levelling route (Level tab): its AH reagents, each up to the highest price step the route "
-      .. "was priced at")
+  if lim.plan then
+    table.insert(out, string.format("  %s: its AH %s, each up to the highest price step it was priced at",
+      PLAN_TEXT[lim.plan] or lim.plan, lim.plan == "level" and "reagents" or "items"))
     local ids = {}
     for id in pairs(lim.reagents) do table.insert(ids, id) end
     table.sort(ids)
@@ -1158,6 +1209,13 @@ function S.LimitLines(lim, out)
       local g = lim.reagents[id]
       table.insert(out, string.format("    %s x%d: avg %s -> max %s", Util.ItemText(id), g.qty,
         Util.Money(math.floor(g.unit + 0.5)), Util.Money(g.max)))
+    end
+    for _, v in ipairs(lim.vendor or {}) do
+      table.insert(out, string.format("    %s x%d: buy from vendor (%s; not sniped)", Util.ItemText(v.id), v.qty,
+        Util.Money(v.cost)))
+    end
+    if S.PlanOutdated(lim) then
+      table.insert(out, "  |cffff8040outdated|r: the plan has changed since it was sent; send it again to update")
     end
     return out
   end
@@ -1243,8 +1301,9 @@ function S.DetailText(w)
   for _, row in ipairs(w.rows) do
     local lim = store().rows[row.spell]
     table.insert(out, string.format("%s (%s, %s): %d, max %s", row.name or "?",
-      row.kind == "level" and "levelling" or row.kind == "vendor" and "vendor sale" or "AH sale",
-      lim and (lim.level and "route" or S.TargetText(lim)) or "?", row.qty, Util.Money(row.max)))
+      row.kind == "level" and "levelling" or row.kind == "rep" and "reputation" or row.kind == "vendor"
+        and "vendor sale" or "AH sale",
+      lim and (lim.plan and "plan" or S.TargetText(lim)) or "?", row.qty, Util.Money(row.max)))
     if lim then S.LimitLines(lim, out) end
   end
   local s = S.seen[w.id]

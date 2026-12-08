@@ -417,6 +417,14 @@ function R.Plan(standing)
     end
     s.n, s.cost, s.est = s.n + b.n, s.cost + b.cost, s.est or b.est
   end
+  -- An item's AH buys were priced one after another from the cheapest listing, so together they reach the price
+  -- step of its whole quantity: that step is the most the plan pays for one (the Sniper's max).
+  for _, s in ipairs(order) do
+    if s.src == "ah" then
+      local _, _, top = P.AHBuy(s.id, s.n)
+      s.top = top and math.ceil(top) or math.ceil(s.cost / s.n)
+    end
+  end
   table.sort(order, function(a, b) return a.cost > b.cost end)
   plan.shopping = order
   return plan
@@ -427,7 +435,98 @@ function R.Run()
   local standing = R.Standing()
   local options, plan = R.Options(standing), R.Plan(standing)
   R.lastPlan, R.lastOptions, R.lastStanding = plan, options, standing
+  R.lastKey = R.PlanKey()
   return options, plan, standing
+end
+
+-- What the today plan depends on besides the game state: the snapshot and the Rep goal.
+function R.PlanKey()
+  local _, t = ns.Scanner.Prices()
+  return tostring(t) .. ":" .. tostring(ns.settings.repGoal or 0)
+end
+
+-- The today plan for the current snapshot and Rep goal (worked out again when either changed). → plan or nil
+function R.CurrentPlan()
+  if R.lastPlan and R.lastKey == R.PlanKey() then return R.lastPlan end
+  local ok = pcall(R.Run)
+  return ok and R.lastPlan or nil
+end
+
+-- Send to Sniper ---------------------------------------------------------------------------------------------------
+
+R.SNIPER_KEY = "rep"
+
+-- The plan's shopping list split for the Sniper. → ah = { { id, qty, cost, top } }, vendor = { { id, qty, cost } },
+-- ahCost
+function R.SniperLists(plan)
+  local ah, vendor, cost = {}, {}, 0
+  for _, b in ipairs(plan and plan.shopping or {}) do
+    if b.src == "ah" then
+      table.insert(ah, { id = b.id, qty = b.n, cost = b.cost, top = b.top })
+      cost = cost + b.cost
+    else
+      table.insert(vendor, { id = b.id, qty = b.n, cost = b.cost })
+    end
+  end
+  return ah, vendor, cost
+end
+
+-- What the Sniper row was made from: the goal and the AH lines. A row whose plan now differs is "outdated".
+function R.SniperSig(plan)
+  local ah = R.SniperLists(plan)
+  local parts = { tostring(plan and plan.goal) }
+  for _, e in ipairs(ah) do table.insert(parts, e.id .. "x" .. e.qty .. "=" .. e.cost) end
+  table.sort(parts)
+  return table.concat(parts, ";")
+end
+
+function R.InSniper()
+  return ns.Sniper.PlanRow(R.SNIPER_KEY) ~= nil
+end
+
+function R.SniperOutdated()
+  return ns.Sniper.PlanOutdated(ns.Sniper.PlanRow(R.SNIPER_KEY))
+end
+
+-- Can the Send to Sniper button do anything: the plan has AH items, or the row is there to take out.
+function R.CanSnipe(plan)
+  local ah = R.SniperLists(plan)
+  return #ah > 0 or R.InSniper()
+end
+
+-- Send to Sniper: the plan's AH items as one Sniper row; when it is there and current, take it out; when it is
+-- outdated, replace it with the current plan. → true (sent), false (taken out), nil (no AH items to send)
+function R.SendToSniper(plan)
+  plan = plan or R.CurrentPlan()
+  local row = ns.Sniper.PlanRow(R.SNIPER_KEY)
+  if row and not ns.Sniper.PlanOutdated(row) then
+    ns.Sniper.ClearPlanRow(R.SNIPER_KEY)
+    return false
+  end
+  local ah, vendor = R.SniperLists(plan)
+  if #ah == 0 then
+    if row then
+      ns.Sniper.ClearPlanRow(R.SNIPER_KEY)
+      return false
+    end
+    return nil
+  end
+  local _, name = R.Faction()
+  ns.Sniper.SetPlanRow(R.SNIPER_KEY, string.format("Rep plan: %s +%d rep", name, plan.gained), "rep", ah,
+    { vendor = vendor, sig = R.SniperSig(plan) })
+  return true
+end
+
+function R.SniperMessage(r)
+  if r == nil then return "today's plan has no AH items to snipe" end
+  if r then return "today's plan's AH items are in the Sniper tab" end
+  return "today's plan is no longer in the Sniper tab"
+end
+
+-- The Sniper's outdated check for the row (S.planCheck.rep).
+function R.SniperRowOutdated(lim)
+  local plan = R.CurrentPlan()
+  return plan ~= nil and R.SniperSig(plan) ~= lim.sig
 end
 
 -- Display ----------------------------------------------------------------------------------------------------------
@@ -592,6 +691,15 @@ function R.PlanLines(plan, standing, out)
     table.insert(out, "|cffffd100Shopping list|r")
     for _, b in ipairs(plan.shopping) do table.insert(out, "  " .. buyLine(b)) end
   end
+  local ah, _, ahCost = R.SniperLists(plan)
+  if R.InSniper() then
+    table.insert(out, R.SniperOutdated()
+      and (ORANGE .. "In the Sniper tab, but outdated: Sniper: update sends this plan instead.|r")
+      or (GREEN .. "In the Sniper tab|r (Sniper: remove takes it out)."))
+  elseif #ah > 0 then
+    table.insert(out, string.format("Send to Sniper adds the %d AH item%s (%s); vendor items stay on this list.", #ah,
+      #ah == 1 and "" or "s", Util.Money(ahCost)))
+  end
 end
 
 function R.DetailText(o, plan, standing)
@@ -754,6 +862,12 @@ ns.Command("rep", function(arg)
     R.ResetLearning()
     ns.Print("learned reputation and favor amounts cleared")
     ns.Fire("DATA_CHANGED")
+    return
+  end
+  if arg == "snipe" then
+    local plan = R.CurrentPlan()
+    ns.Print(R.SniperMessage(R.SendToSniper(plan)))
+    if ns.UI.Refresh then ns.UI.Refresh() end
     return
   end
   ns.UI.Show()
