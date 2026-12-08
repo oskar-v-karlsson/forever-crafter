@@ -2274,6 +2274,106 @@ def check_header_tab_template():
     expect(frame.selectedTab == 1, "Crafts selected again")
 
 
+def check_sniper_suffix():
+    """Random-suffix greens: browse by name, search each suffix key, buy the cheapest across keys."""
+    lua, ns, stub = new_runtime()
+    login(lua, stub, skills={TAILORING: 300})
+    G, P, Q = 990701, 990702, 990703      # G a writ green (suffixes), P a stackable reagent, Q a white non-stackable
+    for i, name, q, stack in ((G, "Writ Green", 2, 1), (P, "Test Thread", 1, 20), (Q, "Test Plain", 1, 1)):
+        ns.Items[i] = ltable(lua, {"name": name, "q": q, "stack": stack, "sell": 0, "buy": 0, "bop": False,
+                                   "src": "db2", "verified": "2026-12-08"})
+        stub["items"][i] = lua.table_from({"name": name, "sell": 0})
+    set_auctions(lua, stub, [(G, 1, 5000), (G, 1, 6000), (P, 20, 2000), (Q, 1, 900)])
+    scan(lua, stub)
+    S = ns.Sniper
+    S.SetPlanRow("t", "Writ plan", "rep", ltable(lua, [{"id": G, "qty": 2, "cost": 10000, "top": 6000},
+                                                       {"id": P, "qty": 5, "cost": 500, "top": 100},
+                                                       {"id": Q, "qty": 1, "cost": 900, "top": 1000}]))
+    expect(S.MultiKey(G) and not S.MultiKey(P) and not S.MultiKey(Q), "suffix detection from the data")
+    n0 = len(stub.searches)
+    S.Start()
+    stub.runTimers(1)
+    if not expect(len(stub.browses) == 1 and len(stub.searches) == n0, "a suffix item must be browsed first"):
+        return
+    expect(stub.browses[1].searchString == "Writ Green", f"browse by name: {stub.browses[1].searchString}")
+
+    def key(item, suffix, lvl=0):
+        return ltable(lua, {"itemID": item, "itemLevel": lvl, "itemSuffix": suffix, "battlePetSpeciesID": 0})
+    # Three suffix keys (no plain listing), one other item's key and a repeat.
+    stub.browse = ltable(lua, [{"itemKey": key(G, 11)}, {"itemKey": key(990799, 0)}, {"itemKey": key(G, 12)},
+                               {"itemKey": key(G, 11)}, {"itemKey": key(G, 13)}])
+    stub.fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+    r = S.round
+    expect(r and r.id == G and len(r["keys"]) == 3 and S.multi[G], "the browse's keys of the item")
+    stub.itemResults[f"{G}:11"] = ltable(lua, [[711, 6500, 1, False, "Writ Green of the Bear"]])
+    stub.itemResults[f"{G}:12"] = ltable(lua, [[721, 3000, 1, False, "Writ Green of the Eagle"],
+                                               [722, 4000, 1, False, "Writ Green of the Eagle"]])
+    sent = []
+    for _ in range(2):
+        stub.runTimers(S.GAP + 0.1)
+        k = stub.searches[len(stub.searches)].key
+        sent.append(k.itemSuffix)
+        stub.fire("ITEM_SEARCH_RESULTS_UPDATED", k)
+    expect(sent == [11, 12] and S.seen[G].partial, f"searched keys {sent}")
+    w = {e.id: e for e in S.Watch().values()}[G]
+    expect(w.deal and (w.deal.auctionID, w.deal.total) == (721, 3000), "a deal while the round is still reading")
+    # The third key never answers: the others still count.
+    stub.runTimers(S.GAP + 0.1)
+    expect(stub.searches[len(stub.searches)].key.itemSuffix == 13, "third key not searched")
+    stub.runTimers(S.TIMEOUT + 0.1)
+    seen = S.seen[G]
+    expect(S.round is None and not seen.partial and not seen.timedOut
+           and [l.auctionID for l in seen.listings.values()] == [721, 722, 711],
+           "merged listings across keys, cheapest first")
+    # P (no suffix) is searched with its plain key, no browse.
+    last = stub.searches[len(stub.searches)].key
+    expect(len(stub.browses) == 1 and any(stub.searches[i].key.itemID == P and stub.searches[i].key.itemSuffix == 0
+                                          for i in range(n0 + 1, len(stub.searches) + 1)),
+           f"a plain item must use the plain search (last {last.itemID})")
+    w = {e.id: e for e in S.Watch().values()}[G]
+    expect(w.deal and w.deal.name == "Writ Green of the Eagle" and "of the Eagle" in S.DetailText(w),
+           "suffix name in the deal")
+    S.Buy(w)
+    pr = stub.purchases[len(stub.purchases)]
+    expect(pr[1] == "PlaceBid" and pr[2] == 721 and pr[3] == 3000, "PlaceBid with the cheapest key's auction")
+    stub.fire("AUCTION_HOUSE_PURCHASE_COMPLETED", 721)
+    w = {e.id: e for e in S.Watch().values()}[G]
+    expect(w.need == 1 and w.deal and w.deal.auctionID == 722, f"need after buying: {w.need}")
+    # Q: a plain search finds none though the scan listed it → browse next; one plain key → plain from then on.
+    S.Stop()
+    S.seen[P] = lua.table_from({"time": 1e18, "commodity": True, "listings": lua.table()})
+    S.seen[G] = lua.table_from({"time": 1e18, "commodity": False, "listings": lua.table()})
+    S.Start()
+    stub.runTimers(S.GAP + 0.1)
+    k = stub.searches[len(stub.searches)].key
+    expect(k.itemID == Q and k.itemSuffix == 0, "Q plain search")
+    stub.fire("ITEM_SEARCH_RESULTS_UPDATED", k)
+    expect(S.probe[Q] and S.MultiKey(Q), "no listings though the scan listed it: probe with a browse")
+    S.seen[Q].time = -1e18
+    nb = len(stub.browses)
+    stub.runTimers(S.GAP + 0.1)
+    expect(len(stub.browses) == nb + 1, "Q not browsed")
+    stub.browse = ltable(lua, [{"itemKey": key(Q, 0)}])
+    stub.fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+    expect(S.single[Q] and not S.MultiKey(Q) and S.round and len(S.round["keys"]) == 1, "one plain key: plain search")
+    S.Stop()
+    expect(not ns.errors or len(ns.errors) == 0, f"errors: {ns.errors and list(ns.errors.values())}")
+
+    # A client without SendBrowseQuery: the plain search as before.
+    lua, ns, stub = new_runtime(remove=["C_AuctionHouse.SendBrowseQuery"])
+    login(lua, stub, skills={TAILORING: 300})
+    ns.Items[G] = ltable(lua, {"name": "Writ Green", "q": 2, "stack": 1, "sell": 0, "buy": 0, "bop": False,
+                               "src": "db2", "verified": "2026-12-08"})
+    set_auctions(lua, stub, [(G, 1, 5000)])
+    scan(lua, stub)
+    S = ns.Sniper
+    S.SetPlanRow("t", "Writ plan", "rep", ltable(lua, [{"id": G, "qty": 1, "cost": 5000, "top": 6000}]))
+    S.Start()
+    stub.runTimers(1)
+    expect(not S.MultiKey(G) and len(stub.searches) == 1 and stub.searches[1].key.itemID == G,
+           "no browse API: plain search")
+
+
 def check_sniper_target():
     """A per-craft sniper Target: needs scale with it, it survives a recompute, and deals go past the batch."""
     lua, ns, stub = new_runtime()
@@ -4518,6 +4618,7 @@ def main():
         check_cheap_batch()
         check_merchant()
         check_sniper()
+        check_sniper_suffix()
         check_sniper_target()
         check_sniper_quick()
         check_cooldowns()
