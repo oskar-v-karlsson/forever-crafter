@@ -28,6 +28,7 @@ Modules\Pricing.lua
 Modules\Sales.lua
 Modules\Ignore.lua
 Modules\Planner.lua
+Modules\Owned.lua
 Modules\Reputation.lua
 Modules\Sniper.lua
 Modules\Cooldowns.lua

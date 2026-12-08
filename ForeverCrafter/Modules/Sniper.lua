@@ -238,8 +238,8 @@ end
 
 -- Plans: one row each, keyed by `key` (a levelling route: -skill line, as crafts have positive spell IDs; the
 -- Reputation tab's today plan: "rep"). kind = "level" | "rep".
--- list = the plan's AH items { { id, qty, cost, top }, ... }: each is bought up to the highest price step the plan
--- was priced at (top), so it costs no more than planned. No sale, batch or g/h.
+-- list = the plan's AH items { { id, qty, cost, top, unit }, ... }: each is bought up to the highest price step the
+-- plan was priced at (top), so it costs no more than planned; unit = the planned price of one (default cost / qty). No sale, batch or g/h.
 -- extra (optional): vendor = { { id, qty, cost }, ... } (shown as "buy from vendor"; never sniped), sig = the plan's
 -- signature when sent (see S.PlanOutdated).
 -- Sending again replaces the row (what was met for it is taken off first, as when it is unticked).
@@ -249,7 +249,7 @@ function S.SetPlanRow(key, name, kind, list, extra)
     floor = S.Floor(), reagents = {}, ahCost = 0, vendor = extra.vendor, sig = extra.sig }
   for _, e in ipairs(list) do
     if e.qty > 0 then
-      local unit = e.cost / e.qty
+      local unit = e.unit or e.cost / e.qty
       lim.reagents[e.id] = { qty = math.ceil(e.qty - 1e-9), unit = unit, max = e.top or math.ceil(unit) }
       lim.ahCost = lim.ahCost + e.cost
     end

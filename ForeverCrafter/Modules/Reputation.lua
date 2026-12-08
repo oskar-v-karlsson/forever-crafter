@@ -116,7 +116,7 @@ end
 -- limited stock): the cheapest of the AH price steps, a vendor, or a merchant's limited stock (what it had when you
 -- last opened it; no restock is counted on) plus the rest from the AH.
 -- → { id, n, cost, src = "ah"|"vendor"|"split", est, limited, cap, parts = { vendor buy, AH buy } (split) }  or nil
-function R.Buy(id, n, used)
+local function buyNew(id, n, used)
   local u = used and used[id] or 0
   local best
   local ah, est = ahNext(id, n, u)
@@ -143,10 +143,76 @@ function R.Buy(id, n, used)
   return best
 end
 
--- Records buys in `used` (and appends them to list), a split buy as its vendor and AH parts.
+-- What you own (Modules/Owned.lua) -------------------------------------------------------------------------------
+
+-- Items the plan can take from what you own: the crates (empty, identified, sealed), the receipt, the writs and the
+-- items their quests want, and the fill bundles' items.
+local ownedIDs
+function R.OwnedIDs()
+  if not ownedIDs then
+    ownedIDs = { [ns.Rep.emptyCrate] = true, [ns.Rep.receipt] = true }
+    for id, c in pairs(ns.RepCrates) do
+      ownedIDs[id] = true
+      for _, b in ipairs(c.bundles) do ownedIDs[b[1]] = true end
+    end
+    for id in pairs(ns.RepSealed) do ownedIDs[id] = true end
+    for writ, w in pairs(ns.RepWrits) do
+      ownedIDs[writ], ownedIDs[w.item] = true, true
+    end
+  end
+  return ownedIDs
+end
+
+local stock = {}
+
+-- Reads what you own now (the Use owned / Use guild bank settings). → { [id] = { { where, n, t, capped }, ... } }
+function R.LoadOwned()
+  stock = ns.Owned and ns.Owned.Stock(R.OwnedIDs()) or {}
+  return stock
+end
+
+-- Up to n of an item from what you own, after the used["o" .. id] the plan already took (bags, then the bank, then
+-- the guild bank). → parts { { id, n, cost = 0, src = "own", where, t, capped }, ... } or nil, how many
+local function ownParts(id, n, used)
+  local list = stock[id]
+  if not list or n <= 0 then return nil, 0 end
+  local skip = used and used["o" .. id] or 0
+  local parts, got = {}, 0
+  for _, s in ipairs(list) do
+    local avail = s.n - math.min(skip, s.n)
+    skip = math.max(0, skip - s.n)
+    local take = math.min(avail, n - got)
+    if take > 0 then
+      table.insert(parts, { id = id, n = take, cost = 0, src = "own", where = s.where, t = s.t, capped = s.capped })
+      got = got + take
+    end
+    if got >= n then break end
+  end
+  return #parts > 0 and parts or nil, got
+end
+
+-- n of an item: what you own first (free), the rest bought (buyNew).
+-- → a buy as buyNew's, src "own" when you own them all, or src "mix" with parts = owned parts + bought parts; or nil
+function R.Buy(id, n, used)
+  local own, got = ownParts(id, n, used)
+  if not own then return buyNew(id, n, used) end
+  if got >= n then
+    if #own == 1 then return own[1] end
+    return { id = id, n = n, cost = 0, src = "own", parts = own }
+  end
+  local rest = buyNew(id, n - got, used)
+  if not rest then return nil end
+  for _, p in ipairs(rest.parts or { rest }) do table.insert(own, p) end
+  return { id = id, n = n, cost = rest.cost, src = "mix", est = rest.est, limited = rest.limited, cap = rest.cap,
+           parts = own }
+end
+
+-- Records buys in `used` (and appends them to list), a split buy as its vendor and AH parts, what you own as
+-- used["o" .. id].
 local function commit(used, buys, list)
   for _, b in ipairs(buys) do
     for _, p in ipairs(b.parts or { b }) do
+      if p.src == "own" then used["o" .. p.id] = (used["o" .. p.id] or 0) + p.n end
       if p.src == "ah" then used[p.id] = (used[p.id] or 0) + p.n end
       if p.src == "vendor" and p.cap then used["v" .. p.id] = (used["v" .. p.id] or 0) + p.n end
       if list then table.insert(list, p) end
@@ -165,7 +231,7 @@ local function writCost(writ, w, used)
   local wb = R.Buy(writ, 1, used)
   if not wb then return nil, "writ not on the AH" end
   local u = used
-  if wb.src == "ah" and w.item == writ then u = copy(used); u[writ] = (u[writ] or 0) + 1 end
+  if w.item == writ then u = copy(used); commit(u, { wb }) end
   local ib = R.Buy(w.item, w.n, u)
   if not ib then return nil, "item not on the AH" end
   return wb.cost + ib.cost - R.Pouch(w.tier), { wb, ib }
@@ -219,12 +285,20 @@ end
 
 -- Options --------------------------------------------------------------------------------------------------------
 
+local function partText(p, b)
+  if p.src == "own" then return string.format("%d from %s", p.n, ns.Owned.WhereText(p)) end
+  if p.src == "vendor" then return string.format("vendor %d%s", p.n, P.LimitedText(p.id)) end
+  return string.format("AH %d%s", p.n, b.est and " ~" or "")
+end
+
 local function fromText(b)
   if not b then return "—" end
-  if b.src == "split" then
-    return string.format("vendor %d%s + AH %d%s", b.parts[1].n, P.LimitedText(b.id), b.parts[2].n,
-      b.est and " ~" or "")
+  if b.parts then
+    local t = {}
+    for _, p in ipairs(b.parts) do table.insert(t, partText(p, b)) end
+    return table.concat(t, " + ")
   end
+  if b.src == "own" then return "from " .. ns.Owned.WhereText(b) end
   return (b.src == "ah" and "AH" or "vendor") .. (b.est and " ~" or "") .. (b.limited and P.LimitedText(b.id) or "")
 end
 
@@ -242,6 +316,7 @@ end
 --   buys, est, done, gated, missing = why it cannot be bought, from }
 function R.Options(standing)
   local out = {}
+  R.LoadOwned()
   local gated = standing ~= nil and standing.reaction < R.FRIENDLY
   for writ, w in pairs(R.CratesOnly() and {} or ns.RepWrits) do
     local rep, repSrc = R.WritRep(w)
@@ -319,8 +394,22 @@ local function favorTake(bank, need)
   return value
 end
 
--- One notarised crate on top of `used` and the favor bank (FIFO of { per, n }): buy filled crates until the bank
--- holds a receipt's worth, spend it, add an empty crate. Nothing is changed in place.
+-- A sealed crate you own whose favor is known: the one giving the most. → { id, favor, part, s } or nil
+local function ownedSealed(used)
+  local best
+  for id, s in pairs(ns.RepSealed) do
+    local f = R.Favor(s)
+    if f and f > 0 and (not best or f > best.favor or (f == best.favor and id < best.id)) then
+      local p = ownParts(id, 1, used)
+      if p then best = { id = id, favor = f, part = p[1], s = s } end
+    end
+  end
+  return best
+end
+
+-- One notarised crate on top of `used` and the favor bank (FIFO of { per, n }): a Forged Delivery Receipt you own,
+-- else the favor bank, sealed crates you own and filled crates bought until it holds a receipt's worth; spend it,
+-- add an empty crate. Nothing is changed in place.
 -- → { cost = copper value used up (receipt favor + empty crate), cash, rep, buys, used, bank, fills }  or nil
 local function crateStep(used, bank)
   local u, q = copy(used), {}
@@ -328,14 +417,27 @@ local function crateStep(used, bank)
   local need, have = R.ReceiptFavor(), 0
   for _, b in ipairs(q) do have = have + b.n end
   local buys, cash, rep, fills = {}, 0, R.CrateRep(), {}
+  local receipt = ownParts(ns.Rep.receipt, 1, u)
+  if receipt then
+    commit(u, receipt, buys)
+    need = 0
+  end
   while have < need do
-    local f = R.CheapestFavor(u)
-    if not f then return nil end
-    commit(u, f.buys, buys)
-    table.insert(q, { per = f.per, n = f.favor })
-    have, cash = have + f.favor, cash + f.cost
-    rep = rep + (R.SealedRep(ns.RepCrates[f.id]) or 0)
-    fills[f.id] = (fills[f.id] or 0) + 1
+    local s = ownedSealed(u)
+    if s then
+      commit(u, { s.part }, buys)
+      table.insert(q, { per = 0, n = s.favor })
+      have = have + s.favor
+      rep = rep + (R.SealedRep(s.s) or 0)
+    else
+      local f = R.CheapestFavor(u)
+      if not f then return nil end
+      commit(u, f.buys, buys)
+      table.insert(q, { per = f.per, n = f.favor })
+      have, cash = have + f.favor, cash + f.cost
+      rep = rep + (R.SealedRep(ns.RepCrates[f.id]) or 0)
+      fills[f.id] = (fills[f.id] or 0) + 1
+    end
   end
   local value = favorTake(q, need)
   local e = R.EmptyCrate(u)
@@ -353,9 +455,11 @@ end
 function R.Plan(standing)
   local goal, msg = R.Goal(standing)
   local cratesOnly = R.CratesOnly()
-  local plan = { goal = goal, gained = 0, cash = 0, steps = {}, shopping = {}, inPlan = {}, crates = 0,
-                 message = msg, cratesOnly = cratesOnly or nil }
+  local plan = { goal = goal, gained = 0, cash = 0, steps = {}, shopping = {}, owned = {}, inPlan = {}, crates = 0,
+                 message = msg, cratesOnly = cratesOnly or nil, noOwned = ns.settings.repOwned == false or nil,
+                 guild = ns.settings.repGuild and true or nil }
   if not goal then return plan end
+  R.LoadOwned()
   -- Crates need Friendly: below it they unlock once the plan has gained up to the next standing (from Neutral).
   local unlock = 0
   if standing and standing.reaction < R.FRIENDLY then
@@ -377,7 +481,8 @@ function R.Plan(standing)
     if not R.DoneToday(w.quest) then left[writ] = w end
   end
   local cache, crate = {}, nil
-  local crateItems = { [ns.Rep.emptyCrate] = true }
+  local crateItems = { [ns.Rep.emptyCrate] = true, [ns.Rep.receipt] = true }
+  for id in pairs(ns.RepSealed) do crateItems[id] = true end
   for id, c in pairs(ns.RepCrates) do
     crateItems[id] = true
     for _, b in ipairs(c.bundles) do crateItems[b[1]] = true end
@@ -459,11 +564,15 @@ function R.Plan(standing)
   local favorLeft, favorValue = 0, 0
   for _, b in ipairs(bank) do favorLeft, favorValue = favorLeft + b.n, favorValue + b.n * b.per end
   plan.favorLeft, plan.favorLeftValue = favorLeft, favorValue
-  local byId, order = {}, {}
+  local byId, order, owned = {}, {}, {}
   for _, b in ipairs(buys) do
-    local k = b.id .. ":" .. b.src
+    local k = b.id .. ":" .. b.src .. (b.where and (":" .. b.where) or "")
     local s = byId[k]
-    if not s then
+    if not s and b.src == "own" then
+      s = { id = b.id, n = 0, cost = 0, src = "own", where = b.where, t = b.t, capped = b.capped }
+      byId[k] = s
+      table.insert(owned, s)
+    elseif not s then
       s = { id = b.id, n = 0, cost = 0, src = b.src, limited = b.limited }
       byId[k] = s
       table.insert(order, s)
@@ -479,7 +588,7 @@ function R.Plan(standing)
     end
   end
   table.sort(order, function(a, b) return a.cost > b.cost end)
-  plan.shopping = order
+  plan.shopping, plan.owned = order, owned
   return plan
 end
 
@@ -492,10 +601,13 @@ function R.Run()
   return options, plan, standing
 end
 
--- What the today plan depends on besides the game state: the snapshot, the Rep goal and the sources.
+-- What the today plan depends on besides the game state: the snapshot, the Rep goal, the sources, the Use owned and
+-- Use guild bank settings and what you own (Owned.version).
 function R.PlanKey()
   local _, t = ns.Scanner.Prices()
-  return tostring(t) .. ":" .. tostring(ns.settings.repGoal or 0) .. ":" .. tostring(ns.settings.repSources)
+  return tostring(t) .. ":" .. tostring(ns.settings.repGoal or 0) .. ":" .. tostring(ns.settings.repSources) .. ":"
+    .. tostring(ns.settings.repOwned ~= false) .. ":" .. tostring(ns.settings.repGuild and true) .. ":"
+    .. tostring(ns.Owned and ns.Owned.version)
 end
 
 -- The today plan for the current snapshot and Rep goal (worked out again when either changed). → plan or nil
@@ -509,13 +621,25 @@ end
 
 R.SNIPER_KEY = "rep"
 
--- The plan's shopping list split for the Sniper. → ah = { { id, qty, cost, top } }, vendor = { { id, qty, cost } },
--- ahCost
+-- What the plan takes from your bags, per item. → { [id] = n }
+local function bagsUsed(plan)
+  local out = {}
+  for _, o in ipairs(plan and plan.owned or {}) do
+    if o.where == "bags" then out[o.id] = (out[o.id] or 0) + o.n end
+  end
+  return out
+end
+
+-- The plan's shopping list split for the Sniper (what you own is never sniped). → ah = { { id, qty, cost, top,
+-- unit } }, vendor = { { id, qty, cost } }, ahCost. An AH item's qty also counts what the plan takes of it from your
+-- bags, as the Sniper takes your bags off a row's quantity; its cost and unit are the AH buy's.
 function R.SniperLists(plan)
   local ah, vendor, cost = {}, {}, 0
+  local bags = bagsUsed(plan)
   for _, b in ipairs(plan and plan.shopping or {}) do
     if b.src == "ah" then
-      table.insert(ah, { id = b.id, qty = b.n, cost = b.cost, top = b.top })
+      table.insert(ah, { id = b.id, qty = b.n + (bags[b.id] or 0), cost = b.cost, top = b.top, unit = b.cost / b.n,
+                         buy = b.n })
       cost = cost + b.cost
     else
       table.insert(vendor, { id = b.id, qty = b.n, cost = b.cost })
@@ -524,12 +648,27 @@ function R.SniperLists(plan)
   return ah, vendor, cost
 end
 
--- What the Sniper row was made from: the goal and the AH lines. A row whose plan now differs is "outdated".
+-- What the Sniper row was made from: the goal, the settings and each AH item's whole quantity (what the plan buys
+-- plus what it takes from what you own, so buying an item and it arriving keeps the row current). A row whose plan
+-- now differs is "outdated".
 function R.SniperSig(plan)
-  local ah = R.SniperLists(plan)
   local parts = { tostring(plan and plan.goal) }
-  if plan and plan.cratesOnly then table.insert(parts, "crates") end   -- absent for "all": older rows stay current
-  for _, e in ipairs(ah) do table.insert(parts, e.id .. "x" .. e.qty .. "=" .. e.cost) end
+  -- absent for the defaults: older rows stay current
+  if plan and plan.cratesOnly then table.insert(parts, "crates") end
+  if plan and plan.noOwned then table.insert(parts, "noown") end
+  if plan and plan.guild then table.insert(parts, "guild") end
+  local ah, own = {}, {}
+  for _, b in ipairs(plan and plan.shopping or {}) do
+    if b.src == "ah" then ah[b.id] = b end
+  end
+  for _, o in ipairs(plan and plan.owned or {}) do own[o.id] = (own[o.id] or 0) + o.n end
+  for id, b in pairs(ah) do
+    if not own[id] then table.insert(parts, id .. "x" .. b.n .. "=" .. b.cost) end
+  end
+  for id, n in pairs(own) do
+    local total = n + (ah[id] and ah[id].n or 0)
+    table.insert(parts, id .. "x" .. total .. "=" .. tostring(P.AHBuy(id, total) or "own"))
+  end
   table.sort(parts)
   return table.concat(parts, ";")
 end
@@ -732,6 +871,9 @@ function R.PlanLines(plan, standing, out)
   if plan.favorHeld and plan.favorHeld > 0 then
     table.insert(out, string.format("Uses the %d Merchant's Favor you have first.", plan.favorHeld))
   end
+  if plan.guild and not ns.Owned.GuildSnapshot() then
+    table.insert(out, ORANGE .. "Use guild bank: no snapshot of your guild's bank yet; open it once.|r")
+  end
   for i, s in ipairs(plan.steps) do
     if s.kind == "writ" then
       local w = ns.RepWrits[s.writ]
@@ -745,6 +887,13 @@ function R.PlanLines(plan, standing, out)
   if plan.favorLeft and plan.favorLeft > 0 then
     table.insert(out, string.format("Merchant's Favor left over: %d (cost %s)", plan.favorLeft,
       Util.Money(plan.favorLeftValue)))
+  end
+  if plan.owned and #plan.owned > 0 then
+    table.insert(out, "")
+    table.insert(out, "|cffffd100From what you own|r")
+    for _, o in ipairs(plan.owned) do
+      table.insert(out, string.format("  use %d from %s: %s", o.n, ns.Owned.WhereText(o), Util.ItemText(o.id)))
+    end
   end
   if #plan.shopping > 0 then
     table.insert(out, "")

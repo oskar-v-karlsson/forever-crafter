@@ -32,6 +32,11 @@ STUB = {
   currency = {},    -- currency ID → quantity (C_CurrencyInfo.GetCurrencyInfo)
   questsDone = {},  -- quest ID → true (C_QuestLog.IsQuestFlaggedCompleted)
   bags = {},        -- item ID → count (C_Item.GetItemCount)
+  bank = {},        -- item ID → count in the bank and reagent bank (C_Item.GetItemCount with includeBank)
+  guild = nil,      -- GetGuildInfo("player") name; nil = no guild
+  -- guild bank tabs: { { name, viewable, withdrawals, remaining, slots = { [slot] = { id, n } } }, ... }
+  guildTabs = {},
+  guildQueries = {}, -- tabs passed to QueryGuildBankTab
   -- AH searches (the sniper): commodity[itemID] = { {unitPrice, quantity, numOwnerItems}, ... };
   -- itemResults[itemID] = { {auctionID, buyoutAmount, quantity, containsOwnerItem}, ... }; the harness fires
   -- COMMODITY_/ITEM_SEARCH_RESULTS_UPDATED itself after a SendSearchQuery
@@ -449,7 +454,30 @@ function C_Item.GetItemInfo(id)
     d.class or 7, 5, d.bind or 0
 end
 function C_Item.RequestLoadItemDataByID() end
-function C_Item.GetItemCount(id) return STUB.bags[id] or 0 end
+function C_Item.GetItemCount(id, includeBank)
+  return (STUB.bags[id] or 0) + (includeBank and STUB.bank[id] or 0)
+end
+
+Enum.PlayerInteractionType = { GuildBanker = 10 }
+function GetGuildInfo(unit) if unit == "player" and STUB.guild then return STUB.guild, "Member", 1 end end
+function GetNumGuildBankTabs() return #STUB.guildTabs end
+function GetGuildBankTabInfo(tab)
+  local t = STUB.guildTabs[tab]
+  if not t then return nil end
+  return t.name, 0, t.viewable ~= false, true, t.withdrawals or -1, t.remaining or -1, false
+end
+function GetGuildBankItemLink(tab, slot)
+  local t = STUB.guildTabs[tab]
+  local e = t and t.slots[slot]
+  return e and ("|cffffffff|Hitem:" .. e[1] .. "::::::::|h[item]|h|r") or nil
+end
+function GetGuildBankItemInfo(tab, slot)
+  local t = STUB.guildTabs[tab]
+  local e = t and t.slots[slot]
+  if not e then return nil, 0, false, false, nil end
+  return 134400, e[2], false, false, 1
+end
+function QueryGuildBankTab(tab) table.insert(STUB.guildQueries, tab) end
 
 -- Reputation, currency, quests --------------------------------------------------------------------
 FACTION_STANDING_LABEL4, FACTION_STANDING_LABEL5, FACTION_STANDING_LABEL6 = "Neutral", "Friendly", "Honored"
